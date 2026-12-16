@@ -8,7 +8,8 @@ import SwiftUI
 /// `main.swift` calls `renderIfRequested()` before the app runs, and exits when it returns true.
 /// Launch with `--render-gallery <directory>`: it writes `<state>-light.png` and
 /// `<state>-dark.png` for each `GalleryState`, the glyph sheets, and an `index.html` that shows
-/// them all, labelled. Each surface is drawn with its shadow room over the prototype's wallpaper,
+/// them all, labelled. Add `--check-interactions` to click through the controls afterwards
+/// (`GalleryInteractionCheck`). Each surface is drawn with its shadow room over the prototype's wallpaper,
 /// at the spot where the prototype hangs its surfaces (x 972, y 30 on its 1280 × 800 desktop), so
 /// a render lines up with a capture of the prototype. The window server's blur doesn't render
 /// offscreen, so the material is drawn as its `--mat` colour over the wallpaper.

@@ -320,9 +320,9 @@ struct SwitchButton: View {
     }
 }
 
-/// A small CSS box-shadow under a shape: `0 {y}px {blur}px` black at `opacity`. Drawn as a blurred
-/// copy of the shape in a canvas, which renders offscreen for the Debug gallery too, where
-/// SwiftUI's own `shadow` doesn't.
+/// A small CSS box-shadow round a shape: `0 {y}px {blur}px` black at `opacity`, painted only
+/// outside the shape, as CSS paints it, so it doesn't darken a translucent one (the chosen segment
+/// in dark mode). Drawn in a canvas, which the Debug gallery's offscreen render shows too.
 struct SoftShadowed<S: Shape, Content: View>: View {
     let shape: S
     let blur: CGFloat
@@ -331,15 +331,21 @@ struct SoftShadowed<S: Shape, Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
+        // Room round the shape for the shadow to fade out in.
+        let reach = blur * 2 + abs(y)
         content.background {
             Canvas { context, size in
-                // CSS's blur radius is twice the Gaussian's standard deviation; the canvas's
-                // filter takes the deviation.
-                context.addFilter(.blur(radius: blur / 2))
-                let rect = CGRect(x: blur * 2, y: blur * 2 + y, width: size.width - blur * 4, height: size.height - blur * 4)
-                context.fill(shape.path(in: rect), with: .color(.black.opacity(opacity)))
+                let rect = CGRect(x: reach, y: reach, width: size.width - reach * 2, height: size.height - reach * 2)
+                var shadow = context
+                // CSS's blur radius is twice the Gaussian's standard deviation, which is what the
+                // canvas's filter takes.
+                shadow.addFilter(.blur(radius: blur / 2))
+                shadow.fill(shape.path(in: rect.offsetBy(dx: 0, dy: y)), with: .color(.black.opacity(opacity)))
+                var cut = context
+                cut.blendMode = .destinationOut
+                cut.fill(shape.path(in: rect), with: .color(.black))
             }
-            .padding(-blur * 2)
+            .padding(-reach)
             .allowsHitTesting(false)
         }
     }
