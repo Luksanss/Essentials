@@ -12,12 +12,24 @@
 			<string>SUBQUERY (
     extensionItems,
     $extensionItem,
+    $extensionItem.attachments.@count >= 1
+    AND SUBQUERY (
+        $extensionItem.attachments,
+        $attachment,
+        ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.movie"
+        OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.image"
+    ).@count == $extensionItem.attachments.@count
+).@count >= 1
+AND SUBQUERY (
+    extensionItems,
+    $extensionItem,
     SUBQUERY (
         $extensionItem.attachments,
         $attachment,
-        ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.item"
-    ).@count >= 1
-).@count >= 1</string>
+        ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.movie"
+        OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.image"
+    ).@count &lt; $extensionItem.attachments.@count
+).@count == 0</string>
 			<key>NSExtensionServiceAllowsFinderPreviewItem</key>
 			<true/>
 			<key>NSExtensionServiceFinderPreviewIconName</key>

@@ -10,6 +10,10 @@ import os
 /// Opening through Launch Services, rather than passing paths, is what lets the app (not sandboxed)
 /// read items in Desktop, Documents and Downloads without a privacy prompt: like a double-click in
 /// Finder, it counts as the user's choice. It also launches the app if it isn't running.
+///
+/// Files opened with the app mean *send*, and nothing else does: Compress with Essentials goes
+/// through a URL instead, so that nothing it hands over can be taken for an upload
+/// (`docs/quick-actions.md`).
 nonisolated final class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
         let request = Request(context: context)
