@@ -6,7 +6,7 @@ import Foundation
 
 /// `--self-test [<report.json>] [--pause <seconds>]`.
 nonisolated struct SelfTestOptions: Sendable, Equatable {
-    static let defaultReportPath = "~/Library/Logs/BetterTab/self-test.json"
+    static let defaultReportPath = "~/Library/Logs/Essentials/bettertab-self-test.json"
     /// Checkpoints can hold with ⌘ down, so they're kept short.
     static let maxPause: Double = 10
 

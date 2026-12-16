@@ -18,7 +18,7 @@ final class OverlayPanel: NSPanel {
         level = .aboveSwitcher
         // Shown on whichever Space is active, over full-screen apps too, like the native switcher.
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-        // BetterTab is never the active app, so the panel mustn't hide when it isn't.
+        // Essentials is almost never the active app, so the panel mustn't hide when it isn't.
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         animationBehavior = .none

@@ -11,9 +11,9 @@ struct SelfTestWeak<Object: AnyObject> {
 /// Drives native ⌘⇥ under the stack edges, and ⌘§, with synthetic keys, and writes a pass/fail
 /// report. Debug builds only.
 ///
-/// Start it with `--self-test <report.json>` (plus `--pause <s>` to hold at checkpoints) or from
-/// Debug › Run Self-Test. Keyboard only. Esc is posted only with ⌘ held, so it reaches the Dock or
-/// the ⌘§ switcher, never a real app.
+/// Start it with `--self-test <report.json>` (plus `--pause <s>` to hold at checkpoints), which
+/// `BetterTabEngine.startSelfTestIfRequested` reads. Keyboard only. Esc is posted only with ⌘
+/// held, so it reaches the Dock or the ⌘§ switcher, never a real app.
 final class SelfTest {
     private static var running: SelfTest?
 
@@ -104,18 +104,20 @@ final class SelfTest {
         try checkScreen(before: "anything was run")
         guard try await waitFor(5, every: 0.1, nil, { AppStatus.shared.state == .active }) != nil else {
             if AppStatus.shared.state == .needsPermission {
-                throw Stop.run(result: "no Accessibility permission", finding: "BetterTab isn't trusted for Accessibility, so nothing was run.")
+                throw Stop.run(result: "no Accessibility permission", finding: "Essentials isn't trusted for Accessibility, so nothing was run.")
             }
             throw Stop.run(result: "switcher not found", finding: "BetterTab's status is “Can’t find the ⌘⇥ switcher”, so nothing was run.")
         }
         // The tap is created on its own thread once the permission is known.
         try await sleep(0.3, nil)
 
+        // The standalone BetterTab app has the same tap.
+        let tapOwners = [Bundle.main.bundleIdentifier, "com.luksanss.BetterTab"]
         let others = NSWorkspace.shared.runningApplications.filter {
-            $0.processIdentifier != getpid() && $0.bundleIdentifier == Bundle.main.bundleIdentifier
+            $0.processIdentifier != getpid() && tapOwners.contains($0.bundleIdentifier)
         }
         guard others.isEmpty else {
-            throw Stop.run(result: "aborted", finding: "Another BetterTab is running; two key taps would both act on ⌘§. Quit it first.")
+            throw Stop.run(result: "aborted", finding: "Another Essentials or the BetterTab app is running; two key taps would both act on ⌘§. Quit it first.")
         }
         guard dockPid != nil else { throw Stop.run(result: "aborted", finding: "The Dock isn't running.") }
         guard SelfTestSkyLight.isAvailable else {
@@ -147,7 +149,7 @@ final class SelfTest {
         }
     }
 
-    /// The app in front when the run starts. `open` without `-g` brings BetterTab itself forward.
+    /// The app in front when the run starts. `open` without `-g` brings Essentials itself forward.
     private func findOrigin() async throws -> NSRunningApplication? {
         if NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid() {
             NSApp.deactivate()
@@ -404,7 +406,7 @@ final class SelfTest {
 
     func bundle(_ pid: Int32?) -> String {
         guard let pid else { return "none" }
-        if pid == getpid() { return "BetterTab" }
+        if pid == getpid() { return "Essentials" }
         return bundleByPid[pid] ?? NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "unknown app"
     }
 

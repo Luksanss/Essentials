@@ -175,7 +175,7 @@ nonisolated enum SkyLightWindows {
 }
 
 /// SkyLight's private window-list functions, looked up at runtime: a macOS that drops one makes
-/// BetterTab fall back to AX's current-Space windows instead of failing to launch.
+/// BetterTab fall back to AX's current-Space windows instead of Essentials failing to launch.
 nonisolated private struct SkyLightFunctions: Sendable {
     typealias MainConnectionID = @convention(c) () -> Int32
     typealias CopyManagedDisplaySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
@@ -208,7 +208,7 @@ nonisolated private struct SkyLightFunctions: Sendable {
     static let shared: SkyLightFunctions? = load()
 
     private static func load() -> SkyLightFunctions? {
-        let log = Logger(subsystem: "com.luksanss.BetterTab", category: "windows")
+        let log = Logger(subsystem: "com.luksanss.Essentials", category: "windows")
         // AppKit has loaded SkyLight already, so this only returns a handle to it.
         guard let handle = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", RTLD_LAZY)
         else {

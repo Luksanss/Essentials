@@ -28,12 +28,12 @@ enum Focuser {
     /// How long after the raise a stuck switch is still watched, only to log when the window came
     /// on screen.
     private nonisolated static let spaceWatchWait: UInt64 = 2_000_000_000
-    private nonisolated static let queue = DispatchQueue(label: "com.luksanss.BetterTab.focus",
+    private nonisolated static let queue = DispatchQueue(label: "com.luksanss.Essentials.focus",
                                                          qos: .userInteractive)
     /// Watching for the log happens here, so it never holds up the next pick.
-    private nonisolated static let watchQueue = DispatchQueue(label: "com.luksanss.BetterTab.focus.watch",
+    private nonisolated static let watchQueue = DispatchQueue(label: "com.luksanss.Essentials.focus.watch",
                                                               qos: .utility)
-    private nonisolated static let logger = Logger(subsystem: "com.luksanss.BetterTab", category: "focus")
+    private nonisolated static let logger = Logger(subsystem: "com.luksanss.Essentials", category: "focus")
 
     /// AX elements are safe to use from any thread.
     private nonisolated struct Target: @unchecked Sendable {

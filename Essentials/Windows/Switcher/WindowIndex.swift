@@ -74,9 +74,9 @@ final class WindowIndex {
     private let epoch = LoadEpoch()
     private let cache = ElementCache()
     private let readers = DispatchQueue(
-        label: "com.luksanss.BetterTab.WindowIndex", qos: .userInitiated, attributes: .concurrent)
+        label: "com.luksanss.Essentials.WindowIndex", qos: .userInitiated, attributes: .concurrent)
     private let scans = DispatchQueue(
-        label: "com.luksanss.BetterTab.WindowIndex.scan", qos: .userInitiated, attributes: .concurrent)
+        label: "com.luksanss.Essentials.WindowIndex.scan", qos: .userInitiated, attributes: .concurrent)
     private var warmedUp = false
 
     init() {
@@ -116,7 +116,7 @@ final class WindowIndex {
         ).start(pids)
     }
 
-    /// Once, when BetterTab first has Accessibility: resolves the apps' windows, with a longer
+    /// Once, when Essentials first has Accessibility: resolves the apps' windows, with a longer
     /// scan, so the first ⌘§ finds their elements cached. Delivers nothing.
     func warmUp(pids: [pid_t]) {
         guard !warmedUp else { return }

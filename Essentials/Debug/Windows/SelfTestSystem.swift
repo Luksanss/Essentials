@@ -8,7 +8,7 @@ import os
 // What the self-test reads and posts, callable from any thread. Kept separate from the product's
 // readers, which other work is rewriting, so the test observes the system independently.
 
-nonisolated let selfTestLog = Logger(subsystem: "com.luksanss.BetterTab", category: "selftest")
+nonisolated let selfTestLog = Logger(subsystem: "com.luksanss.Essentials", category: "selftest")
 
 /// Runs `work` on a global queue, so AX calls never block the main actor the controller runs on.
 nonisolated func selfTestOffMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
@@ -414,7 +414,7 @@ nonisolated final class SelfTestWatchdog: Sendable {
     }
 
     private let state: Mutex<State>
-    private let queue = DispatchQueue(label: "com.luksanss.BetterTab.selftest.watchdog")
+    private let queue = DispatchQueue(label: "com.luksanss.Essentials.selftest.watchdog")
     private let onFire: @Sendable () -> Void
 
     init(seconds: Double, onFire: @escaping @Sendable () -> Void) {

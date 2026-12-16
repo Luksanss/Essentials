@@ -2,19 +2,24 @@ import AppKit
 import ApplicationServices
 import os
 
-/// Tracks the Accessibility grant and reports it to `AppStatus`. It polls only while the grant is
-/// missing; once granted, it waits for the system's trust-changed notification instead.
+/// Tracks the Accessibility grant and reports it to `AppStatus`, from `start()` to `stop()`. It
+/// polls only while the grant is missing; once granted, it waits for the system's trust-changed
+/// notification instead.
 final class AccessibilityPermission: NSObject {
     /// Spec constant: permission re-check while missing.
     static let recheckInterval: TimeInterval = 2
 
+    private var isRunning = false
     private var timer: Timer?
     private var pendingCheck: Task<Void, Never>?
-    private let logger = Logger(subsystem: "com.luksanss.BetterTab", category: "permissions")
+    private let logger = Logger(subsystem: "com.luksanss.Essentials", category: "permissions")
 
+    /// Does nothing while already running.
     func start() {
+        guard !isRunning else { return }
+        isRunning = true
         // Posted when any app's Accessibility trust changes, including ours. Deliver it even while
-        // BetterTab is inactive, which as a menu-bar app it almost always is.
+        // Essentials is inactive, which as a menu-bar app it almost always is.
         DistributedNotificationCenter.default().addObserver(
             self,
             selector: #selector(trustMayHaveChanged),
@@ -23,8 +28,20 @@ final class AccessibilityPermission: NSObject {
             suspensionBehavior: .deliverImmediately
         )
         check()
-        logger.info("Accessibility trusted at launch: \(AppStatus.shared.isTrusted, privacy: .public)")
-        promptOnFirstLaunch()
+        logger.info("Accessibility trusted at start: \(AppStatus.shared.isTrusted, privacy: .public)")
+    }
+
+    /// Stops watching: no timer, no observer and no check still to come. `AppStatus` keeps the
+    /// last answer. Idempotent.
+    func stop() {
+        guard isRunning else { return }
+        isRunning = false
+        DistributedNotificationCenter.default().removeObserver(
+            self, name: Notification.Name("com.apple.accessibility.api"), object: nil)
+        timer?.invalidate()
+        timer = nil
+        pendingCheck?.cancel()
+        pendingCheck = nil
     }
 
     /// Opens Privacy & Security → Accessibility, without the system prompt: that only put a second
@@ -36,23 +53,17 @@ final class AccessibilityPermission: NSObject {
         }
     }
 
-    /// A menu-bar item alone is easy to miss (the notch can hide it), so the very first launch
-    /// without the permission shows the system prompt once. After that, the menu offers it.
-    private func promptOnFirstLaunch() {
-        let key = "promptedForAccessibility"
-        guard !AppStatus.shared.isTrusted, !UserDefaults.standard.bool(forKey: key) else { return }
-        UserDefaults.standard.set(true, forKey: key)
-        logger.info("First launch without Accessibility: showing the system prompt")
-        showSystemPrompt()
-    }
-
-    private func showSystemPrompt() {
+    /// macOS's own prompt. BetterTab showed it by itself on its first launch without the
+    /// permission; in Essentials the model decides when.
+    func showSystemPrompt() {
+        logger.info("Showing the system's Accessibility prompt")
         // The string key avoids the global kAXTrustedCheckOptionPrompt, which Swift 6 rejects as
         // not concurrency-safe.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
 
     private func check() {
+        guard isRunning else { return }
         let trusted = AXIsProcessTrusted()
         if trusted {
             timer?.invalidate()
@@ -63,7 +74,7 @@ final class AccessibilityPermission: NSObject {
                 userInfo: nil, repeats: true
             )
             timer.tolerance = 0.5
-            // Common modes, so a grant is still noticed while the menu is open.
+            // Common modes, so a grant is still noticed while a menu is open.
             RunLoop.main.add(timer, forMode: .common)
             self.timer = timer
         }

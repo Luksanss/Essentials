@@ -23,7 +23,7 @@ final class DesignPreview {
         // As after one ⌘⇥ from Slack.
         highlighted = 1
 
-        // The local key monitor only sees keys while BetterTab is active.
+        // The local key monitor only sees keys while Essentials is active.
         NSApp.unhide(nil)
         NSApp.activate()
         switcher.show(apps: apps.map { ($0.name, $0.icon) }, highlighted: highlighted, on: screen)

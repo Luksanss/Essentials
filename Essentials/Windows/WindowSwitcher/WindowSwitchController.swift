@@ -13,7 +13,7 @@ final class WindowSwitchController {
     private let tap: KeyTap
     private let index: WindowIndex
     private let switcher = WindowSwitcher()
-    private let logger = Logger(subsystem: "com.luksanss.BetterTab", category: "windows-switch")
+    private let logger = Logger(subsystem: "com.luksanss.Essentials", category: "windows-switch")
 
     private struct Session {
         /// The tap's generation at ⌘§; `endWindows` takes it back.

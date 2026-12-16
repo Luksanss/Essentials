@@ -1,7 +1,9 @@
 import os
 
-/// The state the menu-bar item shows. `AccessibilityPermission` reports the grant into it, and the
-/// switcher lookup reports each attempt.
+/// BetterTab's state. `AccessibilityPermission` reports the grant into it, and the switcher lookup
+/// reports each attempt. Essentials shows only the grant (`BetterTabEngine.isTrusted`):
+/// `switcherNotFound`, which BetterTab's menu showed, is still worked out and logged here, and the
+/// self-test reads it.
 final class AppStatus {
     enum State {
         case active, needsPermission, switcherNotFound
@@ -12,7 +14,7 @@ final class AppStatus {
     /// Spec: "Can't find the ⌘⇥ switcher" appears after this many failed lookups in a row.
     static let failedLookupsBeforeNotFound = 3
 
-    /// Whether macOS trusts BetterTab for Accessibility.
+    /// Whether macOS trusts Essentials for Accessibility, as last checked.
     private(set) var isTrusted = false
     private var failedLookups = 0
 
@@ -24,7 +26,7 @@ final class AppStatus {
     /// Called on the main actor after `state` changes.
     var onChange: (() -> Void)?
 
-    private let logger = Logger(subsystem: "com.luksanss.BetterTab", category: "status")
+    private let logger = Logger(subsystem: "com.luksanss.Essentials", category: "status")
 
     private init() {}
 

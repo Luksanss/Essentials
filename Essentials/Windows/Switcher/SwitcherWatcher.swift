@@ -105,7 +105,7 @@ final class SwitcherWatcher {
 
 // MARK: - The session, on its own thread
 
-nonisolated private let switcherLog = Logger(subsystem: "com.luksanss.BetterTab", category: "switcher")
+nonisolated private let switcherLog = Logger(subsystem: "com.luksanss.Essentials", category: "switcher")
 
 nonisolated private enum SwitcherTiming {
     /// The list appears 100–150 ms after ⌘⇥, and the stack edges wait for it, so it's looked for

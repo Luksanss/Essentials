@@ -3,7 +3,7 @@ import Foundation
 import Synchronization
 import os
 
-nonisolated let windowsLog = Logger(subsystem: "com.luksanss.BetterTab", category: "windows")
+nonisolated let windowsLog = Logger(subsystem: "com.luksanss.Essentials", category: "windows")
 
 /// The AX elements of apps' windows, kept for the process lifetime so a window on another Space is
 /// scanned for once, not on every switch. Elements and ids only: titles are never kept

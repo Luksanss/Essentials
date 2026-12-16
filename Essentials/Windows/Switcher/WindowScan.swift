@@ -22,7 +22,7 @@ nonisolated enum AXPrivate {
     private static func resolve<Function>(_ name: String, as _: Function.Type) -> Function? {
         let path = "/System/Library/Frameworks/ApplicationServices.framework/Frameworks/HIServices.framework/Versions/A/HIServices"
         guard let handle = dlopen(path, RTLD_LAZY), let address = dlsym(handle, name) else {
-            Logger(subsystem: "com.luksanss.BetterTab", category: "windows")
+            Logger(subsystem: "com.luksanss.Essentials", category: "windows")
                 .error("private symbol \(name, privacy: .public) is missing")
             return nil
         }

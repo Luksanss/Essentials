@@ -6,7 +6,7 @@ import os
 // Everything in this file runs on the tap thread or the main thread, so it's all nonisolated.
 
 nonisolated enum TapLog {
-    static let logger = Logger(subsystem: "com.luksanss.BetterTab", category: "tap")
+    static let logger = Logger(subsystem: "com.luksanss.Essentials", category: "tap")
 }
 
 /// Virtual key codes (Carbon `kVK_*`), kept here so the tap never touches Carbon.

@@ -4,7 +4,7 @@ import AppKit
 /// `WindowSwitchController` (docs/spec.md § ⌘⇥: stack edges, § States). Main actor only. ⌘⇥ itself
 /// is native; this only draws over it.
 final class SwitchController {
-    /// Sendable, so AppDelegate can stop it at quit.
+    /// Sendable, so any thread can stop it.
     private(set) lazy var tap: KeyTap = KeyTap { [weak self] message in self?.handle(message) }
 
     private let watcher = SwitcherWatcher()
@@ -35,7 +35,7 @@ final class SwitchController {
         watcher.onLookupFinished = { found in AppStatus.shared.switcherLookup(succeeded: found) }
     }
 
-    /// Runs the tap exactly while BetterTab has the Accessibility permission.
+    /// Runs the tap exactly while Essentials has the Accessibility permission.
     func statusChanged() {
         if AppStatus.shared.state == .needsPermission {
             tap.stop()
@@ -44,6 +44,13 @@ final class SwitchController {
             // Once only: the index ignores later calls.
             index.warmUp(pids: Self.regularAppPids())
         }
+    }
+
+    /// Essentials turning BetterTab off, or quitting: the tap goes off, and with it any ⌘§
+    /// switcher and the counts, without waiting for the tap's own message to say so.
+    func stop() {
+        tap.stop()
+        reset()
     }
 
     // MARK: The tap

@@ -5,7 +5,7 @@ import os
 ///
 /// `_AXUIElementGetWindow` is linked directly: HIServices exports it in the SDK stub, and every
 /// window tool relies on it. The rest are looked up at runtime so a future macOS that drops one
-/// makes focusing fall back instead of stopping BetterTab from launching. The target doesn't
+/// makes focusing fall back instead of stopping Essentials from launching. The target doesn't
 /// link SkyLight, so its symbols have to be looked up anyway.
 nonisolated enum FocusSymbols {
     /// `kCPSUserGenerated` (yabai's value): marks the switch as the user's own doing.
@@ -112,7 +112,7 @@ nonisolated enum FocusSymbols {
     private static func resolve<Function>(_ name: String, in path: String, as _: Function.Type) -> Function? {
         // Both images are already loaded by AppKit, so this only returns a handle to them.
         guard let handle = dlopen(path, RTLD_LAZY), let address = dlsym(handle, name) else {
-            Logger(subsystem: "com.luksanss.BetterTab", category: "focus")
+            Logger(subsystem: "com.luksanss.Essentials", category: "focus")
                 .error("private symbol \(name, privacy: .public) is missing")
             return nil
         }

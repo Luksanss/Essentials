@@ -115,7 +115,7 @@ final class WindowSwitcherView: NSView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
-        // .activeAlways: BetterTab is never the active app while the switcher is up.
+        // .activeAlways: Essentials is never the active app while the switcher is up.
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
                                        owner: self, userInfo: nil))
     }
