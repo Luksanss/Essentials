@@ -1,0 +1,1813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Essentials v1 prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#ececef}
+a{color:#0066cc;text-decoration:none}a:hover{color:#004c99;text-decoration:underline}
+button,input{font-family:inherit}
+@keyframes esIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes esFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.es-desk *{animation:none !important;transition:none !important}}
+.es-scroll{scrollbar-width:thin;scrollbar-color:var(--fg3) transparent}
+.es-t{transition:background-color 100ms ease-out,border-color 100ms ease-out,color 100ms ease-out}
+.es-cust select:focus-visible,.es-cust input:focus-visible,.es-cust button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.es-row:hover{background:var(--hover)}
+.es-hl:hover{background:var(--acc);color:#fff}
+.es-ib:hover{background:var(--fill);color:var(--fg)}
+.es-x:hover{background:var(--fg3);color:var(--fg)}
+.es-side button:focus-visible,.es-desk button:focus-visible{outline:2px solid var(--acc,#007AFF);outline-offset:1px}
+</style>
+</helmet>
+<div style="box-sizing:border-box;max-width:1680px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:20px;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased">
+<header style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+<h1 style="margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em">Essentials v1</h1>
+<span style="font-size:14px;color:#6e6e73">quickUschovna, Compressor and BetterTab behind one menu-bar icon · interactive prototype · mock date Sun Oct 4</span>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+
+<aside class="es-side" style="flex:0 0 284px;max-width:100%;display:flex;flex-direction:column;gap:20px;font-size:13px">
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;font-weight:600;color:#6e6e73">Drop zone direction</div>
+<div style="display:flex;padding:2px;border-radius:9px;background:#e1e1e6">
+<sc-for list="{{ dirOpts }}" as="o" hint-placeholder-count="3">
+<button onClick="{{ o.pick }}" style="flex:1;height:28px;border:none;border-radius:7px;font-size:12px;cursor:pointer;color:#1d1d1f;background:{{ o.bg }};box-shadow:{{ o.shadow }};font-weight:{{ o.fw }}">{{ o.label }}</button>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 0 0 .5px rgba(0,0,0,.08)">
+<div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:600">{{ dirTitle }}</span><sc-if value="{{ dirRec }}" hint-placeholder-val="{{ true }}"><span style="font-size:11px;font-weight:600;color:#fff;background:#1d1d1f;border-radius:5px;padding:1px 6px">Final pick</span></sc-if></div>
+<div style="font-size:12px;line-height:17px;color:#424245;text-wrap:pretty">{{ dirLine }}</div>
+<div style="font-size:12px;line-height:17px;color:#6e6e73;text-wrap:pretty">{{ dirWhy }}</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;font-weight:600;color:#6e6e73">Scenario</div>
+<div style="display:flex;gap:8px">
+<button data-act="play" onClick="{{ playToggle }}" style="flex:1;height:32px;border-radius:8px;border:none;background:#1d1d1f;color:#fff;font-size:13px;font-weight:600;cursor:pointer">{{ playLabel }}</button>
+<button data-act="reset" onClick="{{ reset }}" style="height:32px;padding:0 14px;border-radius:8px;border:none;background:#fff;color:#1d1d1f;font-size:13px;box-shadow:0 0 0 .5px rgba(0,0,0,.14);cursor:pointer">Reset</button>
+</div>
+<div style="font-size:12px;line-height:17px;color:#6e6e73;text-wrap:pretty">{{ instruction }}</div>
+<sc-if value="{{ hasExtra }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<sc-for list="{{ extraBtns }}" as="x" hint-placeholder-count="3">
+<button onClick="{{ x.pick }}" style="height:26px;padding:0 10px;border-radius:7px;border:none;font-size:12px;cursor:pointer;background:{{ x.bg }};color:{{ x.fg }};box-shadow:0 0 0 .5px rgba(0,0,0,.14)">{{ x.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+<div style="display:flex;flex-direction:column;background:#fff;border-radius:12px;padding:4px;box-shadow:0 0 0 .5px rgba(0,0,0,.08)">
+<sc-for list="{{ scenarioList }}" as="s" hint-placeholder-count="12">
+<button data-scn="{{ s.id }}" onClick="{{ s.pick }}" style="display:flex;gap:10px;align-items:baseline;text-align:left;border:none;padding:6px 10px;border-radius:8px;background:{{ s.bg }};color:{{ s.fg }};cursor:pointer">
+<span style="width:16px;flex:none;font-size:12px;font-variant-numeric:tabular-nums;color:{{ s.subFg }}">{{ s.n }}</span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:13px;font-weight:500">{{ s.title }}</span><span style="font-size:11.5px;color:{{ s.subFg }}">{{ s.sub }}</span></span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{ appQuit }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 0 0 .5px rgba(0,0,0,.08)">
+<span style="flex:1">Essentials has quit.</span>
+<button onClick="{{ relaunch }}" style="height:26px;padding:0 12px;border-radius:7px;border:none;background:#1d1d1f;color:#fff;font-size:12px;font-weight:600;cursor:pointer">Relaunch</button>
+</div>
+</sc-if>
+
+</aside>
+
+<div style="flex:1 1 640px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<div ref="{{ stageRef }}" style="width:100%">
+<div style="position:relative;height:{{ stageH }}px">
+<div ref="{{ deskRef }}" class="es-desk" tabindex="0" onKeyDown="{{ onDeskKey }}" onMouseDown="{{ onDeskDown }}" onDragOver="{{ onDeskDrag }}" style="position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;transform:scale({{ scale }});border-radius:12px;overflow:hidden;outline:none;box-shadow:0 20px 50px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.2);user-select:none;-webkit-user-select:none;cursor:default">
+<div ref="{{ themeRef }}" style="position:absolute;inset:0;background:var(--wall, linear-gradient(160deg,#c4dbdc 0%,#a6bcd6 52%,#9d9fd0 100%));color:var(--fg, rgba(0,0,0,.86));font-size:13px">
+
+<div style="position:absolute;left:0;top:0;right:0;height:24px;display:flex;align-items:center;padding:0 8px;background:var(--bar, rgba(255,255,255,.4));backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);color:var(--barfg, #000);z-index:15">
+<div style="display:flex;align-items:center">
+<span style="padding:0 10px;font-weight:700">Finder</span><span style="padding:0 10px">File</span><span style="padding:0 10px">Edit</span><span style="padding:0 10px">View</span><span style="padding:0 10px">Go</span><span style="padding:0 10px">Window</span><span style="padding:0 10px">Help</span>
+</div>
+<div style="flex:1"></div>
+<div style="display:flex;align-items:center;gap:4px">
+<sc-if value="{{ appRunning }}" hint-placeholder-val="{{ true }}">
+<div ref="{{ iconRef }}" data-tgt="icon" title="Essentials" onMouseDown="{{ stop }}" onClick="{{ toggleIcon }}" onDragEnter="{{ iconOver }}" onDragOver="{{ iconOver }}" onDragLeave="{{ iconLeave }}" onDrop="{{ iconDrop }}" style="height:22px;display:flex;align-items:center;padding:0 7px;border-radius:5px;background:{{ itemBg }}">
+<span style="display:flex;align-items:center;pointer-events:none">
+<dc-import name="Glyph" state="{{ iconState }}" mark="{{ iconMark }}" progress="{{ iconProgress }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>
+</span>
+</div>
+</sc-if>
+<sc-if value="{{ btRunning }}" hint-placeholder-val="{{ false }}">
+<div title="BetterTab" style="height:22px;display:flex;align-items:center;padding:0 7px"><dc-import name="Glyph" state="windows" size="{{ 16 }}" hint-size="16px,16px"></dc-import></div>
+</sc-if>
+<sc-if value="{{ quRunning }}" hint-placeholder-val="{{ false }}">
+<div title="quickUschovna" style="height:22px;display:flex;align-items:center;padding:0 7px"><dc-import name="Glyph" state="send" size="{{ 18 }}" hint-size="18px,18px"></dc-import></div>
+</sc-if>
+<span style="display:flex;padding:0 6px"><svg viewBox="0 0 28 14" width="25" height="12.5" aria-hidden="true" style="display:block"><rect x=".75" y=".75" width="23" height="12.5" rx="3.6" style="fill:none;stroke:currentColor;opacity:.45"></rect><rect x="2.6" y="2.6" width="16" height="8.8" rx="2" style="fill:currentColor"></rect><path d="M25.8 5v4" style="stroke:currentColor;opacity:.45;stroke-width:1.5;stroke-linecap:round"></path></svg></span>
+<span style="display:flex;padding:0 6px"><svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><path d="M2.6 7.4a9 9 0 0 1 12.8 0"></path><path d="M5.1 10a5.4 5.4 0 0 1 7.8 0"></path><circle cx="9" cy="13.2" r="1.3" style="fill:currentColor;stroke:none"></circle></svg></span>
+<span style="display:flex;padding:0 6px"><svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:1.4"><rect x="2" y="2.5" width="14" height="5.5" rx="2.75"></rect><circle cx="13.2" cy="5.25" r="1.4" style="fill:currentColor;stroke:none"></circle><rect x="2" y="10" width="14" height="5.5" rx="2.75"></rect><circle cx="4.8" cy="12.75" r="1.4" style="fill:currentColor;stroke:none"></circle></svg></span>
+<span style="padding:0 8px 0 6px;font-variant-numeric:tabular-nums">Sun Oct 4  9:41</span>
+</div>
+</div>
+
+<div style="position:absolute;left:56px;top:76px;width:720px;height:500px;border-radius:12px;overflow:hidden;background:var(--win, #fff);box-shadow:var(--winshadow, 0 22px 60px rgba(0,0,0,.25), 0 0 0 .5px rgba(0,0,0,.18));display:flex">
+<div style="width:164px;flex:none;box-sizing:border-box;background:var(--side, rgba(226,228,233,.9));border-right:.5px solid var(--sep);display:flex;flex-direction:column;gap:1px;padding:12px 10px">
+<div style="display:flex;gap:8px;padding:6px 6px 20px"><span style="width:12px;height:12px;border-radius:50%;background:#FF5F57"></span><span style="width:12px;height:12px;border-radius:50%;background:#FEBC2E"></span><span style="width:12px;height:12px;border-radius:50%;background:#28C840"></span></div>
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:2px 8px 4px">Favorites</div>
+<div style="height:26px;display:flex;align-items:center;padding:0 8px;border-radius:6px">AirDrop</div>
+<div style="height:26px;display:flex;align-items:center;padding:0 8px;border-radius:6px">Recents</div>
+<div style="height:26px;display:flex;align-items:center;padding:0 8px;border-radius:6px">Applications</div>
+<button data-side="desktop" onClick="{{ goDesktop }}" style="height:26px;display:flex;align-items:center;padding:0 8px;border-radius:6px;border:none;font-size:13px;text-align:left;color:var(--fg);background:{{ sideDeskBg }}">Desktop</button>
+<div style="height:26px;display:flex;align-items:center;padding:0 8px;border-radius:6px">Documents</div>
+<button onClick="{{ goDownloads }}" style="height:26px;display:flex;align-items:center;padding:0 8px;border-radius:6px;border:none;font-size:13px;text-align:left;color:var(--fg);background:{{ sideDlBg }}">Downloads</button>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+<div style="height:52px;flex:none;display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:.5px solid var(--sep)">
+<span style="display:flex;gap:14px;color:var(--fg3)"><svg viewBox="0 0 10 16" width="9" height="14" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M8 2L2 8l6 6"></path></svg><svg viewBox="0 0 10 16" width="9" height="14" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M2 2l6 6-6 6"></path></svg></span>
+<span style="font-size:15px;font-weight:700">{{ folderName }}</span>
+<span style="flex:1"></span>
+<span style="height:26px;width:150px;border-radius:7px;background:var(--fill);display:flex;align-items:center;padding:0 9px;box-sizing:border-box;color:var(--fg2);font-size:13px">Search</span>
+</div>
+<div style="height:26px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;font-size:11px;color:var(--fg2);border-bottom:.5px solid var(--sep)">
+<span style="flex:1">Name</span><span style="width:76px;text-align:right">Size</span><span style="width:120px">Kind</span>
+</div>
+<div onMouseDown="{{ onFinderDown }}" onContextMenu="{{ onFinderCtx }}" style="flex:1;min-height:0;overflow:auto;padding:4px 8px;display:flex;flex-direction:column">
+<sc-for list="{{ files }}" as="f" hint-placeholder-count="10">
+<div data-fid="{{ f.id }}" draggable="true" onDragStart="{{ f.onDragStart }}" onDragEnd="{{ onDragEnd }}" onMouseDown="{{ f.onDown }}" onClick="{{ f.onClick }}" onContextMenu="{{ f.onCtx }}" title="{{ f.name }}" style="height:24px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:6px;background:{{ f.rowBg }};color:{{ f.rowFg }}">
+<span style="width:18px;height:18px;flex:none;display:flex;align-items:center;justify-content:center">
+<sc-if value="{{ f.isFolder }}" hint-placeholder-val="{{ false }}"><span style="position:relative;width:17px;height:13px"><span style="position:absolute;left:1px;top:0;width:7px;height:4px;border-radius:1.5px 1.5px 0 0;background:#4A9FE6"></span><span style="position:absolute;left:0;top:2px;width:17px;height:11px;border-radius:2px;background:#69B5F2"></span></span></sc-if>
+<sc-if value="{{ f.isFile }}" hint-placeholder-val="{{ true }}"><span style="width:12px;height:16px;box-sizing:border-box;background:#fff;border-radius:2px;box-shadow:0 0 0 .5px rgba(0,0,0,.3);display:flex;align-items:flex-end"><span style="width:100%;height:5px;border-radius:0 0 2px 2px;background:{{ f.color }}"></span></span></sc-if>
+</span>
+<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.name }}</span>
+<span style="width:76px;flex:none;text-align:right;font-variant-numeric:tabular-nums;color:{{ f.metaFg }}">{{ f.sizeText }}</span>
+<span style="width:120px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ f.metaFg }}">{{ f.kindText }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<sc-if value="{{ showZone }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:30px;left:{{ surfLeft }}px;width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:var(--mat, rgba(240,240,243,.82));backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--shadow, 0 12px 32px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.16));z-index:20;animation:esFade 120ms ease-out;display:flex;flex-direction:column;gap:6px">
+
+<sc-if value="{{ zMainShow }}" hint-placeholder-val="{{ true }}">
+<div class="es-t" data-tgt="{{ zMain.id }}" onDragEnter="{{ zMain.over }}" onDragOver="{{ zMain.over }}" onDragLeave="{{ zMain.leave }}" onDrop="{{ zMain.drop }}" style="height:{{ zMain.h }}px;box-sizing:border-box;border-radius:9px;border:1.5px dashed {{ zMain.border }};background:{{ zMain.bg }};color:{{ vFg }};display:flex;flex-direction:{{ zMain.dirn }};align-items:center;justify-content:center;gap:{{ zMain.gap }}px;padding:0 14px">
+<span style="display:flex;pointer-events:none"><dc-import name="Glyph" state="{{ vGlyph }}" size="{{ 22 }}" hint-size="22px,22px"></dc-import></span>
+<span style="pointer-events:none;min-width:0;display:flex;flex-direction:column;align-items:{{ zMain.align }};gap:3px">
+<span style="font-size:13px;font-weight:600;white-space:nowrap">{{ vTitle }}</span>
+<span style="font-size:11px;max-width:{{ zMain.subW }}px;display:flex;min-width:0;color:{{ vSubFg }}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ vSubHead }}</span><span style="flex:none;white-space:pre">{{ vSubTail }}</span></span>
+</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ zHeaderShow }}" hint-placeholder-val="{{ false }}">
+<div style="height:36px;display:flex;align-items:center;gap:10px;padding:0 8px;color:{{ vFg }}">
+<dc-import name="Glyph" state="compress" size="{{ 18 }}" hint-size="18px,18px"></dc-import>
+<span style="min-width:0;display:flex;flex-direction:column;gap:1px">
+<span style="font-size:13px;font-weight:600;white-space:nowrap">{{ vTitle }}</span>
+<span style="font-size:11px;display:flex;min-width:0;color:{{ vSubFg }}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ vSubHead }}</span><span style="flex:none;white-space:pre">{{ vSubTail }}</span></span>
+</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ zTilesShow }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:6px">
+<sc-for list="{{ zP }}" as="p" hint-placeholder-count="3">
+<div class="es-t" style="flex:1;min-width:0;display:flex;flex-direction:column;box-sizing:border-box;border-radius:9px;border:1.5px dashed {{ p.tileBorder }};overflow:hidden">
+<sc-if value="{{ p.hasSend }}" hint-placeholder-val="{{ true }}">
+<div class="es-t" data-tgt="{{ p.czsId }}" title="Compress, then send" onDragEnter="{{ p.czsOver }}" onDragOver="{{ p.czsOver }}" onDragLeave="{{ p.czsLeave }}" onDrop="{{ p.czsDrop }}" style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:{{ p.czsBg }};color:{{ p.czsFg }};border-bottom:.5px solid var(--sep)">
+<span style="display:flex;pointer-events:none"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import></span>
+<span style="font-size:11px;font-weight:500;pointer-events:none">then send</span>
+</div>
+</sc-if>
+<div class="es-t" data-tgt="{{ p.czId }}" onDragEnter="{{ p.czOver }}" onDragOver="{{ p.czOver }}" onDragLeave="{{ p.czLeave }}" onDrop="{{ p.czDrop }}" style="height:{{ p.czH }}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:{{ p.czBg }};color:{{ p.czFg }}">
+<span style="display:flex;pointer-events:none"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span>
+<span style="font-size:12px;font-weight:600;pointer-events:none">{{ p.name }}</span>
+<span style="font-size:11px;pointer-events:none;color:{{ p.hintFg }}">{{ p.hint }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ zCustomShow }}" hint-placeholder-val="{{ false }}">
+<div class="es-t" data-tgt="custom" title="Choose the settings after you let go" onDragEnter="{{ zCustom.over }}" onDragOver="{{ zCustom.over }}" onDragLeave="{{ zCustom.leave }}" onDrop="{{ zCustom.drop }}" style="height:30px;box-sizing:border-box;border-radius:9px;border:1.5px dashed {{ zCustom.border }};background:{{ zCustom.bg }};color:{{ zCustom.fg }};display:flex;align-items:center;justify-content:center;gap:6px">
+<span style="display:flex;pointer-events:none"><dc-import name="Glyph" state="custom" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span>
+<span style="font-size:12px;font-weight:600;pointer-events:none">Custom…</span>
+<span style="font-size:11px;pointer-events:none;color:{{ zCustom.hintFg }}">choose settings after the drop</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ zRailShow }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:6px;height:30px">
+<span title="Compressor" style="width:18px;flex:none;display:flex;justify-content:center;color:var(--fg2)"><dc-import name="Glyph" state="compress" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span>
+<sc-for list="{{ zP }}" as="p" hint-placeholder-count="3">
+<div style="flex:1 1 auto;min-width:0;height:30px;display:flex;border-radius:8px;overflow:hidden;background:var(--fill)">
+<div data-tgt="{{ p.czId }}" onDragEnter="{{ p.czOver }}" onDragOver="{{ p.czOver }}" onDragLeave="{{ p.czLeave }}" onDrop="{{ p.czDrop }}" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:0 7px;background:{{ p.czSolid }};color:{{ p.czSolidFg }}">
+<span style="font-size:12px;font-weight:500;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.name }}</span>
+</div>
+<sc-if value="{{ p.hasSend }}" hint-placeholder-val="{{ true }}">
+<div data-tgt="{{ p.czsId }}" title="Compress, then send" onDragEnter="{{ p.czsOver }}" onDragOver="{{ p.czsOver }}" onDragLeave="{{ p.czsLeave }}" onDrop="{{ p.czsDrop }}" style="width:22px;flex:none;display:flex;align-items:center;justify-content:center;border-left:1px solid {{ p.railSep }};background:{{ p.czsSolid }};color:{{ p.czsSolidFg }}">
+<span style="display:flex;pointer-events:none"><dc-import name="Glyph" state="send" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ zScrubShow }}" hint-placeholder-val="{{ false }}">
+<div data-tgt="scrub" onDragEnter="{{ scrubOver }}" onDragOver="{{ scrubOver }}" onDragLeave="{{ scrubLeave }}" onDrop="{{ scrubDrop }}" style="position:relative;height:{{ scrubH }}px;box-sizing:border-box;border-radius:9px;border:1.5px dashed {{ scrubBorder }};overflow:hidden">
+<sc-for list="{{ zCols }}" as="c" hint-placeholder-count="4">
+<div data-tgt="{{ c.id }}" style="position:absolute;top:0;bottom:0;left:{{ c.left }};width:{{ c.width }};background:{{ c.bg }};border-left:{{ c.line }};pointer-events:none"></div>
+</sc-for>
+<div style="position:absolute;left:0;right:0;top:0;bottom:{{ scrubLabelsH }}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:{{ vFg }};pointer-events:none">
+<dc-import name="Glyph" state="{{ vGlyph }}" size="{{ 20 }}" hint-size="20px,20px"></dc-import>
+<span style="font-size:13px;font-weight:600;white-space:nowrap">{{ vTitle }}</span>
+<span style="font-size:11px;max-width:262px;display:flex;min-width:0;color:{{ vSubFg }}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ vSubHead }}</span><span style="flex:none;white-space:pre">{{ vSubTail }}</span></span>
+</div>
+<sc-if value="{{ scrubHasLabels }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:0;right:0;bottom:0;height:22px;pointer-events:none">
+<sc-for list="{{ zCols }}" as="c" hint-placeholder-count="4">
+<span style="position:absolute;top:0;bottom:0;left:{{ c.left }};width:{{ c.width }};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:{{ c.fw }};color:{{ c.labelFg }};white-space:nowrap">{{ c.label }}</span>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasBubble }}" hint-placeholder-val="{{ false }}">
+<div onMouseDown="{{ stop }}" onMouseEnter="{{ bubbleEnter }}" onMouseLeave="{{ bubbleLeave }}" onClick="{{ bubbleClick }}" style="position:absolute;top:30px;left:{{ surfLeft }}px;width:300px;box-sizing:border-box;padding:12px 14px;border-radius:14px;background:var(--mat, rgba(240,240,243,.82));backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--shadow, 0 12px 32px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.16));z-index:21;animation:esIn 120ms ease-out">
+
+<sc-if value="{{ bCopied }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:11px;align-items:flex-start">
+<div style="width:28px;height:28px;border-radius:50%;flex:none;background:var(--acc, #007AFF);color:#fff;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 8.4l3 3 6-6.6"></path></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+<div style="font-size:13px;font-weight:600">Link copied</div>
+<div style="display:flex;min-width:0;font-size:12px;color:var(--fg2)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bHead }}</span><span style="flex:none;white-space:pre">{{ bTail }} · {{ bSize }}</span></div>
+<div style="font-size:12px;color:var(--fg2)">Expires {{ bExpires }}</div>
+</div>
+<sc-if value="{{ bHover }}" hint-placeholder-val="{{ false }}"><span title="Open in browser" style="display:flex;padding-top:2px;color:var(--fg2)"><svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 2.5h7v7M11.5 2.5l-9 9"></path></svg></span></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ bFile }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:11px;align-items:flex-start">
+<div style="width:28px;height:28px;border-radius:50%;flex:none;background:var(--acc, #007AFF);color:#fff;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 8.4l3 3 6-6.6"></path></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+<div style="font-size:13px;font-weight:600">{{ bFileTitle }}</div>
+<div style="display:flex;min-width:0;font-size:12px;color:var(--fg2)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bHead }}</span><span style="flex:none;white-space:pre">{{ bTail }} · {{ bSize }}</span></div>
+<div style="font-size:12px;color:var(--fg2)">{{ bFileLine }}</div>
+</div>
+<sc-if value="{{ bHover }}" hint-placeholder-val="{{ false }}"><span title="Show in Finder" style="display:flex;padding-top:2px;color:var(--fg2)"><svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><circle cx="6" cy="6" r="4"></circle><path d="M9 9l3.2 3.2"></path></svg></span></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ bEmail }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:11px;align-items:flex-start">
+<div style="width:28px;height:28px;border-radius:50%;flex:none;background:var(--fill);color:var(--fg);display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" state="send" size="{{ 16 }}" hint-size="16px,16px"></dc-import></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:7px">
+<label for="es-bubble-email" style="font-size:13px;font-weight:600">Your email (the sender)</label>
+<input id="es-bubble-email" ref="{{ focusRef }}" type="email" value="{{ emailDraft }}" onChange="{{ onEmailDraft }}" onKeyDown="{{ onBubbleEmailKey }}" placeholder="name@example.com" spellCheck="false" style="height:26px;box-sizing:border-box;border:none;outline:none;border-radius:7px;padding:0 8px;font-size:13px;background:var(--field);color:var(--fg);box-shadow:0 0 0 .5px var(--fg3),0 0 0 3px color-mix(in srgb,var(--acc) 40%,transparent)">
+<div style="font-size:11px;line-height:15px;color:{{ emailHintFg }}">{{ emailHint }}</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ bBig }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:11px;align-items:flex-start">
+<div style="width:28px;height:28px;border-radius:50%;flex:none;background:#FF9500;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round"><path d="M8 3.6v5.2"></path><circle cx="8" cy="12.1" r="1.1" style="fill:#fff;stroke:none"></circle></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+<div style="font-size:13px;font-weight:600">{{ bSize }} is too big</div>
+<div style="font-size:12px;color:var(--fg2)">Free packages are limited to 30 GB.</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ bError }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:11px;align-items:flex-start">
+<div style="width:28px;height:28px;border-radius:50%;flex:none;background:#FF3B30;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round"><path d="M8 3.6v5.2"></path><circle cx="8" cy="12.1" r="1.1" style="fill:#fff;stroke:none"></circle></svg></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+<div style="font-size:13px;font-weight:600">Úschovna isn’t answering</div>
+<div style="display:flex;min-width:0;font-size:12px;color:var(--fg2)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bHead }}</span><span style="flex:none;white-space:pre">{{ bTail }} is waiting to be sent.</span></div>
+<div style="display:flex;gap:8px;margin-top:8px"><button onClick="{{ retry }}" style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--acc, #007AFF);color:#fff;font-size:12px;font-weight:600">Try Again</button></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ bReady }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:11px;align-items:flex-start">
+<div style="width:28px;height:28px;border-radius:50%;flex:none;background:var(--fill);color:var(--fg);display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" state="send" size="{{ 16 }}" hint-size="16px,16px"></dc-import></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+<div style="font-size:13px;font-weight:600">Ready to send</div>
+<div style="display:flex;min-width:0;font-size:12px;color:var(--fg2)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ collHead }}</span><span style="flex:none;white-space:pre">{{ collTail }} · {{ collSize }}</span></div>
+<div style="font-size:11px;color:var(--fg2)">Hold ⌥ as you drop to add more.</div>
+<div style="display:flex;gap:8px;margin-top:8px"><button data-act="coll-send" onClick="{{ collSend }}" style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--acc, #007AFF);color:#fff;font-size:12px;font-weight:600">Send</button><button onClick="{{ collClear }}" style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--fill);color:var(--fg);font-size:12px">Clear</button></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ bOld }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:11px;align-items:flex-start">
+<div style="width:28px;height:28px;border-radius:50%;flex:none;background:var(--fill);color:var(--fg);display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" state="idle" size="{{ 16 }}" hint-size="16px,16px"></dc-import></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:13px;font-weight:600;line-height:17px;text-wrap:pretty">{{ oldTitle }}</div>
+<div style="font-size:12px;line-height:16px;color:var(--fg2);text-wrap:pretty">{{ oldBody }}</div>
+<div style="font-size:11px;line-height:15px;color:var(--fg2)">{{ oldNote }}</div>
+<div style="display:flex;gap:8px;margin-top:6px"><button data-act="quit-old" onClick="{{ quitOld }}" style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--acc, #007AFF);color:#fff;font-size:12px;font-weight:600">{{ oldQuitLabel }}</button><button onClick="{{ keepOld }}" style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--fill);color:var(--fg);font-size:12px">Not Now</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ custOpen }}" hint-placeholder-val="{{ false }}">
+<div class="es-cust" role="dialog" aria-label="Custom compression" onMouseDown="{{ stop }}" onKeyDown="{{ custKey }}" style="position:absolute;top:30px;left:{{ surfLeft }}px;width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:var(--mat, rgba(240,240,243,.82));backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--shadow, 0 12px 32px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.16));z-index:23;animation:esIn 120ms ease-out;display:flex;flex-direction:column">
+<div style="display:flex;gap:10px;align-items:center;padding:6px 10px 8px">
+<span style="width:28px;height:28px;flex:none;border-radius:50%;background:var(--fill);color:var(--fg);display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" state="custom" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+<div style="font-size:13px;font-weight:600">Custom compression</div>
+<div style="display:flex;min-width:0;font-size:12px;color:var(--fg2)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ custHead }}</span><span style="flex:none;white-space:pre">{{ custTail }}</span></div>
+</div>
+</div>
+<div style="height:1px;background:var(--sep);margin:0 10px 4px"></div>
+<sc-for list="{{ custSections }}" as="sec" hint-placeholder-count="1">
+<div style="display:flex;flex-direction:column">
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">{{ sec.title }}</div>
+<sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="6">
+<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 10px">
+<label for="{{ r.fid }}" style="flex:1;min-width:0;font-size:13px;white-space:nowrap">{{ r.label }}</label>
+<sc-if value="{{ r.isSelect }}" hint-placeholder-val="{{ true }}">
+<span style="position:relative;display:inline-flex;flex:none">
+<select id="{{ r.fid }}" data-cust="{{ r.key }}" value="{{ r.value }}" onChange="{{ r.change }}" style="appearance:none;-webkit-appearance:none;height:22px;border:none;border-radius:6px;padding:0 24px 0 9px;font-size:12px;font-family:inherit;background:var(--fill);color:var(--fg);cursor:default">
+<sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for>
+</select>
+<svg viewBox="0 0 8 12" width="7" height="10" aria-hidden="true" style="position:absolute;right:8px;top:6px;pointer-events:none;fill:none;stroke:var(--fg2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M1.5 4.2L4 1.7l2.5 2.5M1.5 7.8L4 10.3l2.5-2.5"></path></svg>
+</span>
+</sc-if>
+<sc-if value="{{ r.isSeg }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="{{ r.label }}" style="flex:none;display:flex;padding:2px;border-radius:7px;background:var(--fill)">
+<sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="2"><button data-cust="{{ o.key }}" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height:18px;padding:0 9px;border:none;border-radius:5px;font-size:12px;background:{{ o.bg }};color:var(--fg);box-shadow:{{ o.sh }}">{{ o.l }}</button></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ r.isSlider }}" hint-placeholder-val="{{ false }}">
+<span style="flex:none;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg2)"><span aria-hidden="true">Smaller</span><input id="{{ r.fid }}" data-cust="{{ r.key }}" type="range" min="1" max="5" step="1" value="{{ r.value }}" onChange="{{ r.change }}" style="width:84px;margin:0;accent-color:var(--acc)"><span aria-hidden="true">Better</span></span>
+</sc-if>
+<sc-if value="{{ r.isSwitch }}" hint-placeholder-val="{{ false }}">
+<button id="{{ r.fid }}" data-cust="{{ r.key }}" onClick="{{ r.toggle }}" role="switch" aria-checked="{{ r.on }}" style="position:relative;width:26px;height:15px;border-radius:8px;flex:none;border:none;padding:0;background:{{ r.track }}"><span style="position:absolute;top:1.5px;left:{{ r.knob }};width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.3)"></span></button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<div style="display:flex;flex-direction:column;gap:4px;padding:4px 10px 6px">
+<div style="display:flex;align-items:baseline;font-size:12px;color:var(--fg2)"><span style="font-size:13px;font-weight:600;color:var(--fg)">{{ custEst }}</span><span style="white-space:pre">{{ custFrom }}</span><span style="margin-left:auto;font-variant-numeric:tabular-nums">{{ custSave }}</span></div>
+<div role="img" aria-label="{{ custBarLabel }}" style="height:4px;border-radius:2px;background:var(--fill);overflow:hidden"><div style="height:100%;border-radius:2px;width:{{ custPct }};background:var(--acc);transition:width 120ms ease-out"></div></div>
+<div style="font-size:11px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ custWhere }}</div>
+</div>
+<sc-if value="{{ custCanSend }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 10px">
+<label for="cu-send" style="flex:1;font-size:13px">Then send with quickUschovna</label>
+<button id="cu-send" data-act="cust-send" onClick="{{ custSendToggle }}" role="switch" aria-checked="{{ custSendOn }}" style="position:relative;width:26px;height:15px;border-radius:8px;flex:none;border:none;padding:0;background:{{ custSendTrack }}"><span style="position:absolute;top:1.5px;left:{{ custSendKnob }};width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.3)"></span></button>
+</div>
+</sc-if>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<div style="display:flex;justify-content:flex-end;gap:8px;padding:6px 10px 6px">
+<button onClick="{{ custCancel }}" style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--fill);color:var(--fg);font-size:12px">Cancel</button>
+<button data-act="cust-go" onClick="{{ custGo }}" style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--acc, #007AFF);color:#fff;font-size:12px;font-weight:600">{{ custGoLabel }}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ panelOpen }}" hint-placeholder-val="{{ false }}">
+<div onMouseDown="{{ stop }}" style="position:absolute;top:30px;left:{{ surfLeft }}px;width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:var(--mat, rgba(240,240,243,.82));backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--shadow, 0 12px 32px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.16));z-index:22;animation:esIn 120ms ease-out;display:flex;flex-direction:column">
+
+<sc-if value="{{ pMain }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column">
+
+<sc-if value="{{ hasColl }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column">
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">Ready to send</div>
+<div style="padding:5px 10px 7px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="display:flex;color:var(--fg2)"><dc-import name="Glyph" state="send" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span>
+<div style="flex:1;min-width:0;display:flex;font-size:13px;font-weight:500"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ collHead }}</span><span style="flex:none;white-space:pre">{{ collTail }}</span></div>
+<button class="es-x" onClick="{{ collClear }}" title="Clear" aria-label="Clear" style="width:18px;height:18px;flex:none;border-radius:50%;border:none;padding:0;background:var(--fill);color:var(--fg2);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><path d="M2 2l6 6M8 2L2 8"></path></svg></button>
+</div>
+<div style="display:flex;align-items:center;gap:8px;padding-left:22px"><span style="flex:1;font-size:11px;color:var(--fg2)">{{ collSize }}</span><button onClick="{{ collSend }}" style="height:22px;padding:0 12px;border:none;border-radius:6px;background:var(--acc, #007AFF);color:#fff;font-size:12px;font-weight:600">Send</button></div>
+</div>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasActs }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column">
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">Activity</div>
+<sc-for list="{{ acts }}" as="u" hint-placeholder-count="2">
+<div style="padding:6px 10px 7px;display:flex;flex-direction:column;gap:5px">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="display:flex;color:var(--fg2)"><dc-import name="Glyph" state="{{ u.mark }}" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span>
+<div title="{{ u.full }}" style="flex:1;min-width:0;display:flex;font-size:13px;font-weight:500"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ u.head }}</span><span style="flex:none;white-space:pre">{{ u.tail }}</span></div>
+<button class="es-x" onClick="{{ u.cancel }}" title="Cancel" aria-label="Cancel" style="width:18px;height:18px;flex:none;border-radius:50%;border:none;padding:0;background:var(--fill);color:var(--fg2);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><path d="M2 2l6 6M8 2L2 8"></path></svg></button>
+</div>
+<sc-if value="{{ u.showBar }}" hint-placeholder-val="{{ true }}">
+<div style="height:4px;margin-left:22px;border-radius:2px;background:var(--fill);overflow:hidden"><div style="height:100%;border-radius:2px;width:{{ u.pct }};background:{{ u.barColor }}"></div></div>
+</sc-if>
+<div style="display:flex;align-items:center;gap:8px;padding-left:22px;font-size:11px;color:{{ u.statusColor }}">
+<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ u.status }}</span>
+<sc-if value="{{ u.isError }}" hint-placeholder-val="{{ false }}"><button onClick="{{ retry }}" style="border:none;background:none;padding:0;color:var(--acc);font-size:11px;font-weight:600">Try Again</button></sc-if>
+</div>
+</div>
+</sc-for>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showRecent }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column">
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">Recent</div>
+<sc-if value="{{ hasHist }}" hint-placeholder-val="{{ true }}">
+<div class="es-scroll" style="display:flex;flex-direction:column;max-height:228px;overflow:auto">
+<sc-for list="{{ hist }}" as="h" hint-placeholder-count="3">
+<div class="es-row" data-hist="{{ h.id }}" onClick="{{ h.copy }}" title="{{ h.tip }}" style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border-radius:7px;cursor:default">
+<span style="display:flex;color:var(--fg3)"><dc-import name="Glyph" state="{{ h.mark }}" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+<div title="{{ h.full }}" style="display:flex;min-width:0;font-size:13px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ h.head }}</span><span style="flex:none;white-space:pre">{{ h.tail }}</span></div>
+<div style="font-size:11px;color:{{ h.metaColor }}">{{ h.meta }}</div>
+</div>
+<button class="es-ib" onClick="{{ h.alt }}" title="{{ h.altTitle }}" aria-label="{{ h.altTitle }}" style="width:24px;height:24px;flex:none;border:none;border-radius:6px;padding:0;background:transparent;color:var(--fg3);display:flex;align-items:center;justify-content:center">
+<sc-if value="{{ h.isLink }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 14 14" width="11" height="11" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 2.5h7v7M11.5 2.5l-9 9"></path></svg></sc-if>
+<sc-if value="{{ h.isFile }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><circle cx="6" cy="6" r="4"></circle><path d="M9 9l3.2 3.2"></path></svg></sc-if>
+</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ noHist }}" hint-placeholder-val="{{ false }}">
+<div style="font-size:12px;color:var(--fg2);padding:3px 10px 8px">{{ emptyRecent }}</div>
+</sc-if>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+</div>
+</sc-if>
+
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">Tools</div>
+<sc-for list="{{ toolRows }}" as="t" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;padding:3px 6px 3px 10px">
+<div style="display:flex;align-items:center;gap:6px;min-height:26px">
+<span aria-hidden="true" style="width:20px;height:20px;flex:none;border-radius:6px;display:flex;align-items:center;justify-content:center;background:{{ t.tileBg }};color:{{ t.tileFg }};box-shadow:{{ t.tileSh }}"><dc-import name="Glyph" state="{{ t.mark }}" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span>
+<span style="font-size:13px;flex:none;color:{{ t.nameFg }}">{{ t.name }}</span>
+<span style="flex:1;min-width:0;display:flex;justify-content:flex-end">
+<sc-if value="{{ t.isButton }}" hint-placeholder-val="{{ false }}">
+<button class="es-row" onClick="{{ t.statusClick }}" title="{{ t.statusTip }}" style="max-width:100%;border:none;background:transparent;padding:3px 3px;border-radius:5px;font-size:12px;color:{{ t.statusFg }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.status }}</button>
+</sc-if>
+<sc-if value="{{ t.isText }}" hint-placeholder-val="{{ true }}">
+<span style="padding:3px 5px;font-size:12px;color:{{ t.statusFg }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.status }}</span>
+</sc-if>
+</span>
+<button onClick="{{ t.toggle }}" role="switch" aria-checked="{{ t.on }}" aria-label="{{ t.switchLabel }}" title="{{ t.switchTip }}" style="position:relative;width:26px;height:15px;border-radius:8px;flex:none;border:none;padding:0;background:{{ t.track }};opacity:{{ t.switchOp }}"><span style="position:absolute;top:1.5px;left:{{ t.knob }};width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.3)"></span></button>
+</div>
+<sc-if value="{{ t.hasEmail }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:3px;padding:0 0 4px 26px">
+<div style="display:flex;align-items:center;gap:6px;min-height:22px">
+<span style="flex:none;font-size:12px;color:var(--fg2)">Sender</span>
+<sc-if value="{{ t.isEditing }}" hint-placeholder-val="{{ false }}">
+<input ref="{{ focusRef }}" type="email" aria-label="Sender email" value="{{ emailDraft }}" onChange="{{ onEmailDraft }}" onKeyDown="{{ onPanelEmailKey }}" onBlur="{{ commitPanelEmail }}" spellCheck="false" style="flex:1;min-width:0;height:22px;box-sizing:border-box;border:none;outline:none;border-radius:5px;padding:0 6px;font-size:12px;background:var(--field);color:var(--fg);box-shadow:0 0 0 .5px var(--fg3),0 0 0 3px color-mix(in srgb,var(--acc) 40%,transparent)">
+</sc-if>
+<sc-if value="{{ t.notEditing }}" hint-placeholder-val="{{ true }}">
+<button class="es-row" data-act="edit-email" onClick="{{ t.statusClick }}" title="Change the sender email" style="min-width:0;margin-left:-5px;border:none;background:transparent;padding:2px 5px;border-radius:5px;font-size:12px;color:{{ t.emailFg }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.email }}</button>
+</sc-if>
+</div>
+<sc-if value="{{ t.hasErr }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;line-height:15px;color:var(--red)">{{ t.err }}</div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ t.hasLine2 }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:6px;padding:0 0 4px 26px;font-size:11px;line-height:15px;color:{{ t.line2Fg }}">
+<span style="flex:1;min-width:0;text-wrap:pretty">{{ t.line2 }}</span>
+<button data-act="{{ t.actId }}" onClick="{{ t.action }}" style="flex:none;border:none;background:none;padding:0;color:var(--acc);font-size:11px;font-weight:600">{{ t.actionLabel }}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<button class="es-row" onClick="{{ toggleLaunch }}" role="switch" aria-checked="{{ launchAtLogin }}" style="display:flex;align-items:center;gap:8px;min-height:28px;padding:0 10px;border-radius:7px;border:none;background:transparent;color:var(--fg);text-align:left">
+<span style="flex:1;font-size:13px">Launch at Login</span>
+<span style="position:relative;width:26px;height:15px;border-radius:8px;flex:none;background:{{ launchTrack }}"><span style="position:absolute;top:1.5px;left:{{ launchKnob }};width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.3)"></span></span>
+</button>
+<button class="es-row" onClick="{{ checkUpdates }}" style="display:flex;align-items:center;min-height:28px;padding:0 10px;border-radius:7px;border:none;background:transparent;color:var(--fg);font-size:13px;text-align:left">Check for Updates…</button>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<sc-if value="{{ notConfirmQuit }}" hint-placeholder-val="{{ true }}">
+<button class="es-row" onClick="{{ quitClick }}" style="display:flex;align-items:center;min-height:28px;padding:0 10px;border-radius:7px;border:none;background:transparent;color:var(--fg);font-size:13px;text-align:left">Quit Essentials</button>
+</sc-if>
+<sc-if value="{{ confirmQuit }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px;padding:6px 10px 6px">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600">Quit while working?</span><span style="font-size:12px;color:var(--fg2);text-wrap:pretty">{{ quitDetail }}</span></div>
+<div style="display:flex;justify-content:flex-end;gap:8px">
+<button onClick="{{ cancelQuit }}" style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--fill);color:var(--fg);font-size:12px">Cancel</button>
+<button onClick="{{ doQuit }}" style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--acc, #007AFF);color:#fff;font-size:12px;font-weight:600">Quit</button>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ pPresets }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column">
+<button class="es-row" onClick="{{ presetsBack }}" style="display:flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:7px;border:none;background:transparent;color:var(--fg);font-size:13px;font-weight:600;text-align:left"><svg viewBox="0 0 8 12" width="7" height="11" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><path d="M6 1.5L2 6l4 4.5"></path></svg>Compressor</button>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">Presets</div>
+<sc-for list="{{ presetRows }}" as="p" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:8px;min-height:28px;padding:0 10px">
+<span style="display:flex;color:var(--fg3)"><dc-import name="Glyph" state="compress" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span>
+<span style="flex:1;font-size:13px">{{ p.name }}</span>
+<span style="font-size:12px;color:var(--fg2)">{{ p.hint }}</span>
+</div>
+</sc-for>
+<div style="font-size:11px;line-height:15px;color:var(--fg2);padding:4px 10px 6px;text-wrap:pretty">Finder’s Compress with Essentials uses the first preset.</div>
+<div style="margin:4px 8px 6px;padding:8px 10px;border-radius:8px;border:1.5px dashed #ff2d92;color:#c2185b;font-size:11px;line-height:15px;text-wrap:pretty">Prototype placeholder · adding, editing and reordering presets is designed in the Compressor brief.</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasCtx }}" hint-placeholder-val="{{ false }}">
+<div onMouseDown="{{ stop }}" style="position:absolute;left:{{ ctxX }}px;top:{{ ctxY }}px;width:230px;box-sizing:border-box;padding:5px;border-radius:9px;background:var(--mat, rgba(240,240,243,.82));backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--shadow, 0 12px 32px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.16));color:var(--fg);font-size:13px;z-index:30;animation:esFade 80ms ease-out">
+<div class="es-hl" onMouseEnter="{{ ctxSubClose }}" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px">Open</div>
+<div class="es-hl" onMouseEnter="{{ ctxSubClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px"><span style="flex:1">Open With</span><svg viewBox="0 0 8 12" width="6" height="10" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M2 1.5L6 6l-4 4.5"></path></svg></div>
+<div style="height:1px;margin:5px 10px;background:var(--sep)"></div>
+<div class="es-hl" onMouseEnter="{{ ctxSubClose }}" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px">Move to Trash</div>
+<div style="height:1px;margin:5px 10px;background:var(--sep)"></div>
+<div class="es-hl" onMouseEnter="{{ ctxSubClose }}" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px">Get Info</div>
+<div class="es-hl" onMouseEnter="{{ ctxSubClose }}" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px">Rename</div>
+<div class="es-hl" onMouseEnter="{{ ctxSubClose }}" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ zipLabel }}</span></div>
+<div class="es-hl" onMouseEnter="{{ ctxSubClose }}" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px">Duplicate</div>
+<div style="height:1px;margin:5px 10px;background:var(--sep)"></div>
+<div class="es-hl" onMouseEnter="{{ ctxSubClose }}" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px">Copy</div>
+<div class="es-hl" onMouseEnter="{{ ctxSubClose }}" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px">Share…</div>
+<div style="height:1px;margin:5px 10px;background:var(--sep)"></div>
+<div data-act="qa" onMouseEnter="{{ ctxSubOpen }}" style="position:relative;height:22px;display:flex;align-items:center;padding:0 10px;border-radius:5px;background:{{ qaBg }};color:{{ qaFg }}">
+<span style="flex:1">Quick Actions</span><svg viewBox="0 0 8 12" width="6" height="10" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M2 1.5L6 6l-4 4.5"></path></svg>
+<sc-if value="{{ ctxSub }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:-5px;left:{{ subOff }}px;width:226px;box-sizing:border-box;padding:5px;border-radius:9px;background:var(--mat, rgba(240,240,243,.82));backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--shadow, 0 12px 32px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.16));color:var(--fg)">
+<sc-if value="{{ showSendQA }}" hint-placeholder-val="{{ true }}">
+<div class="es-hl" data-act="qa-send" onClick="{{ ctxSend }}" style="height:22px;display:flex;align-items:center;gap:7px;padding:0 10px 0 8px;border-radius:5px"><dc-import name="Glyph" state="send" size="{{ 15 }}" hint-size="15px,15px"></dc-import><span>Send with Úschovna</span></div>
+</sc-if>
+<sc-if value="{{ showCompressQA }}" hint-placeholder-val="{{ true }}">
+<div class="es-hl" data-act="qa-compress" onClick="{{ ctxCompress }}" style="height:22px;display:flex;align-items:center;gap:7px;padding:0 10px 0 8px;border-radius:5px"><dc-import name="Glyph" state="compress" size="{{ 15 }}" hint-size="15px,15px"></dc-import><span>Compress with Essentials</span></div>
+</sc-if>
+<div class="es-hl" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px 0 30px;border-radius:5px">Create PDF</div>
+<div style="height:1px;margin:5px 10px;background:var(--sep)"></div>
+<div class="es-hl" onClick="{{ ctxClose }}" style="height:22px;display:flex;align-items:center;padding:0 10px 0 30px;border-radius:5px">Customize…</div>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showAlert }}" hint-placeholder-val="{{ false }}">
+<div onMouseDown="{{ stop }}" style="position:absolute;left:510px;top:210px;width:260px;box-sizing:border-box;padding:20px 16px 16px;border-radius:24px;background:var(--alert, rgba(246,246,248,.94));backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--shadow, 0 12px 32px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.16));z-index:40;animation:esFade 120ms ease-out;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+<dc-import name="AppIcon" appearance="{{ iconAppearance }}" size="{{ 56 }}" hint-size="56px,56px"></dc-import>
+<div style="font-size:13px;font-weight:700;line-height:17px;text-wrap:pretty">“Essentials” would like to control this computer using accessibility features.</div>
+<div style="font-size:11px;line-height:15px;color:var(--fg2);text-wrap:pretty">Grant access to this application in Privacy &amp; Security settings, located in System Settings.</div>
+<div style="align-self:stretch;display:flex;flex-direction:column;gap:8px;margin-top:4px">
+<button data-act="ax-open" onClick="{{ alertOpen }}" style="height:28px;border:none;border-radius:14px;background:var(--acc, #007AFF);color:#fff;font-size:13px;font-weight:500">Open System Settings</button>
+<button data-act="ax-deny" onClick="{{ alertDeny }}" style="height:28px;border:none;border-radius:14px;background:var(--fill);color:var(--fg);font-size:13px">Deny</button>
+</div>
+<div style="position:absolute;top:-30px;left:0;right:0;text-align:center"><span style="font-size:11px;font-weight:600;color:#fff;background:rgba(29,29,31,.72);border-radius:6px;padding:3px 8px">macOS system prompt, shown once</span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ swTab }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:35;pointer-events:none">
+<div style="position:relative">
+<div style="position:relative;display:flex;gap:{{ sw.gap }}px;padding:{{ sw.padV }}px {{ sw.padH }}px;border-radius:999px;background:var(--pill);backdrop-filter:blur(1.5px) saturate(1.5);-webkit-backdrop-filter:blur(1.5px) saturate(1.5);box-shadow:var(--pillshadow)">
+<sc-for list="{{ swApps }}" as="a" hint-placeholder-count="6">
+<div style="position:relative;flex:none;width:{{ sw.tile }}px;height:{{ sw.tile }}px;border-radius:{{ sw.tileR }}px;background:{{ a.hlBg }};box-shadow:{{ a.hlRing }};display:flex;align-items:center;justify-content:center">
+<div style="position:relative;width:{{ sw.S }}px;height:{{ sw.S }}px;border-radius:{{ sw.iconR }}px;overflow:hidden;background:{{ a.bg }};box-shadow:0 2px 4px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;color:{{ a.fg }}">
+<svg viewBox="0 0 24 24" width="{{ sw.glyph }}" height="{{ sw.glyph }}" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="{{ a.path }}"></path></svg>
+</div>
+<sc-if value="{{ a.hasBadge }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:{{ sw.badgeT }}px;right:{{ sw.badgeT }}px;min-width:{{ sw.badgeH }}px;height:{{ sw.badgeH }}px;box-sizing:border-box;padding:0 6px;border-radius:999px;background:#ff3b30;color:#fff;font-size:{{ sw.badgeFs }}px;font-weight:500;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.25)">{{ a.badge }}</div></sc-if>
+<sc-if value="{{ a.hasCount }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:{{ sw.cL }}px;top:{{ sw.cT }}px;min-width:{{ sw.cH }}px;height:{{ sw.cH }}px;box-sizing:border-box;padding:0 {{ sw.cPad }}px;border-radius:999px;background:var(--cntbg);color:var(--cntfg);box-shadow:0 0 0 .5px var(--cntrim),0 1px 3px rgba(0,0,0,var(--cntsh));font-family:'SF Pro Rounded',ui-rounded,-apple-system,sans-serif;font-variant-numeric:tabular-nums;font-size:{{ sw.cFs }}px;font-weight:600;display:flex;align-items:center;justify-content:center">{{ a.count }}</div></sc-if>
+<sc-if value="{{ a.sel }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:calc(100% + {{ sw.nameGap }}px);left:50%;transform:translateX(-50%);font-size:{{ sw.nameFs }}px;font-weight:600;white-space:nowrap">{{ a.name }}</span></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="position:absolute;top:calc(100% + 36px);left:50%;transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap;font-size:11px;font-weight:600">
+<span style="padding:3px 8px;border-radius:6px;background:rgba(29,29,31,.72);color:#fff">macOS ⌘⇥ switcher, unchanged</span>
+<span style="padding:3px 8px;border-radius:6px;background:#ff2d92;color:#fff">BetterTab · window counts, unchanged</span>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ swSect }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:35">
+<div style="position:relative">
+<div style="width:{{ ws.w }}px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;border-radius:28px;background:var(--cap);backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:var(--capshadow)">
+<div style="display:flex;justify-content:center;gap:4px">
+<sc-for list="{{ wsTiles }}" as="t" hint-placeholder-count="3">
+<div onClick="{{ t.pick }}" style="position:relative;flex:none;width:120px;height:112px;border-radius:20px;background:{{ t.tileBg }};display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:16px;box-sizing:border-box">
+<div style="position:relative;flex:none;width:92px;height:60px">
+<div style="position:absolute;left:0;top:1px;width:92px;height:58px;border-radius:4px;overflow:hidden;background:var(--framebg);box-shadow:inset 0 0 0 1px var(--frameline)">
+<div style="position:absolute;left:{{ t.x }}px;top:{{ t.y }}px;width:{{ t.w }}px;height:{{ t.h }}px;box-sizing:border-box;border-radius:3px;border:1.5px solid {{ t.stroke }};background:{{ t.fill }}"></div>
+</div>
+</div>
+<span style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:5px;background:{{ t.badgeBg }};color:{{ t.badgeFg }};font-size:11.5px;font-weight:600">{{ t.key }}</span>
+</div>
+</sc-for>
+</div>
+<div style="max-width:440px;padding:0 12px;text-align:center;font-size:12px;font-weight:500;line-height:16px;color:var(--fg2)">{{ wsTitle }}</div>
+</div>
+<div style="position:absolute;top:calc(100% + 14px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:600"><span style="padding:3px 8px;border-radius:6px;background:#ff2d92;color:#fff">BetterTab · ⌘§ switcher, unchanged</span></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasGhost }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:{{ gx }}px;top:{{ gy }}px;transition:left 800ms cubic-bezier(.45,0,.25,1),top 800ms cubic-bezier(.45,0,.25,1);pointer-events:none;z-index:60">
+<sc-if value="{{ ghostHasFile }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:-16px;top:-20px;opacity:.88">
+<div style="width:32px;height:40px;box-sizing:border-box;background:#fff;border-radius:3px;box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px"><span style="font-size:7px;font-weight:700;color:{{ ghostColor }}">{{ ghostExt }}</span></div>
+<sc-if value="{{ ghostBadge }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;right:-10px;top:-7px;min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#FF3B30;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">{{ ghostCount }}</div></sc-if>
+<sc-if value="{{ ghostMod }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:-18px;top:30px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:5px;background:rgba(29,29,31,.8);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center">{{ ghostModText }}</div></sc-if>
+</div>
+</sc-if>
+<svg viewBox="0 0 16 22" width="16" height="22" aria-hidden="true" style="display:block;position:relative;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))"><path d="M1 1v17l4.3-4.1 2.8 6.4 2.6-1.1-2.8-6.3H14z" style="fill:#000;stroke:#fff;stroke-width:1.2;stroke-linejoin:round"></path></svg>
+</div>
+</sc-if>
+
+</div>
+</div>
+</div>
+</div>
+<div class="es-side" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;font-size:13px">
+<div style="flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;font-weight:600;color:#6e6e73">Keys held during a drag</div>
+<div style="display:flex;gap:8px">
+<sc-for list="{{ keyOpts }}" as="k" hint-placeholder-count="2">
+<button onClick="{{ k.pick }}" style="flex:1;height:28px;border-radius:8px;border:none;font-size:12px;cursor:pointer;background:{{ k.bg }};color:{{ k.fg }};box-shadow:0 0 0 .5px rgba(0,0,0,.14)">{{ k.label }}</button>
+</sc-for>
+</div>
+<div style="font-size:11.5px;line-height:16px;color:#6e6e73">Holding the real keys while you drag works too.</div>
+</div>
+
+<div style="flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;font-weight:600;color:#6e6e73">Upload speed</div>
+<div style="display:flex;padding:2px;border-radius:9px;background:#e1e1e6">
+<sc-for list="{{ upOpts }}" as="o" hint-placeholder-count="3">
+<button onClick="{{ o.pick }}" style="flex:1;height:26px;border:none;border-radius:7px;font-size:12px;cursor:pointer;color:#1d1d1f;background:{{ o.bg }};box-shadow:{{ o.shadow }};font-weight:{{ o.fw }}">{{ o.label }}</button>
+</sc-for>
+</div>
+<div style="font-size:12px;font-weight:600;color:#6e6e73">Compression speed</div>
+<div style="display:flex;padding:2px;border-radius:9px;background:#e1e1e6">
+<sc-for list="{{ czOpts }}" as="o" hint-placeholder-count="3">
+<button onClick="{{ o.pick }}" style="flex:1;height:26px;border:none;border-radius:7px;font-size:12px;cursor:pointer;color:#1d1d1f;background:{{ o.bg }};box-shadow:{{ o.shadow }};font-weight:{{ o.fw }}">{{ o.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;font-weight:600;color:#6e6e73">Conditions</div>
+<div style="display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.08)">
+<sc-for list="{{ conds }}" as="c" hint-placeholder-count="4">
+<button onClick="{{ c.toggle }}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:none;background:transparent;text-align:left;cursor:pointer;border-top:{{ c.line }}">
+<span style="flex:1;font-size:13px;color:#1d1d1f">{{ c.label }}</span><span style="font-size:12px;color:#6e6e73">{{ c.value }}</span>
+<span style="position:relative;width:30px;height:18px;border-radius:9px;flex:none;background:{{ c.track }}"><span style="position:absolute;top:2px;left:{{ c.knob }};width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<div style="flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;font-weight:600;color:#6e6e73">Appearance</div>
+<div style="display:flex;padding:2px;border-radius:9px;background:#e1e1e6">
+<sc-for list="{{ appearOpts }}" as="o" hint-placeholder-count="2">
+<button onClick="{{ o.pick }}" style="flex:1;height:26px;border:none;border-radius:7px;font-size:12px;cursor:pointer;color:#1d1d1f;background:{{ o.bg }};box-shadow:{{ o.shadow }};font-weight:{{ o.fw }}">{{ o.label }}</button>
+</sc-for>
+</div>
+<div style="display:flex;gap:10px;padding:4px 2px">
+<sc-for list="{{ accentOpts }}" as="a" hint-placeholder-count="7">
+<button onClick="{{ a.pick }}" title="{{ a.id }}" aria-label="{{ a.id }}" style="width:18px;height:18px;border-radius:50%;border:none;padding:0;cursor:pointer;background:{{ a.color }};box-shadow:{{ a.ring }}"></button>
+</sc-for>
+</div>
+</div>
+
+<div style="flex:1 1 200px;min-width:0;align-self:flex-start;display:flex;flex-direction:column;gap:10px;background:#fff;border-radius:12px;padding:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.08)">
+<div style="display:flex;flex-direction:column;gap:3px">
+<div style="font-size:12px;font-weight:600;color:#6e6e73">Clipboard</div>
+<div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:16px;word-break:break-all;color:{{ clipFg }}">{{ clipText }}</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:3px">
+<div style="font-size:12px;font-weight:600;color:#6e6e73">Last opened</div>
+<div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:16px;word-break:break-all;color:{{ openedFg }}">{{ openedText }}</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1090}}'>
+const DAY = 86400000;
+const TODAY = new Date(2026, 9, 4, 9, 41);
+const LIMIT = 30e9;
+const UP = { slow: 60e6, normal: 300e6, fast: 800e6 };
+const CZ = { slow: 80e6, normal: 240e6, fast: 600e6 };
+const ZIP_SPEED = 1.5e9;
+const DEFAULT_EMAIL = 'jana.novak@email.cz';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ACCENTS = [
+  { id: 'blue', l: '#007AFF', d: '#0A84FF' }, { id: 'purple', l: '#953D96', d: '#A550A7' },
+  { id: 'pink', l: '#E8467C', d: '#F05A8E' }, { id: 'red', l: '#E0383E', d: '#FF453A' },
+  { id: 'orange', l: '#F28A14', d: '#FF9F0A' }, { id: 'green', l: '#45A63A', d: '#32D74B' },
+  { id: 'graphite', l: '#8C8C8C', d: '#98989D' },
+];
+const THEMES = {
+  light: { '--fg': 'rgba(0,0,0,.86)', '--fg2': 'rgba(0,0,0,.56)', '--fg3': 'rgba(0,0,0,.3)', '--sep': 'rgba(0,0,0,.1)', '--mat': 'rgba(240,240,243,.8)', '--alert': 'rgba(246,246,248,.94)', '--shadow': '0 12px 32px rgba(0,0,0,.2), 0 0 0 .5px rgba(0,0,0,.16)', '--win': '#ffffff', '--side': 'rgba(226,228,233,.88)', '--bar': 'rgba(255,255,255,.4)', '--barfg': '#000', '--barsel': 'rgba(0,0,0,.12)', '--hover': 'rgba(0,0,0,.06)', '--fill': 'rgba(0,0,0,.09)', '--sel': 'rgba(0,0,0,.08)', '--field': '#fff', '--red': '#D92D20', '--orange': '#B86200', '--wall': 'linear-gradient(160deg,#c4dbdc 0%,#a6bcd6 52%,#9d9fd0 100%)', '--winshadow': '0 22px 60px rgba(0,0,0,.25), 0 0 0 .5px rgba(0,0,0,.18)',
+    '--pill': 'rgba(246,246,248,.40)', '--pillshadow': 'inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.5),inset 0 -1px 2px rgba(0,0,0,.05),0 0 0 .5px rgba(0,0,0,.12),0 14px 44px rgba(0,0,0,.16)', '--cap': 'rgba(242,242,244,.52)', '--capshadow': 'inset 0 .5px 0 rgba(255,255,255,.9),inset 0 0 0 .5px rgba(255,255,255,.35),0 0 0 .5px rgba(0,0,0,.14),0 24px 60px rgba(0,0,0,.25)', '--framebg': 'rgba(0,0,0,.04)', '--frameline': 'rgba(0,0,0,.13)', '--cntbg': '#FFFFFF', '--cntfg': '#1D1D1F', '--cntrim': 'rgba(0,0,0,.10)', '--cntsh': '.22', '--segon': '#FFFFFF' },
+  dark: { '--fg': 'rgba(255,255,255,.88)', '--fg2': 'rgba(255,255,255,.58)', '--fg3': 'rgba(255,255,255,.3)', '--sep': 'rgba(255,255,255,.1)', '--mat': 'rgba(40,40,44,.76)', '--alert': 'rgba(44,44,48,.94)', '--shadow': '0 12px 32px rgba(0,0,0,.5), 0 0 0 .5px rgba(0,0,0,.7), inset 0 0 0 .5px rgba(255,255,255,.14)', '--win': '#1f1f22', '--side': 'rgba(38,38,42,.9)', '--bar': 'rgba(0,0,0,.3)', '--barfg': '#fff', '--barsel': 'rgba(255,255,255,.2)', '--hover': 'rgba(255,255,255,.08)', '--fill': 'rgba(255,255,255,.14)', '--sel': 'rgba(255,255,255,.1)', '--field': 'rgba(0,0,0,.28)', '--red': '#FF6B5E', '--orange': '#FFB340', '--wall': 'linear-gradient(160deg,#243a3d 0%,#1b2538 55%,#1e1b3a 100%)', '--winshadow': '0 22px 60px rgba(0,0,0,.6), 0 0 0 .5px rgba(0,0,0,.8)',
+    '--pill': 'rgba(34,34,38,.42)', '--pillshadow': 'inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.07),0 0 0 .5px rgba(0,0,0,.6),0 14px 44px rgba(0,0,0,.45)', '--cap': 'rgba(46,46,50,.5)', '--capshadow': 'inset 0 .5px 0 rgba(255,255,255,.22),inset 0 0 0 .5px rgba(255,255,255,.08),0 0 0 .5px rgba(0,0,0,.5),0 24px 60px rgba(0,0,0,.45)', '--framebg': 'rgba(255,255,255,.05)', '--frameline': 'rgba(255,255,255,.16)', '--cntbg': '#3A3A3C', '--cntfg': '#F5F5F7', '--cntrim': 'rgba(255,255,255,.14)', '--cntsh': '.5', '--segon': 'rgba(255,255,255,.24)' },
+};
+const KIND = { video: '#7B5CD6', image: '#2E9E5B', doc: '#D9473F', archive: '#7D7D84', folder: '#4A9FE6' };
+const KIND_TEXT = { video: 'QuickTime movie', image: 'HEIF image', doc: 'PDF document', archive: 'ZIP archive', folder: 'Folder', mp4: 'MPEG-4 movie', jpg: 'JPEG image', png: 'PNG image' };
+const PRESETS = [
+  { id: 'discord', name: 'Discord', vid: 'Up to 10 MB', img: 'Up to 10 MB' },
+  { id: 'instagram', name: 'Instagram', vid: '1080p', img: '1080 px' },
+  { id: 'email', name: 'Email', vid: 'Up to 25 MB', img: 'Up to 25 MB' },
+];
+const PN = id => id === 'custom' ? 'Custom' : (PRESETS.find(p => p.id === id) || PRESETS[0]).name;
+const CUST0 = { limit: 'none', res: '1080', vq: 3, codec: 'h264', fps: 'original', audio: 'keep', side: '2048', fmt: 'jpeg', iq: 3, loc: false, send: false };
+const OPT = {
+  limit: [['none', 'No limit'], ['10', 'Up to 10 MB'], ['25', 'Up to 25 MB'], ['50', 'Up to 50 MB'], ['100', 'Up to 100 MB'], ['500', 'Up to 500 MB']],
+  res: [['original', 'Original'], ['2160', '2160p (4K)'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']],
+  fps: [['original', 'Original'], ['60', '60 fps'], ['30', '30 fps'], ['24', '24 fps']],
+  audio: [['keep', 'Keep'], ['mono', 'Mono'], ['remove', 'Remove']],
+  side: [['original', 'Original'], ['4096', '4096 px'], ['2048', '2048 px'], ['1080', '1080 px'], ['720', '720 px']],
+  codec: [['h264', 'H.264'], ['hevc', 'HEVC']],
+  fmt: [['jpeg', 'JPEG'], ['heic', 'HEIC'], ['png', 'PNG']],
+};
+const QF = [0.5, 0.7, 1, 1.35, 1.8];
+const TOOL_TILE = { send: 'linear-gradient(180deg,#1F9C8C,#17806F)', compress: 'linear-gradient(180deg,#3A8DE0,#2A6FC4)', windows: 'linear-gradient(180deg,#6A68E0,#4F4CC8)' };
+const DIRS = {
+  A: { title: 'A · Shelf', line: 'quickUschovna’s target on top, a little shorter than today. Under it, one tile per preset: drop on the tile to compress, or on its top strip to compress and then send. Under the tiles, Custom… opens compression settings after the drop.', why: 'The final pick. Every destination is named and visible, so nothing has to be learned. Custom… is the only target that asks anything after the drop; every other one is a single drop.' },
+  B: { title: 'B · Rail', line: 'quickUschovna’s zone as today, the same size and words. For videos and photos, a rail of preset chips under it: drop on a chip to compress, or on its ↑ end to compress and then send.', why: 'Not picked; kept for reference. The daily drop doesn’t change at all and it’s only 36 pt taller, but the chips are small and say less than the tiles.' },
+  C: { title: 'C · Scrub', line: 'One zone, today’s size. Where you let go along it picks the destination: Send on the left, then each preset. Hold ⇧ to send what a preset makes.', why: 'Not picked; kept for reference. Smallest, but quickUschovna’s target shrinks to 40 % of today’s and the edges between destinations are only hairlines.' },
+};
+const SC = [
+  { id: 'first', title: 'First launch', sub: 'Old apps running, no Accessibility' },
+  { id: 'video', title: 'One video', sub: 'Each destination, then the result' },
+  { id: 'folder', title: 'A folder', sub: 'Only quickUschovna takes it' },
+  { id: 'photos', title: 'Six photos', sub: 'Compressor’s photo targets' },
+  { id: 'chain', title: 'Compress, then send', sub: '480 MB recording, one link' },
+  { id: 'both', title: 'Upload and compression', sub: 'Both at once' },
+  { id: 'history', title: 'Panel with history', sub: 'Five links, three files' },
+  { id: 'ax', title: 'BetterTab without Accessibility', sub: 'Icon and panel' },
+  { id: 'one', title: 'Only one tool on', sub: 'Each of the three in turn' },
+  { id: 'collect', title: '⌥-drop collecting', sub: 'Two folders, then Send' },
+  { id: 'switch', title: '⌘§ and the ⌘⇥ count', sub: 'Unchanged, for reference' },
+  { id: 'long', title: 'Very long file name', sub: 'Zone, bubble and panel' },
+  { id: 'custom', title: 'Custom compression', sub: 'Settings after the drop' },
+];
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function fmtBytes(b) {
+  if (b < 1e3) return Math.round(b) + ' bytes';
+  const u = [['KB', 1e3, 0], ['MB', 1e6, 1], ['GB', 1e9, 2], ['TB', 1e12, 2]];
+  let k = u[0]; for (const x of u) if (b >= x[1]) k = x;
+  let s = (b / k[1]).toFixed(k[2]); if (s.includes('.')) s = s.replace(/\.?0+$/, '');
+  return s + ' ' + k[0];
+}
+function fmtLeft(sec) {
+  if (sec < 5) return 'a few sec left';
+  if (sec < 60) return Math.ceil(sec / 5) * 5 + ' sec left';
+  if (sec < 3600) return Math.round(sec / 60) + ' min left';
+  return Math.floor(sec / 3600) + ' hr ' + Math.round((sec % 3600) / 60) + ' min left';
+}
+const fmtDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+function fmtWhen(d) {
+  const days = Math.round((new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : fmtDate(d);
+}
+function split(name, max) {
+  const m = max || 18;
+  if (!name || name.length <= m) return [name || '', ''];
+  const sfx = name.match(/ \([^()]{1,14}\)(\.[A-Za-z0-9]{1,5})?$/);
+  const dot = name.lastIndexOf('.');
+  const n = sfx ? sfx[0].length : Math.max(8, dot > 0 ? name.length - dot + 5 : 8);
+  return [name.slice(0, -n), name.slice(-n)];
+}
+const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rand = n => Array.from({ length: n }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join('');
+const mkLink = () => `https://www.uschovna.cz/zasilka/${rand(16)}-${rand(3)}/`;
+const stem = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(0, i) : n; };
+const isMedia = f => f.kind === 'video' || f.kind === 'image';
+const labelOf = items => items.length === 1 ? (items[0].kind === 'folder' ? items[0].name + '.zip' : items[0].name) : items.length + ' files';
+const sumBytes = items => items.reduce((a, f) => a + f.bytes, 0);
+const pad2 = n => String(n).padStart(2, '0');
+const stampName = d => `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}:${pad2(d.getHours())}.${pad2(d.getMinutes())}`;
+function custOut(f, c) {
+  const st = f.name.lastIndexOf('.') > 0 ? f.name.slice(0, f.name.lastIndexOf('.')) : f.name;
+  if (f.kind === 'video') {
+    const dur = f.bytes * 8 / 40e6;
+    const vbr = { original: 16, '2160': 18, '1080': 7, '720': 3.5, '480': 1.6 }[c.res] * 1e6 * QF[c.vq - 1] * (c.codec === 'hevc' ? 0.6 : 1) * { original: 1, '60': 1, '30': 0.62, '24': 0.52 }[c.fps];
+    const abr = { keep: 192e3, mono: 96e3, remove: 0 }[c.audio];
+    let b = Math.min(f.bytes, dur * (vbr + abr) / 8);
+    if (c.limit !== 'none') b = Math.min(b, Number(c.limit) * 1e6 * 0.96);
+    return { name: `${st} (Custom).mp4`, bytes: b, kind: 'video', kt: 'mp4' };
+  }
+  let b = { original: f.bytes * 0.85, '4096': 2.2e6, '2048': 0.75e6, '1080': 0.26e6, '720': 0.13e6 }[c.side] * QF[c.iq - 1] * (c.fmt === 'heic' ? 0.55 : c.fmt === 'png' ? 4 : 1);
+  if (c.fmt !== 'png') b = Math.min(b, f.bytes);
+  const ext = c.fmt === 'jpeg' ? 'jpg' : c.fmt;
+  return { name: `${st} (Custom).${ext}`, bytes: b, kind: 'image', kt: ext };
+}
+function czOut(f, pid, c) {
+  if (pid === 'custom') return custOut(f, c || CUST0);
+  if (f.kind === 'video') {
+    const b = pid === 'discord' ? Math.min(f.bytes, 9.6e6) : pid === 'email' ? Math.min(f.bytes, 23.8e6) : Math.min(f.bytes, Math.max(f.bytes * 0.12, 18e6));
+    return { name: `${stem(f.name)} (${PN(pid)}).mp4`, bytes: b, kind: 'video', kt: 'mp4' };
+  }
+  const b = Math.min(f.bytes, pid === 'instagram' ? 0.36e6 : pid === 'discord' ? 1.9e6 : 1.1e6);
+  return { name: `${stem(f.name)} (${PN(pid)}).jpg`, bytes: b, kind: 'image', kt: 'jpg' };
+}
+
+let FID = 0;
+const F = (id, name, bytes, kind, kt) => ({ id, name, bytes, kind, kt: kt || kind });
+const REP = F('rep', 'report.mov', 2.4e9, 'video');
+const REC = F('rec', 'Screen Recording 2026-10-03 at 14.12.mov', 480e6, 'video');
+const PH = [3.1e6, 2.8e6, 3.4e6, 2.9e6, 3.3e6, 3.1e6].map((b, i) => F('p' + (i + 1), `IMG_${2041 + i}.heic`, b, 'image'));
+const INV = F('inv', 'invoice-september.pdf', 212e3, 'doc');
+const RAW = F('raw', 'Raw footage', 2.1e9, 'folder');
+const LONG = F('long', 'Final_Final_v7_Prezentace_pro_klienta_Q4_2026_schvalena_verze_OPRAVDU_posledni.mov', 3.2e9, 'video');
+const CON = F('con', 'contract-signed.pdf', 4.2e6, 'doc');
+const SITE = F('site', 'site-photos.zip', 860e6, 'archive');
+const SHOT = F('shot', 'Screenshot 2026-10-03 at 14.12.png', 1.8e6, 'image', 'png');
+const DL = () => [REP, REC, ...PH, INV, RAW];
+const DESK = () => [CON, SITE, SHOT];
+
+const at = (days, h) => new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - days, h || 12);
+const HL = (label, bytes, daysLeft) => ({ id: 'h' + rand(6), kind: 'link', label, bytes, link: mkLink(), expires: new Date(TODAY.getTime() + daysLeft * DAY), at: new Date(TODAY.getTime() - (14 - daysLeft) * DAY) });
+const HF = (label, bytes, preset, daysAgo, h, count) => ({ id: 'h' + rand(6), kind: 'file', label, bytes, preset, count: count || 1, at: at(daysAgo, h) });
+const sortHist = a => a.slice().sort((x, y) => y.at - x.at);
+const HIST3 = () => sortHist([HL('mix-master-v3.wav', 212e6, 13), HL('drone-flight-02.mp4', 1.7e9, 6), HF('teaser (Email).mp4', 23.4e6, 'email', 3, 16)]);
+const HIST8 = () => sortHist([
+  HF('report (Discord).mp4', 9.6e6, 'discord', 0, 9), HL('mix-master-v3.wav', 212e6, 13), HF('03.10.2026:18.00', 2.2e6, 'instagram', 1, 18, 6),
+  HL('3 files', 640e6, 10), HL('drone-flight-02.mp4', 1.7e9, 6), HF('teaser (Email).mp4', 23.4e6, 'email', 3, 16),
+  HL('Holiday 2026.zip', 4.2e9, 3), HL('site-plans.pdf', 48e6, 1),
+]);
+
+let JID = 0;
+function mkJob(kind, items, preset, cust) {
+  const bytes = sumBytes(items);
+  const folders = items.filter(f => f.kind === 'folder');
+  const outs = preset ? items.map(f => czOut(f, preset, cust)) : [];
+  const outBytes = sumBytes(outs);
+  const label = labelOf(items);
+  return {
+    id: 'j' + (++JID), kind, items, preset, bytes, label, outs, outBytes,
+    outLabel: outs.length === 1 ? outs[0].name : outs.length + ' files',
+    stage: kind === 'send' ? 'up' : 'cz', phase: 'queued', t: 0, czDone: 0, sent: 0,
+    upBytes: kind === 'send' ? bytes : outBytes,
+    zipTotal: kind === 'send' ? sumBytes(folders) : 0, zipDone: 0, zipName: folders.length === 1 ? folders[0].name : folders.length + ' folders',
+  };
+}
+
+const SCRIPTS = {
+  async first(r) {
+    await this.sleep(900, r);
+    await this.clickAt(this.elPt('[data-act="quit-old"]'), r); this.quitOld();
+    await this.waitFor(() => this.state.sysAlert, r, 3000); await this.sleep(700, r);
+    await this.clickAt(this.elPt('[data-act="ax-open"]'), r); this.alertOpen();
+    await this.sleep(900, r); await this.clickIcon(r);
+    await this.sleep(1800, r); this.setState({ ax: true }); await this.sleep(1700, r);
+    this.setState({ panelOpen: false, ghost: null }); await this.sleep(500, r);
+    await this.simDrag(['rep'], [], 'send', r);
+    if (this.state.bubble && this.state.bubble.kind === 'email') { await this.sleep(700, r); await this.typeEmail(DEFAULT_EMAIL, r); await this.sleep(450, r); this.submitEmail(); }
+  },
+  async video(r) {
+    const hov = this.state.dir === 'C' ? ['send', 'cz:discord', 'czs:discord', 'cz:instagram', 'cz:email'] : ['send', 'cz:discord', 'czs:discord', 'cz:instagram', 'czs:instagram', 'cz:email', 'czs:email'];
+    await this.simDrag(['rep'], hov, 'cz:discord', r);
+  },
+  async folder(r) { await this.simDrag(['raw'], [], 'send', r); },
+  async photos(r) { await this.simDrag(PH.map(p => p.id), ['send', 'cz:discord', 'cz:email'], 'cz:instagram', r); },
+  async chain(r) {
+    await this.simDrag(['rec'], ['cz:email'], 'czs:email', r);
+    await this.sleep(500, r); await this.clickIcon(r);
+    await this.waitFor(() => !this.state.jobs.length, r, 20000); await this.sleep(1200, r);
+    this.setState({ panelOpen: false, ghost: null });
+  },
+  async both(r) {
+    await this.simDrag(['rep'], [], 'send', r); await this.sleep(300, r);
+    await this.simDrag(['rec'], [], 'cz:discord', r); await this.sleep(500, r);
+    await this.clickIcon(r); await this.waitFor(() => !this.state.jobs.some(j => j.stage === 'cz'), r, 15000);
+    await this.sleep(1500, r); this.setState({ panelOpen: false, ghost: null });
+  },
+  async history(r) {
+    await this.clickIcon(r); await this.sleep(1200, r);
+    const f = this.state.history.find(h => h.kind === 'file'); if (f) { await this.clickAt(this.elPt(`[data-hist="${f.id}"]`), r); this.copyHistory(f); }
+    await this.sleep(1600, r);
+    const l = this.state.history.find(h => h.kind === 'link'); if (l) { await this.clickAt(this.elPt(`[data-hist="${l.id}"]`), r); this.copyHistory(l); }
+  },
+  async ax(r) {
+    await this.sleep(700, r); await this.clickIcon(r); await this.sleep(1300, r);
+    await this.clickAt(this.elPt('[data-act="ax-settings"]'), r); this.openAxSettings();
+    await this.sleep(1600, r); this.setState({ ax: true });
+  },
+  async one(r) {
+    for (const t of ['send', 'compress', 'windows']) {
+      this.only(t); await this.sleep(600, r);
+      if (t !== 'windows') await this.simDrag(['rep'], [], t === 'send' ? 'send' : 'cz:discord', r);
+      else await this.simDrag(['rep'], [], null, r);
+      await this.sleep(500, r); await this.clickIcon(r); await this.sleep(2200, r); this.setState({ panelOpen: false, ghost: null }); await this.sleep(400, r);
+    }
+  },
+  async collect(r) {
+    this.setState({ altHeld: true });
+    await this.simDrag(['inv'], [], 'add', r); await this.sleep(900, r);
+    await this.clickAt(this.elPt('[data-side="desktop"]') || { x: 120, y: 240 }, r); this.setState({ folder: 'desktop', selected: [] }); await this.sleep(500, r);
+    await this.simDrag(['con', 'shot'], [], 'add', r);
+    this.setState({ altHeld: false }); await this.sleep(1200, r);
+    await this.clickAt(this.elPt('[data-act="coll-send"]'), r); this.collSend();
+  },
+  async switch(r) {
+    this.setState({ sw: 'tab', swHl: 0 }); await this.sleep(900, r);
+    for (let i = 1; i <= 3; i++) { this.setState({ swHl: i }); await this.sleep(900, r); }
+    this.setState({ sw: null }); await this.sleep(700, r);
+    this.setState({ sw: 'sect', wsHl: 1 }); await this.sleep(1400, r);
+    this.setState({ wsHl: 2 }); await this.sleep(1400, r);
+    this.setState({ sw: null });
+  },
+  async custom(r) {
+    this.setState({ cust: { ...CUST0 } });
+    await this.simDrag(['rec'], ['cz:discord', 'czs:discord'], 'custom', r);
+    await this.waitFor(() => this.state.custom, r, 3000); await this.sleep(900, r);
+    await this.clickAt(this.elPt('[data-cust="res"]'), r); this.setCust('res', '720'); await this.sleep(600, r);
+    await this.clickAt(this.elPt('[data-cust="vq"]'), r); this.setCust('vq', 2); await this.sleep(600, r);
+    await this.clickAt(this.elPt('[data-cust="codec-hevc"]'), r); this.setCust('codec', 'hevc'); await this.sleep(600, r);
+    if (this.sendOn()) { await this.clickAt(this.elPt('[data-act="cust-send"]'), r); this.setCust('send', true); await this.sleep(600, r); }
+    await this.clickAt(this.elPt('[data-act="cust-go"]'), r); this.setState({ ghost: null }); this.custGo();
+  },
+  async long(r) {
+    await this.simDrag(['long'], ['cz:discord'], 'send', r);
+    await this.waitFor(() => this.prog() >= 0.2, r, 5000);
+    await this.clickIcon(r); await this.waitFor(() => !this.state.jobs.length, r, 15000); await this.sleep(900, r);
+    this.setState({ panelOpen: false, ghost: null });
+  },
+};
+
+const SW_APPS = [
+  { id: 'files', name: 'Files', bg: 'linear-gradient(170deg,#5ab8ff,#1670e8)', fg: '#fff', path: 'M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', count: 4 },
+  { id: 'browser', name: 'Browser', bg: 'linear-gradient(180deg,#ffffff,#e6e9ee)', fg: '#1a7cf5', path: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3', count: 3 },
+  { id: 'term', name: 'Terminal', bg: 'linear-gradient(180deg,#56565a,#141416)', fg: '#e9e9ea', path: 'M5 7l5 5-5 5M12 17h7', count: 2 },
+  { id: 'mail', name: 'Mail', bg: 'linear-gradient(170deg,#5ab8ff,#1670e8)', fg: '#fff', path: 'M3.5 6.5h17v11h-17zM3.5 7l8.5 6.5L20.5 7', badge: 2 },
+  { id: 'notes', name: 'Notes', bg: 'linear-gradient(180deg,#ffdc5c,#f4c21a 30%,#fdfdfb 30%)', fg: '#b0b0b8', path: 'M5 13h14M5 16.5h14M5 20h9' },
+  { id: 'photos', name: 'Photos', bg: 'linear-gradient(160deg,#ff9a62,#e8467c 50%,#7560d8)', fg: '#fff', path: 'M12 4a4 4 0 0 1 0 8a4 4 0 0 1 0-8M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5', count: 11 },
+];
+const WS_WINS = [
+  { t: 'Essentials v1 · Claude Design', x: 6, y: 4, w: 64, h: 44 },
+  { t: 'Úschovna · uschovna.cz', x: 46, y: 0, w: 46, h: 58 },
+  { t: 'Release notes — Essentials 1.0', x: 20, y: 12, w: 56, h: 40 },
+];
+
+class Component extends DCLogic {
+  run = 0;
+  last = performance.now();
+  state = this.initial('video', {});
+
+  initial(id, prev) {
+    const first = id === 'first';
+    const quFound = prev.quFound ?? true;
+    const dl = DL(); if (id === 'long') dl.unshift(LONG);
+    const sel = { video: ['rep'], folder: ['raw'], photos: PH.map(p => p.id), chain: ['rec'], long: ['long'], custom: ['rec'], collect: ['inv'], one: ['rep'], first: ['rep'], both: ['rep'] }[id] || [];
+    return {
+      scenario: id, dir: id === 'custom' ? 'A' : (prev.dir || 'A'), up: prev.up || 'normal', cz: prev.cz || 'normal',
+      dark: !!prev.dark, accent: prev.accent || 'blue', online: true, serviceUp: true,
+      ax: !(first || id === 'ax'), axAsked: !first, quFound,
+      tools: { send: true, compress: true, windows: true },
+      quRunning: first, btRunning: first, oldResolved: !first,
+      email: first ? (quFound ? DEFAULT_EMAIL : '') : DEFAULT_EMAIL, emailDraft: '', emailError: '', editingEmail: false,
+      launchAtLogin: prev.launchAtLogin ?? true, folder: 'downloads', dl, desk: DESK(), selected: sel,
+      jobs: [], collection: [],
+      history: first ? (quFound ? HIST3().filter(h => h.kind === 'link') : []) : id === 'history' ? HIST8() : HIST3(),
+      cust: prev.cust || { ...CUST0 }, custom: null,
+      bubble: first ? { kind: 'oldapps' } : null, bubbleHover: false, panelOpen: false, panelLevel: 'main', confirmQuit: false, quit: false,
+      doneUntil: 0, errorUnseen: id === 'ax', sysAlert: null,
+      drag: null, ctx: null, ghost: null, pending: null, altHeld: false, shiftHeld: false,
+      clipboard: prev.clipboard || '', opened: '', copiedId: null, playing: false,
+      sw: null, swHl: 1, wsHl: 1,
+      iconLeft: prev.iconLeft ?? 1000, iconW: prev.iconW ?? 32, scale: prev.scale ?? 1,
+    };
+  }
+
+  componentDidMount() {
+    this.timer = setInterval(this.tick, 100);
+    this.applyTheme();
+    requestAnimationFrame(() => { this.fit(); this.measure(); });
+  }
+  componentWillUnmount() { this.run++; clearInterval(this.timer); if (this.ro) this.ro.disconnect(); }
+  componentDidUpdate() { this.applyTheme(); this.fit(); this.measure(); }
+
+  themeRef = el => { this.themeEl = el; this._tk = null; if (el) this.applyTheme(); };
+  deskRef = el => { this.deskEl = el; };
+  iconRef = el => { this.iconEl = el; };
+  focusRef = el => { if (el && document.activeElement !== el) el.focus({ preventScroll: true }); };
+  stageRef = el => {
+    if (this.stageEl === el) return;
+    if (this.ro) this.ro.disconnect();
+    this.stageEl = el;
+    if (el && window.ResizeObserver) { this.ro = new ResizeObserver(() => this.fit()); this.ro.observe(el); }
+    if (el) requestAnimationFrame(() => this.fit());
+  };
+  applyTheme() {
+    const el = this.themeEl; if (!el) return;
+    const key = (this.state.dark ? 'd' : 'l') + this.state.accent;
+    if (this._tk === key) return; this._tk = key;
+    const t = THEMES[this.state.dark ? 'dark' : 'light'];
+    for (const k in t) el.style.setProperty(k, t[k]);
+    const a = ACCENTS.find(x => x.id === this.state.accent) || ACCENTS[0];
+    el.style.setProperty('--acc', this.state.dark ? a.d : a.l);
+  }
+  fit() {
+    if (!this.stageEl) return;
+    const w = this.stageEl.clientWidth; if (!w) return;
+    const s = Math.min(1, w / 1280);
+    if (Math.abs(s - this.state.scale) > 0.002) this.setState({ scale: s });
+  }
+  measure() {
+    const d = this.deskEl, i = this.iconEl; if (!d || !i) return;
+    const dr = d.getBoundingClientRect(), ir = i.getBoundingClientRect(); const s = dr.width / 1280 || 1;
+    const left = (ir.left - dr.left) / s, w = ir.width / s;
+    if (Math.abs(left - this.state.iconLeft) > 0.5 || Math.abs(w - this.state.iconW) > 0.5) this.setState({ iconLeft: left, iconW: w });
+  }
+  toDesk(cx, cy) { const r = this.deskEl.getBoundingClientRect(); const s = r.width / 1280 || 1; return { x: (cx - r.left) / s, y: (cy - r.top) / s }; }
+  elPt(sel) {
+    const el = this.deskEl && this.deskEl.querySelector(sel); if (!el) return null;
+    const r = el.getBoundingClientRect(); return this.toDesk(r.left + r.width / 2, r.top + r.height / 2);
+  }
+  surfLeft() { return clamp(this.state.iconLeft - 8, 8, 1280 - 8 - 300); }
+  files() { return this.state.folder === 'desktop' ? this.state.desk : this.state.dl; }
+  allFiles() { return [...this.state.dl, ...this.state.desk]; }
+  byIds(ids) { const all = this.allFiles(); return ids.map(id => all.find(f => f.id === id)).filter(Boolean); }
+  prog() { const j = this.state.jobs.find(x => x.stage === 'up'); return j && j.upBytes ? j.sent / j.upBytes : 0; }
+  alt() { const d = this.state.drag; return !!((d && d.alt) || this.state.altHeld); }
+  shift() { const d = this.state.drag; return !!((d && d.shift) || this.state.shiftHeld); }
+  busy(t) { return this.state.jobs.some(j => t === 'send' ? (j.kind !== 'compress' && j.stage === 'up') : t === 'compress' ? j.stage === 'cz' : false); }
+  sendOn() { return this.state.tools.send && !this.state.quRunning; }
+
+  // ---------- targets ----------
+  targets(items) {
+    const s = this.state; const T = [];
+    if (!items.length) return T;
+    const canSend = this.sendOn();
+    if (this.alt() && canSend) return ['add'];
+    if (canSend) T.push('send');
+    if (s.tools.compress && items.every(isMedia)) { for (const p of PRESETS) { T.push('cz:' + p.id); if (canSend) T.push('czs:' + p.id); } T.push('custom'); }
+    return T;
+  }
+  defaultTarget(items) { const t = this.targets(items); return t[0] || null; }
+  setDrag(ch) { this.setState(st => st.drag ? { drag: { ...st.drag, ...ch } } : null); }
+  mods(e) {
+    const d = this.state.drag; if (!d) return;
+    const a = !!e.altKey, sh = !!e.shiftKey;
+    if (d.alt !== a || d.shift !== sh) this.setDrag({ alt: a, shift: sh });
+  }
+  hnd(id) {
+    return {
+      over: e => { e.preventDefault(); try { e.dataTransfer.dropEffect = 'copy'; } catch (x) { } this.mods(e); const d = this.state.drag; if (d && d.over !== id) this.setDrag({ over: id, near: true }); },
+      leave: () => { const d = this.state.drag; if (d && d.over === id) this.setDrag({ over: null }); },
+      drop: e => { e.preventDefault(); this.dropOn(id); },
+    };
+  }
+  scrubCols(items) {
+    const t = this.targets(items);
+    if (t[0] === 'add') return [{ id: 'add', f: 1 }];
+    const send = t.includes('send'); const cz = t.filter(x => x.startsWith('cz:'));
+    const cols = [];
+    if (send) cols.push({ id: 'send', f: cz.length ? 0.4 : 1 });
+    for (const c of cz) cols.push({ id: c, f: (send ? 0.6 : 1) / cz.length });
+    return cols;
+  }
+  scrubPick(e) {
+    const d = this.state.drag; if (!d) return null;
+    const cols = this.scrubCols(this.byIds(d.ids)); const r = e.currentTarget.getBoundingClientRect();
+    const fx = clamp((e.clientX - r.left) / (r.width || 1), 0, 0.9999);
+    let acc = 0, id = cols[0] && cols[0].id;
+    for (const c of cols) { if (fx >= acc && fx < acc + c.f) { id = c.id; break; } acc += c.f; }
+    if (id && id.startsWith('cz:') && this.shift() && this.sendOn()) id = 'czs:' + id.slice(3);
+    return id;
+  }
+  dropOn(id) {
+    const d = this.state.drag; if (!d) return;
+    const items = this.byIds(d.ids); const alt = this.alt();
+    let t = id === 'icon' ? this.defaultTarget(items) : id;
+    this.setState({ drag: null });
+    if (!t) return;
+    if (alt && this.sendOn()) return this.collect(d.ids);
+    if (t === 'send' || t === 'add') return this.send(d.ids);
+    if (t === 'custom') return this.setState({ ...this.base(), bubble: null, custom: { ids: d.ids } });
+    if (t.startsWith('cz:')) return this.compress(d.ids, t.slice(3), false);
+    if (t.startsWith('czs:')) return this.compress(d.ids, t.slice(4), true);
+  }
+
+  // ---------- actions ----------
+  base() { return { drag: null, ctx: null, panelOpen: false, confirmQuit: false, editingEmail: false, bubbleHover: false }; }
+  send(ids, collOnly) {
+    const s = this.state; if (s.quit) return;
+    const items = [...(collOnly ? [] : this.byIds(ids))];
+    for (const c of s.collection) if (!items.some(i => i.id === c.id)) items.push(c);
+    if (!items.length) return;
+    const total = sumBytes(items);
+    if (total > LIMIT) return this.setState({ ...this.base(), bubble: { kind: 'big', bytes: total, until: Date.now() + 5000 } });
+    if (!s.email) return this.setState({ ...this.base(), pending: { act: 'send', ids: items.map(i => i.id) }, emailDraft: '', emailError: '', bubble: { kind: 'email', label: labelOf(items) } });
+    const keep = s.bubble && (s.bubble.kind === 'copied' || s.bubble.kind === 'file' || s.bubble.kind === 'error') ? s.bubble : null;
+    this.setState({ ...this.base(), bubble: keep, collection: [], jobs: [...s.jobs, mkJob('send', items)] });
+  }
+  compress(ids, preset, thenSend, cust) {
+    const s = this.state; if (s.quit) return;
+    const items = this.byIds(ids); if (!items.length) return;
+    if (thenSend && !s.email) return this.setState({ ...this.base(), pending: { act: 'czs', ids, preset, cust }, emailDraft: '', emailError: '', bubble: { kind: 'email', label: labelOf(items) } });
+    const keep = s.bubble && (s.bubble.kind === 'copied' || s.bubble.kind === 'file' || s.bubble.kind === 'error') ? s.bubble : null;
+    const job = mkJob(thenSend ? 'chain' : 'compress', items, preset, cust);
+    if (items.length > 1) {
+      const taken = new Set([...s.dl, ...s.desk].map(f => f.name).concat(s.jobs.map(j => j.folder).filter(Boolean)));
+      const base = stampName(TODAY); let name = base, k = 2;
+      while (taken.has(name)) name = `${base} ${k++}`;
+      job.folder = name;
+    }
+    this.setState({ ...this.base(), bubble: keep, jobs: [...s.jobs, job] });
+  }
+  collect(ids) {
+    const s = this.state; const add = this.byIds(ids).filter(f => !s.collection.some(c => c.id === f.id));
+    const next = [...s.collection, ...add];
+    if (sumBytes(next) > LIMIT) return this.setState({ ...this.base(), bubble: { kind: 'big', bytes: sumBytes(next), until: Date.now() + 5000 } });
+    this.setState({ ...this.base(), collection: next, bubble: s.bubble && s.bubble.kind === 'copied' ? s.bubble : null });
+  }
+  collSend = e => { if (e && e.stopPropagation) e.stopPropagation(); this.send([], true); };
+  collClear = e => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ collection: [] }); };
+  submitEmail = () => {
+    const v = this.state.emailDraft.trim();
+    if (!EMAIL_RE.test(v)) return this.setState({ emailError: 'That doesn’t look like an email address.' });
+    const p = this.state.pending;
+    this.setState({ email: v, bubble: null, pending: null, emailError: '' }, () => {
+      if (!p) return;
+      if (p.act === 'send') this.send(p.ids); else this.compress(p.ids, p.preset, true, p.cust);
+    });
+  };
+  retry = e => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const s = this.state;
+    const jobs = s.jobs.map(j => j.stage === 'up' && j.phase === 'error' ? { ...j, phase: 'connecting', t: 0 } : j);
+    this.setState({ jobs, bubble: null, errorUnseen: false, serviceUp: true });
+  };
+  cancel(jid) {
+    this.setState(s => {
+      const jobs = s.jobs.filter(j => j.id !== jid); const ch = { jobs };
+      if (s.bubble && s.bubble.jobId === jid) ch.bubble = null;
+      if (!jobs.some(j => j.phase === 'error')) ch.errorUnseen = false;
+      if (!jobs.length) ch.confirmQuit = false;
+      return ch;
+    });
+  }
+  copyHistory(h) {
+    clearTimeout(this.copiedT);
+    this.setState({ clipboard: h.kind === 'link' ? h.link : (h.count > 1 ? `Files: ${h.count} files in ${h.label}` : 'File: ' + h.label), copiedId: h.id });
+    this.copiedT = setTimeout(() => this.setState({ copiedId: null }), 1400);
+  }
+  quitOld = e => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    this.setState({ quRunning: false, btRunning: false, oldResolved: true, bubble: null, opened: 'Quit quickUschovna and BetterTab, and removed them from Login Items' });
+    setTimeout(() => this.maybeAskAx(), 600);
+  };
+  keepOld = e => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    this.setState({ oldResolved: true, bubble: null });
+    setTimeout(() => this.maybeAskAx(), 400);
+  };
+  quitOne(which) { this.setState(which === 'qu' ? { quRunning: false, opened: 'Quit quickUschovna' } : { btRunning: false, opened: 'Quit BetterTab' }); }
+  maybeAskAx() { const s = this.state; if (s.quit || s.ax || s.axAsked || !s.tools.windows || s.btRunning) return; this.setState({ sysAlert: 'ax' }); }
+  alertOpen = () => this.setState({ sysAlert: null, axAsked: true, errorUnseen: !this.state.ax, opened: 'System Settings › Privacy & Security › Accessibility' });
+  alertDeny = () => this.setState({ sysAlert: null, axAsked: true, errorUnseen: !this.state.ax });
+  openAxSettings = () => this.setState({ opened: 'System Settings › Privacy & Security › Accessibility' });
+  only(t) { this.setState(st => ({ tools: { send: t === 'send', compress: t === 'compress', windows: t === 'windows' }, panelOpen: false, bubble: null, custom: null, doneUntil: 0, collection: t === 'send' ? st.collection : [], jobs: st.jobs.filter(j => (t === 'send' ? j.kind === 'send' : t === 'compress' ? j.kind === 'compress' : false)) })); }
+  toggleTool(t) {
+    const s = this.state; if (this.busy(t)) return;
+    const tools = { ...s.tools, [t]: !s.tools[t] };
+    const ch = { tools };
+    if (t === 'windows' && !tools.windows) ch.errorUnseen = s.jobs.some(j => j.phase === 'error');
+    if (t === 'send' && !tools.send) { ch.collection = []; ch.editingEmail = false; }
+    this.setState(ch, () => { if (t === 'windows' && tools.windows && !s.ax && !s.axAsked) { this.setState({ panelOpen: false }); this.maybeAskAx(); } });
+  }
+  setCust(k, v) { this.setState(st => ({ cust: { ...st.cust, [k]: v } })); }
+  custGo = () => { const s = this.state; if (!s.custom) return; const ids = s.custom.ids; const c = { ...s.cust }; this.setState({ custom: null }, () => this.compress(ids, 'custom', !!c.send && this.sendOn(), c)); };
+  custCancel = () => this.setState({ custom: null });
+  escape() {
+    const s = this.state;
+    if (s.custom) return this.setState({ custom: null });
+    if (s.sw) return this.setState({ sw: null });
+    if (s.ctx) return this.setState({ ctx: null });
+    if (s.editingEmail) return this.setState({ editingEmail: false, emailError: '' });
+    if (s.panelOpen) return this.setState({ panelOpen: false, confirmQuit: false, panelLevel: 'main' });
+    if (s.bubble && s.bubble.kind === 'email') this.setState({ bubble: null, pending: null });
+  }
+  addOutputs(job) {
+    const s = this.state;
+    if (job.folder) {
+      const dir = { id: 'o' + (++FID), name: job.folder, bytes: job.outBytes, kind: 'folder', kt: 'folder', fresh: true, holds: job.outs };
+      const placeDir = list => { const out = list.slice(); let k = -1; job.items.forEach(it => { k = Math.max(k, out.findIndex(f => f.id === it.id)); }); out.splice(k + 1, 0, dir); return out; };
+      const inDl0 = job.items.some(it => s.dl.some(f => f.id === it.id));
+      return inDl0 ? { dl: placeDir(s.dl) } : { desk: placeDir(s.desk) };
+    }
+    const add = job.outs.map(o => ({ id: 'o' + (++FID), name: o.name, bytes: o.bytes, kind: o.kind, kt: o.kt, fresh: true }));
+    const place = list => {
+      const out = list.slice();
+      job.items.forEach((it, i) => { const k = out.findIndex(f => f.id === it.id); if (k >= 0) out.splice(k + 1 + 0, 0, add[i]); });
+      return out;
+    };
+    const inDl = job.items.some(it => s.dl.some(f => f.id === it.id));
+    return inDl ? { dl: place(s.dl) } : { desk: place(s.desk) };
+  }
+
+  // ---------- engine ----------
+  tick = () => {
+    const now = performance.now(); const dt = Math.min(0.3, (now - this.last) / 1000); this.last = now;
+    const s = this.state; if (s.quit) return;
+    const ch = {}; const wall = Date.now();
+    if (s.bubble && s.bubble.until && !s.bubbleHover && wall > s.bubble.until) ch.bubble = null;
+    if (s.doneUntil && wall > s.doneUntil) ch.doneUntil = 0;
+    let jobs = s.jobs; let changed = false;
+    const done = [];
+    const czi = jobs.findIndex(j => j.stage === 'cz');
+    if (czi >= 0) {
+      const j = { ...jobs[czi] }; changed = true;
+      if (j.phase === 'queued') { j.phase = 'reading'; j.t = 0; }
+      else if (j.phase === 'reading') { j.t += dt; if (j.t >= 0.6) j.phase = 'compressing'; }
+      else if (j.phase === 'compressing') {
+        j.czDone = Math.min(j.bytes, j.czDone + CZ[s.cz] * dt);
+        if (j.czDone >= j.bytes) {
+          if (j.kind === 'compress') done.push(j);
+          else { j.stage = 'up'; j.phase = 'queued'; j.t = 0; j.czFinished = true; Object.assign(ch, this.addOutputs(j)); }
+        }
+      }
+      jobs = jobs.slice(); jobs[czi] = j;
+    }
+    const upi = jobs.findIndex(j => j.stage === 'up');
+    if (upi >= 0 && jobs[upi].phase !== 'error') {
+      const j = { ...jobs[upi] }; changed = true;
+      const fail = () => { j.phase = 'error'; if (!s.panelOpen) { ch.bubble = { kind: 'error', label: j.kind === 'chain' ? j.outLabel : j.label, jobId: j.id }; ch.bubbleHover = false; ch.errorUnseen = true; } };
+      switch (j.phase) {
+        case 'queued': j.phase = j.zipTotal > 0 ? 'zipping' : 'connecting'; j.t = 0; break;
+        case 'zipping': j.zipDone = Math.min(j.zipTotal, j.zipDone + ZIP_SPEED * dt); if (j.zipDone >= j.zipTotal) { j.phase = 'connecting'; j.t = 0; } break;
+        case 'connecting': j.t += dt; if (!s.online) j.phase = 'reconnecting'; else if (j.t >= 0.6) { if (!s.serviceUp) fail(); else j.phase = 'uploading'; } break;
+        case 'uploading': if (!s.online) j.phase = 'reconnecting'; else if (!s.serviceUp) fail(); else { j.sent = Math.min(j.upBytes, j.sent + UP[s.up] * dt); if (j.sent >= j.upBytes) done.push(j); } break;
+        case 'reconnecting': if (s.online) { j.phase = 'connecting'; j.t = 0; } break;
+      }
+      if (jobs === s.jobs) jobs = jobs.slice();
+      jobs[upi] = j;
+    }
+    if (done.length) {
+      jobs = jobs.filter(j => !done.some(d => d.id === j.id));
+      let hist = ch.history || s.history;
+      for (const j of done) {
+        let h;
+        if (j.kind === 'compress') {
+          Object.assign(ch, this.addOutputs(j));
+          h = { id: 'h' + j.id, kind: 'file', label: j.folder || j.outLabel, bytes: j.outBytes, preset: j.preset, count: j.outs.length, at: new Date(TODAY.getTime() + 60000) };
+          ch.clipboard = j.folder ? `Files: ${j.outs.length} files in ${j.folder}` : 'File: ' + j.outLabel;
+          if (!s.panelOpen) ch.bubble = { kind: 'file', label: j.outLabel, folder: j.folder, bytes: j.outBytes, from: j.bytes, count: j.outs.length, until: wall + 3000 };
+        } else {
+          const label = j.kind === 'chain' ? j.outLabel : j.label;
+          h = { id: 'h' + j.id, kind: 'link', label, bytes: j.upBytes, link: mkLink(), expires: new Date(TODAY.getTime() + 14 * DAY), at: new Date(TODAY.getTime() + 60000) };
+          ch.clipboard = h.link;
+          if (!s.panelOpen) ch.bubble = { kind: 'copied', label, bytes: j.upBytes, link: h.link, expires: h.expires, until: wall + 3000 };
+        }
+        hist = [h, ...hist];
+        if (s.panelOpen) { ch.copiedId = h.id; clearTimeout(this.copiedT); this.copiedT = setTimeout(() => this.setState({ copiedId: null }), 1800); }
+        else ch.bubbleHover = false;
+        ch.doneUntil = wall + 2500;
+      }
+      ch.history = hist;
+    }
+    if (changed) ch.jobs = jobs;
+    if (Object.keys(ch).length) this.setState(ch);
+  };
+
+  jobView(j) {
+    const s = this.state;
+    const czT = j.bytes / CZ[s.cz], upT = j.upBytes / UP[s.up];
+    if (j.stage === 'cz') {
+      const prep = j.phase !== 'compressing';
+      const frac = j.czDone / j.bytes;
+      const left = (j.bytes - j.czDone) / CZ[s.cz] + (j.kind === 'chain' ? upT : 0);
+      const iconFrac = j.kind === 'chain' ? (j.czDone / CZ[s.cz]) / (czT + upT) : frac;
+      return { prep, frac, left, iconFrac, mark: 'squeeze', paused: false };
+    }
+    const zipLeft = (j.zipTotal - j.zipDone) / ZIP_SPEED;
+    const left = zipLeft + (j.upBytes - j.sent) / UP[s.up];
+    const frac = j.upBytes ? j.sent / j.upBytes : 0;
+    const iconFrac = j.kind === 'chain' ? (czT + j.sent / UP[s.up]) / (czT + upT) : frac;
+    return { prep: j.phase === 'zipping' || j.phase === 'queued', frac, left, iconFrac, mark: 'up', paused: j.phase === 'reconnecting' || j.phase === 'error' };
+  }
+
+  // ---------- scripting ----------
+  sleep(ms, r) { return new Promise((res, rej) => setTimeout(() => (r === this.run ? res() : rej(new Error('stopped'))), ms)); }
+  async waitFor(cond, r, timeout = 20000) { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > timeout) return; await this.sleep(100, r); } }
+  async typeEmail(str, r) { for (let i = 1; i <= str.length; i++) { this.setState({ emailDraft: str.slice(0, i), emailError: '' }); await this.sleep(38, r); } }
+  rowPt(id) { return this.elPt(`[data-fid="${id}"]`) || { x: 300, y: 300 }; }
+  tgtPt(id) {
+    let q = id;
+    if (this.state.dir === 'C' && id.startsWith('czs:')) q = 'cz:' + id.slice(4);
+    if (this.state.dir === 'C' && (id === 'add')) q = 'add';
+    const p = this.elPt(`[data-tgt="${q}"]`);
+    if (p && this.state.dir === 'C' && q !== 'icon') return { x: p.x, y: p.y - 8 };
+    return p;
+  }
+  async moveGhost(pt, r, ms) { this.setState(st => ({ ghost: { ...(st.ghost || { ids: [] }), x: pt.x, y: pt.y } })); await this.sleep(ms || 820, r); }
+  async clickAt(pt, r) {
+    if (!pt) return;
+    const g = this.state.ghost;
+    if (!g) { this.setState({ ghost: { x: pt.x - 140, y: pt.y + 160, ids: [] } }); await this.sleep(60, r); }
+    else this.setState({ ghost: { ...g, ids: [] } });
+    await this.moveGhost(pt, r, 850);
+  }
+  async clickIcon(r) {
+    const pt = { x: this.state.iconLeft + this.state.iconW / 2, y: 12 };
+    await this.clickAt(pt, r);
+    this.setState({ panelOpen: true, panelLevel: 'main', bubble: this.state.bubble && this.state.bubble.kind === 'oldapps' ? this.state.bubble : null, pending: null, errorUnseen: false });
+  }
+  async simDrag(ids, hovers, final, r) {
+    this.setState({ folder: this.state.desk.some(f => f.id === ids[0]) ? 'desktop' : 'downloads' });
+    this.setState({ selected: ids, panelOpen: false, ctx: null });
+    await this.sleep(350, r);
+    const from = this.rowPt(ids[0]);
+    this.setState({ ghost: { x: from.x, y: from.y, ids } });
+    await this.sleep(90, r);
+    this.setState({ drag: { ids, over: null, alt: false, shift: false, near: false } });
+    await this.sleep(140, r);
+    const sl = this.surfLeft();
+    await this.moveGhost({ x: sl + 120, y: 230 }, r);
+    if (!this.targets(this.byIds(ids)).length) { await this.sleep(500, r); await this.moveGhost({ x: this.state.iconLeft + this.state.iconW / 2, y: 12 }, r); await this.sleep(600, r); this.setState({ drag: null, ghost: null }); return; }
+    this.setDrag({ near: true }); await this.sleep(260, r);
+    for (const h of hovers) {
+      if (!this.state.drag) return;
+      if (!this.targets(this.byIds(ids)).includes(h)) continue;
+      const pt = this.tgtPt(h); if (!pt) continue;
+      const needShift = this.state.dir === 'C' && h.startsWith('czs:');
+      this.setState({ shiftHeld: needShift });
+      await this.moveGhost(pt, r, 640); this.setDrag({ over: h }); await this.sleep(560, r);
+    }
+    const ft = final === 'add' ? 'add' : final;
+    const pt = this.tgtPt(ft);
+    if (this.state.dir === 'C' && ft.startsWith('czs:')) this.setState({ shiftHeld: true });
+    if (pt) { await this.moveGhost(pt, r, 760); this.setDrag({ over: ft }); await this.sleep(480, r); }
+    this.setState({ ghost: null, shiftHeld: false });
+    this.dropOn(ft);
+  }
+
+  pick(id) { this.run++; this.setState(this.initial(id, this.state)); }
+  async play() {
+    const id = this.state.scenario;
+    this.run++; this.setState({ ...this.initial(id, this.state), playing: true });
+    const r = this.run;
+    try {
+      await this.sleep(450, r);
+      await SCRIPTS[id].call(this, r);
+      await this.sleep(350, r);
+      this.setState({ ghost: null });
+      await this.waitFor(() => !this.state.jobs.length, r, 40000);
+    } catch (e) { /* stopped */ }
+    if (r === this.run) this.setState({ playing: false, ghost: null });
+  }
+
+  renderVals() {
+    const s = this.state;
+    const dark = s.dark;
+    const running = !s.quit;
+    // ----- icon -----
+    const upJ = s.jobs.find(j => j.stage === 'up'); const czJ = s.jobs.find(j => j.stage === 'cz');
+    const live = [upJ, czJ].filter(Boolean).map(j => ({ j, v: this.jobView(j) }));
+    let iconState = 'idle', iconMark = 'up', iconProgress = 0;
+    if (s.drag && s.drag.over) iconState = 'target';
+    else if (s.doneUntil) { iconState = 'done'; iconProgress = 1; }
+    else if (s.errorUnseen) iconState = 'error';
+    else if (live.length) {
+      const g = live.reduce((a, b) => (b.v.left > a.v.left ? b : a));
+      iconMark = g.v.mark; iconProgress = g.v.iconFrac;
+      iconState = g.v.paused ? 'paused' : g.v.prep ? 'preparing' : 'progress';
+    }
+
+    // ----- drag & zone -----
+    const d = s.drag;
+    const dItems = d ? this.byIds(d.ids) : [];
+    const tg = d ? this.targets(dItems) : [];
+    const alt = this.alt(); const shift = this.shift();
+    const showZone = !!(d && d.near && tg.length && running);
+    const canSend = tg.includes('send') || tg.includes('add');
+    const presetsOn = tg.some(t => t.startsWith('cz:'));
+    const isImg = dItems.length && dItems.every(f => f.kind === 'image');
+    const dBytes = sumBytes(dItems); const hasFolder = dItems.some(f => f.kind === 'folder');
+    const tooBig = dBytes > LIMIT && !alt;
+    let over = d && d.over; if (over === 'icon') over = tg[0];
+    const pre = over && (over.startsWith('cz:') || over.startsWith('czs:')) ? over.split(':')[1] : null;
+    const allColl = [...s.collection, ...dItems.filter(f => !s.collection.some(c => c.id === f.id))];
+    const whatItems = canSend && !pre ? allColl : dItems;
+    let vTitle = '', vHead = '', vRest = '', vFg = 'var(--fg2)', vSubFg = 'var(--fg2)', vGlyph = 'send';
+    const sizeParts = items => items.some(f => f.kind === 'folder') ? [labelOf(items), ''] : [labelOf(items), ' · ' + fmtBytes(sumBytes(items))];
+    if (alt && canSend) { vTitle = over ? 'Release to add' : 'Drop here to add'; [vHead, vRest] = sizeParts(allColl); vGlyph = over ? 'send-open' : 'send'; }
+    else if (over === 'custom') { vTitle = 'Release to choose settings'; [vHead, vRest] = sizeParts(dItems); vGlyph = 'custom'; }
+    else if (pre) {
+      const outs = dItems.map(f => czOut(f, pre)); const ob = sumBytes(outs);
+      const lab = outs.length === 1 ? outs[0].name : `${outs.length} files in a new folder`;
+      vGlyph = 'compress';
+      if (over.startsWith('czs:')) { vTitle = 'Release to compress, then send'; vRest = `${PN(pre)} size · about ${fmtBytes(ob)} · one link`; }
+      else if (s.dir === 'C' && this.sendOn()) { vTitle = `Release to compress for ${PN(pre)}`; vRest = `about ${fmtBytes(ob)} · hold ⇧ to send it too`; }
+      else { vTitle = `Release to compress for ${PN(pre)}`; vHead = lab; vRest = ` · about ${fmtBytes(ob)}`; }
+    } else if (canSend) {
+      vTitle = over === 'send' ? 'Release to send' : 'Drop here to send'; vGlyph = over === 'send' ? 'send-open' : 'send';
+      if (tooBig) vRest = `${fmtBytes(dBytes)}, over the 30 GB limit`; else [vHead, vRest] = sizeParts(whatItems);
+    } else { vTitle = 'Drop on a preset to compress'; [vHead, vRest] = sizeParts(dItems); vGlyph = 'compress'; }
+    if (over) vFg = 'var(--acc)';
+    if (tooBig && !pre) vSubFg = 'var(--orange)';
+    const [h1, t1] = split(vHead, 26);
+    const vSubHead = h1, vSubTail = t1 + vRest;
+    const accTint = 'color-mix(in srgb, var(--acc) 14%, transparent)';
+    const mainId = alt && canSend ? 'add' : 'send';
+    const mainOver = over === mainId;
+    const dir = s.dir;
+    const compressOnly = !canSend && presetsOn;
+    const mh = this.hnd(mainId);
+    const zMainShow = showZone && canSend && dir !== 'C';
+    const zMain = {
+      id: mainId, over: mh.over, leave: mh.leave, drop: mh.drop,
+      h: dir === 'A' && presetsOn && !alt ? 64 : 76,
+      dirn: 'column', gap: dir === 'A' && presetsOn && !alt ? 3 : 4, align: 'center', subW: 260,
+      border: mainOver ? 'var(--acc)' : 'var(--fg3)', bg: mainOver ? accTint : 'transparent',
+    };
+    const zP = presetsOn && !alt ? PRESETS.map(p => {
+      const a = this.hnd('cz:' + p.id), b = this.hnd('czs:' + p.id);
+      const oA = over === 'cz:' + p.id, oB = over === 'czs:' + p.id;
+      return {
+        name: p.name, hint: isImg ? p.img : p.vid, czId: 'cz:' + p.id, czsId: 'czs:' + p.id, hasSend: tg.includes('czs:' + p.id),
+        czOver: a.over, czLeave: a.leave, czDrop: a.drop, czsOver: b.over, czsLeave: b.leave, czsDrop: b.drop,
+        tileBorder: oA || oB ? 'var(--acc)' : 'var(--fg3)', czH: tg.includes('czs:' + p.id) ? 54 : 62,
+        czBg: oA ? accTint : 'transparent', czFg: 'var(--fg)', hintFg: 'var(--fg2)',
+        czsBg: oB ? accTint : 'transparent', czsFg: oB ? 'var(--fg)' : 'var(--fg2)',
+        czSolid: oA ? 'var(--acc)' : 'transparent', czSolidFg: oA ? '#fff' : 'var(--fg)',
+        czsSolid: oB ? 'var(--acc)' : 'transparent', czsSolidFg: oB ? '#fff' : 'var(--fg2)', railSep: oA || oB ? 'transparent' : 'var(--sep)',
+      };
+    }) : [];
+    const cols = showZone && dir === 'C' ? this.scrubCols(dItems) : [];
+    let acc = 0;
+    const overCol = over && over.startsWith('czs:') ? 'cz:' + over.slice(4) : over;
+    const zCols = cols.map((c, i) => {
+      const o = overCol === c.id; const left = acc; acc += c.f;
+      const lab = c.id === 'send' ? 'Send' : c.id === 'add' ? '' : PN(c.id.slice(3));
+      return { id: c.id, left: (left * 100).toFixed(3) + '%', width: (c.f * 100).toFixed(3) + '%', bg: o ? accTint : 'transparent', line: i ? '.5px solid var(--sep)' : 'none', label: lab, labelFg: o ? 'var(--acc)' : 'var(--fg2)', fw: o ? 600 : 500 };
+    });
+    const scrubHasLabels = cols.length > 1;
+
+    const ch = this.hnd('custom'); const oCu = over === 'custom';
+    const zCustom = { over: ch.over, leave: ch.leave, drop: ch.drop, border: oCu ? 'var(--acc)' : 'var(--fg3)', bg: oCu ? accTint : 'transparent', fg: 'var(--fg)', hintFg: 'var(--fg2)' };
+    const zCustomShow = showZone && tg.includes('custom') && !alt && (dir === 'A' || compressOnly) && dir !== 'C';
+    const cu = s.custom; const cItems = cu ? this.byIds(cu.ids) : []; const CU = s.cust;
+    const rowBase = (key, label) => ({ key, fid: 'cu-' + key, label, isSelect: false, isSeg: false, isSlider: false, isSwitch: false });
+    const rSel = (key, label) => ({ ...rowBase(key, label), isSelect: true, value: String(CU[key]), opts: OPT[key].map(([v, l]) => ({ v, l })), change: e => this.setCust(key, e.target.value) });
+    const rSeg = (key, label) => ({ ...rowBase(key, label), isSeg: true, opts: OPT[key].map(([v, l]) => ({ l, key: key + '-' + v, on: String(CU[key] === v), bg: CU[key] === v ? 'var(--segon)' : 'transparent', sh: CU[key] === v ? '0 1px 2px rgba(0,0,0,.15), 0 0 0 .5px rgba(0,0,0,.06)' : 'none', pick: () => this.setCust(key, v) })) });
+    const rSld = (key, label) => ({ ...rowBase(key, label), isSlider: true, value: CU[key], change: e => this.setCust(key, Number(e.target.value)) });
+    const rSw = (key, label) => ({ ...rowBase(key, label), isSwitch: true, on: String(!!CU[key]), track: CU[key] ? 'var(--acc)' : 'var(--fill)', knob: CU[key] ? '12.5px' : '1.5px', toggle: () => this.setCust(key, !CU[key]) });
+    const custSections = [];
+    if (cItems.some(f => f.kind === 'video')) custSections.push({ title: 'Video', rows: [rSel('limit', 'Size limit'), rSel('res', 'Resolution'), rSld('vq', 'Quality'), rSeg('codec', 'Codec'), rSel('fps', 'Frame rate'), rSel('audio', 'Audio')] });
+    if (cItems.some(f => f.kind === 'image')) custSections.push({ title: 'Photos', rows: [rSel('side', 'Longest side'), rSeg('fmt', 'Format'), rSld('iq', 'Quality'), rSw('loc', 'Keep location')] });
+    const cOuts = cItems.map(f => custOut(f, CU));
+    const [custHead, custTail0] = split(labelOf(cItems), 26);
+    const custSendOk = this.sendOn();
+    const cRatio = cItems.length ? sumBytes(cOuts) / sumBytes(cItems) : 1;
+    const cDelta = Math.round(Math.abs(1 - cRatio) * 100);
+    const custSave = cDelta === 0 ? '0 %' : (cRatio < 1 ? '−' : '+') + cDelta + ' %';
+
+    // ----- bubble -----
+    const coll = s.collection;
+    const zoneOpen = showZone;
+    const b = s.bubble;
+    const readyOut = coll.length && !b && !s.panelOpen && !zoneOpen;
+    const showBubble = running && !zoneOpen && !s.panelOpen && !s.custom && (!!b || !!readyOut);
+    const [bHead, bTail] = split(b && b.label);
+    const [collHead, collTail] = split(labelOf(coll));
+
+    // ----- panel -----
+    const showT = { send: s.tools.send, compress: s.tools.compress };
+    const acts = [];
+    const ordered = [...s.jobs].filter(j => (j.kind === 'compress' ? showT.compress : j.kind === 'send' ? showT.send : true));
+    const firstUp = s.jobs.find(j => j.stage === 'up'); const firstCz = s.jobs.find(j => j.stage === 'cz');
+    for (const j of ordered) {
+      const v = this.jobView(j);
+      const runningJ = j === firstUp || j === firstCz;
+      const lab = j.stage === 'up' && j.kind === 'chain' ? j.outLabel : j.label;
+      const [head, tail] = split(lab, 30);
+      let status = '', showBar = true, barColor = 'var(--acc)', statusColor = 'var(--fg2)', pct = v.frac;
+      if (!runningJ) { showBar = false; status = j.stage === 'cz' ? `Waiting · ${PN(j.preset)}${j.kind === 'chain' ? ', then send' : ''}` : `Waiting · ${fmtBytes(j.upBytes)}`; }
+      else if (j.stage === 'cz') {
+        if (j.phase !== 'compressing') { status = `Reading “${split(j.items[0].name, 22).join('')}”…`; barColor = 'var(--fg3)'; pct = 0; }
+        else status = j.kind === 'chain' ? `Compressing, then sending · ${fmtLeft(v.left)}` : j.preset === 'custom' ? `Compressing · ${fmtLeft(v.left)}` : `Compressing for ${PN(j.preset)} · ${fmtLeft(v.left)}`;
+      } else if (j.phase === 'queued' || j.phase === 'zipping') { status = `Zipping “${j.zipName}”…`; pct = j.zipTotal ? j.zipDone / j.zipTotal : 0; barColor = 'var(--fg3)'; }
+      else if (j.phase === 'connecting') status = j.sent > 0 ? `Resuming at ${fmtBytes(j.sent)}…` : 'Connecting to Úschovna…';
+      else if (j.phase === 'uploading') status = `${fmtBytes(j.sent)} of ${fmtBytes(j.upBytes)} · ${fmtLeft(v.left)}`;
+      else if (j.phase === 'reconnecting') { status = `Reconnecting… ${fmtBytes(j.sent)} of ${fmtBytes(j.upBytes)} sent`; barColor = 'var(--fg3)'; }
+      else if (j.phase === 'error') { status = 'Úschovna isn’t answering'; barColor = 'var(--fg3)'; statusColor = 'var(--red)'; }
+      acts.push({ id: j.id, mark: j.stage === 'cz' ? 'compress' : 'send', head, tail, full: lab, status, showBar, barColor, statusColor, pct: (pct * 100).toFixed(1) + '%', isError: runningJ && j.phase === 'error', cancel: () => this.cancel(j.id) });
+    }
+    acts.sort((a, b2) => (a.showBar === b2.showBar ? 0 : a.showBar ? -1 : 1));
+    const histVis = s.history.filter(h => (h.kind === 'link' ? showT.send && h.expires > TODAY : showT.compress));
+    const hist = histVis.map(h => {
+      const copied = s.copiedId === h.id; const [head, tail] = split(h.label, 30);
+      if (h.kind === 'link') {
+        const dl = Math.round((h.expires - TODAY) / DAY);
+        return {
+          id: h.id, head, tail, full: h.label, mark: 'send', isLink: true, isFile: false, tip: 'Copy the link again', altTitle: 'Open in browser',
+          meta: copied ? '✓ Link copied' : `${fmtBytes(h.bytes)} · ${dl <= 0 ? 'expires today' : dl === 1 ? 'expires tomorrow' : dl + ' days left'}`,
+          metaColor: copied ? 'var(--acc)' : dl <= 1 ? 'var(--orange)' : 'var(--fg2)',
+          copy: () => this.copyHistory(h), alt: e => { e.stopPropagation(); this.setState({ opened: 'Browser: ' + h.link }); },
+        };
+      }
+      return {
+        id: h.id, head, tail, full: h.label, mark: 'compress', isLink: false, isFile: true, tip: h.count > 1 ? 'Copy the files again' : 'Copy the file again', altTitle: 'Show in Finder',
+        meta: copied ? (h.count > 1 ? '✓ Files copied' : '✓ File copied') : `${h.count > 1 ? h.count + ' files · ' : ''}${fmtBytes(h.bytes)} · ${PN(h.preset)} · ${fmtWhen(h.at)}`,
+        metaColor: copied ? 'var(--acc)' : 'var(--fg2)',
+        copy: () => this.copyHistory(h), alt: e => { e.stopPropagation(); this.setState({ opened: 'Finder: showed ' + h.label }); },
+      };
+    });
+    const showRecent = showT.send || showT.compress;
+    const emptyRecent = showT.send && showT.compress ? 'Links and files you make stay here for 14 days.' : showT.send ? 'Links you send stay here for 14 days.' : 'Files you compress stay here for 14 days.';
+
+    const sw = (on, busy) => ({ track: on ? 'var(--acc)' : 'var(--fill)', knob: on ? '12.5px' : '1.5px', switchOp: busy ? 0.45 : 1 });
+    const toolRows = [];
+    const tile = (on, key) => ({ tileBg: on ? TOOL_TILE[key] : 'var(--fill)', tileFg: on ? '#fff' : 'var(--fg3)', tileSh: on ? 'inset 0 .5px 0 rgba(255,255,255,.35), 0 .5px 1px rgba(0,0,0,.2)' : 'none' });
+    {
+      const on = s.tools.send, busy = this.busy('send');
+      const paused = on && s.quRunning;
+      const r0 = { name: 'quickUschovna', mark: 'send', on: String(on), switchLabel: 'quickUschovna', switchTip: busy ? 'Busy: cancel its uploads or let them finish first' : (on ? 'Turn quickUschovna off' : 'Turn quickUschovna on'), toggle: () => this.toggleTool('send'), ...sw(on, busy), ...tile(on, 'send'), nameFg: on ? 'var(--fg)' : 'var(--fg2)', isButton: false, isText: true, status: '', statusFg: 'var(--fg3)', hasLine2: false, hasEmail: false, isEditing: false, notEditing: true, hasErr: false };
+      if (!on) r0.status = 'Off';
+      else if (paused) { r0.status = 'Paused'; r0.statusFg = 'var(--orange)'; r0.hasLine2 = true; r0.line2 = 'The old quickUschovna app is still running.'; r0.line2Fg = 'var(--fg2)'; r0.actionLabel = 'Quit It'; r0.actId = 'quit-qu'; r0.action = () => this.quitOne('qu'); }
+      else { r0.hasEmail = true; r0.isEditing = s.editingEmail; r0.notEditing = !s.editingEmail; r0.email = s.email || 'Add your email'; r0.emailFg = s.email ? 'var(--fg)' : 'var(--acc)'; r0.statusClick = () => this.setState({ editingEmail: true, emailDraft: s.email, emailError: '' }); r0.hasErr = s.editingEmail && !!s.emailError; r0.err = s.emailError; }
+      toolRows.push(r0);
+    }
+    {
+      const on = s.tools.compress, busy = this.busy('compress');
+      const r1 = { name: 'Compressor', mark: 'compress', on: String(on), switchLabel: 'Compressor', switchTip: busy ? 'Busy: cancel it or let it finish first' : (on ? 'Turn Compressor off' : 'Turn Compressor on'), toggle: () => this.toggleTool('compress'), ...sw(on, busy), ...tile(on, 'compress'), nameFg: on ? 'var(--fg)' : 'var(--fg2)', hasEmail: false, isEditing: false, notEditing: true, hasErr: false, isButton: on, isText: !on, hasLine2: false, statusFg: on ? 'var(--fg2)' : 'var(--fg3)' };
+      r1.status = on ? `${PRESETS.length} presets  ›` : 'Off';
+      r1.statusTip = 'Presets'; r1.statusClick = () => this.setState({ panelLevel: 'presets', editingEmail: false });
+      toolRows.push(r1);
+    }
+    {
+      const on = s.tools.windows;
+      const r2 = { name: 'BetterTab', mark: 'windows', on: String(on), switchLabel: 'BetterTab', switchTip: on ? 'Turn BetterTab off' : 'Turn BetterTab on', toggle: () => this.toggleTool('windows'), ...sw(on, false), ...tile(on, 'windows'), nameFg: on ? 'var(--fg)' : 'var(--fg2)', hasEmail: false, isEditing: false, notEditing: true, hasErr: false, isButton: false, isText: true, hasLine2: false };
+      if (!on) { r2.status = 'Off'; r2.statusFg = 'var(--fg3)'; }
+      else if (s.btRunning) { r2.status = 'Paused'; r2.statusFg = 'var(--orange)'; r2.hasLine2 = true; r2.line2 = 'The old BetterTab app is still running.'; r2.line2Fg = 'var(--fg2)'; r2.actionLabel = 'Quit It'; r2.actId = 'quit-bt'; r2.action = () => this.quitOne('bt'); }
+      else if (!s.ax) { r2.status = 'Needs Accessibility'; r2.statusFg = 'var(--orange)'; r2.hasLine2 = true; r2.line2 = '⌘§ and the ⌘⇥ counts are off until it’s allowed.'; r2.line2Fg = 'var(--fg2)'; r2.actionLabel = 'Open Settings'; r2.actId = 'ax-settings'; r2.action = this.openAxSettings; }
+      else { r2.status = '⌘§ is on'; r2.statusFg = 'var(--fg2)'; }
+      toolRows.push(r2);
+    }
+    const nJobs = s.jobs.length;
+    const quitDetail = nJobs === 1 ? `${s.jobs[0].label} hasn’t finished ${s.jobs[0].stage === 'cz' ? 'compressing' : 'uploading'}.` : `${nJobs} jobs haven’t finished.`;
+
+    // ----- finder -----
+    const fl = this.files();
+    const files = fl.map(f => {
+      const sel = s.selected.includes(f.id);
+      return {
+        ...f, sizeText: f.kind === 'folder' ? '--' : fmtBytes(f.bytes), kindText: KIND_TEXT[f.kt] || KIND_TEXT[f.kind], isFolder: f.kind === 'folder', isFile: f.kind !== 'folder', color: KIND[f.kind] || '#7D7D84',
+        rowBg: sel ? 'var(--acc)' : 'transparent', rowFg: sel ? '#fff' : 'var(--fg)', metaFg: sel ? 'rgba(255,255,255,.82)' : 'var(--fg2)',
+        onDown: e => {
+          if (e.button !== 0) return; this.didDrag = false;
+          const cur = this.state.selected;
+          if (e.metaKey || e.shiftKey) this.setState({ selected: cur.includes(f.id) ? cur.filter(x => x !== f.id) : [...cur, f.id] });
+          else if (!cur.includes(f.id)) this.setState({ selected: [f.id] });
+        },
+        onClick: e => { if (!this.didDrag && !e.metaKey && !e.shiftKey) this.setState({ selected: [f.id] }); },
+        onDragStart: e => {
+          const cur = this.state.selected; const ids = cur.includes(f.id) ? cur : [f.id]; this.didDrag = true;
+          try { e.dataTransfer.setData('text/plain', ids.join(',')); e.dataTransfer.effectAllowed = 'copy'; } catch (x) { }
+          setTimeout(() => this.setState({ selected: ids, drag: { ids, over: null, alt: !!e.altKey, shift: !!e.shiftKey, near: false }, panelOpen: false, ctx: null }), 0);
+        },
+        onCtx: e => {
+          e.preventDefault(); e.stopPropagation();
+          const cur = this.state.selected; const sel2 = cur.includes(f.id) ? cur : [f.id]; const pt = this.toDesk(e.clientX, e.clientY);
+          this.setState({ selected: sel2, ctx: { x: Math.min(pt.x, 1280 - 240), y: Math.min(pt.y, 800 - 310), sub: false }, panelOpen: false });
+        },
+      };
+    });
+    const selItems = this.byIds(s.selected);
+    const ctx = s.ctx;
+    const subOff = ctx ? (ctx.x + 230 + 230 > 1272 ? -230 : 224) : 224;
+
+    // ----- switchers -----
+    const S = 92, o = 0.0825 * S;
+    const swG = { S, gap: 0.3204 * S - 2 * o, padV: 0.4175 * S - o, padH: 0.4466 * S - o, tile: S + 2 * o, tileR: 0.272 * S, iconR: 0.225 * S, glyph: 0.5 * S, nameGap: 0.06 * S, nameFs: Math.max(11, 0.155 * S), badgeT: o - 0.11 * S, badgeH: 0.3 * S, badgeFs: 0.17 * S, cL: -0.02 * S + o, cT: 0.76 * S + o, cH: 0.26 * S, cPad: 0.07 * S, cFs: 0.165 * S };
+    const swApps = SW_APPS.map((a, i) => ({ ...a, sel: i === s.swHl, hasCount: !!a.count && a.count >= 2 && s.tools.windows && s.ax, hasBadge: !!a.badge, hlBg: i === s.swHl ? (dark ? 'rgba(255,255,255,.17)' : 'rgba(0,0,0,.2)') : 'transparent', hlRing: i === s.swHl ? (dark ? 'inset 0 0 0 1.25px rgba(255,255,255,.12)' : 'inset 0 0 0 1.25px rgba(0,0,0,.12)') : 'none' }));
+    const accHex = (ACCENTS.find(x => x.id === s.accent) || ACCENTS[0])[dark ? 'd' : 'l'];
+    const wsTiles = WS_WINS.map((w, i) => {
+      const h = i === s.wsHl;
+      return { key: 'ASD'[i], x: w.x, y: w.y, w: w.w, h: w.h, tileBg: h ? (dark ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.16)') : 'transparent', stroke: h ? accHex : (dark ? 'rgba(245,245,247,.7)' : 'rgba(29,29,31,.55)'), fill: h ? accHex + '38' : (dark ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.6)'), badgeBg: h ? accHex : (dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.07)'), badgeFg: h ? '#fff' : 'var(--fg)', pick: () => this.setState({ sw: null, opened: 'Brought “' + w.t + '” to the front' }) };
+    });
+
+    // ----- sidebar -----
+    const sc = SC.find(x => x.id === s.scenario);
+    const seg = sel => ({ bg: sel ? '#fff' : 'transparent', shadow: sel ? '0 1px 2px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.06)' : 'none', fw: sel ? 600 : 400 });
+    const D = DIRS[s.dir];
+    const instr = {
+      first: 'Essentials has just launched while quickUschovna and BetterTab still run. Its notice hangs from the icon; then macOS asks for Accessibility once. The sender email and Recent come over from the old quickUschovna silently: switch “quickUschovna’s settings” off to see the first send ask for the email.',
+      video: 'Drag report.mov up towards the menu bar. The zone opens as the drag gets near; hover each destination, then drop.',
+      folder: 'Drag “Raw footage” towards the icon. A folder can’t be compressed, so the zone is quickUschovna’s alone, as today.',
+      photos: 'All six HEIC photos are selected. Drag them up: the presets show their photo sizes. Several files land together in a new folder named for when you dropped them, like 04.10.2026:09.41.',
+      chain: 'Drag the screen recording onto the “then send” strip at the top of a preset tile. One drop compresses it, then uploads the smaller file as one link.',
+      both: 'Send report.mov, then compress the screen recording while it uploads. The icon follows whichever job has more time left; the panel lists both.',
+      history: 'Click the icon. Recent is one list, newest first: links (↗ opens) and compressed files (the magnifier shows them in Finder). Click a row to copy again.',
+      ax: 'Accessibility is off, so ⌘§ does nothing. The icon shows its badge once per launch; the panel keeps the status until it’s granted.',
+      one: 'Switch tools off in the panel, or use the buttons. Dragging report.mov shows what’s left of the zone; BetterTab alone has no zone at all.',
+      collect: 'Hold ⌥ (or turn on “⌥ held”) and drop files from Downloads, then from Desktop. They wait in “Ready to send” until you send them as one link.',
+      switch: 'BetterTab’s two overlays, as it draws them today. Use the buttons: § moves the ⌘§ highlight.',
+      long: 'A very long name, middle-truncated with its extension kept, in the zone, the panel and the bubble.',
+      custom: 'Drag the screen recording onto Custom… under the preset tiles. The settings hang from the icon once you let go: change any of them, then Compress (or Return). Esc or a click elsewhere cancels. Your last settings are kept for next time.',
+    }[s.scenario];
+    const extra = s.scenario === 'one' ? [['quickUschovna only', () => this.only('send')], ['Compressor only', () => this.only('compress')], ['BetterTab only', () => this.only('windows')], ['All on', () => this.setState({ tools: { send: true, compress: true, windows: true } })]]
+      : s.scenario === 'switch' ? [['Show ⌘⇥', () => this.setState({ sw: 'tab' })], ['⇥ next app', () => this.setState({ sw: 'tab', swHl: (s.swHl + 1) % SW_APPS.length })], ['Show ⌘§', () => this.setState({ sw: 'sect' })], ['§ next window', () => this.setState({ sw: 'sect', wsHl: (s.wsHl + 1) % 3 })], ['Hide', () => this.setState({ sw: null })]]
+      : [];
+    const cond = (label, on, value, toggle, i) => ({ label, value, toggle, track: on ? '#34C759' : '#d1d1d6', knob: on ? '14px' : '2px', line: i ? '.5px solid rgba(0,0,0,.08)' : 'none' });
+
+    return {
+      stageRef: this.stageRef, deskRef: this.deskRef, themeRef: this.themeRef, iconRef: this.iconRef, focusRef: this.focusRef,
+      scale: s.scale, stageH: Math.round(800 * s.scale),
+      stop: e => e.stopPropagation(),
+      dirOpts: ['A', 'B', 'C'].map(k => ({ label: DIRS[k].title, ...seg(s.dir === k), pick: () => this.setState({ dir: k }) })),
+      dirTitle: D.title, dirLine: D.line, dirWhy: D.why, dirRec: s.dir === 'A',
+      scenarioList: SC.map((c, i) => { const sel = c.id === s.scenario; return { id: c.id, n: i + 1, title: c.title, sub: c.sub, pick: () => this.pick(c.id), bg: sel ? '#1d1d1f' : 'transparent', fg: sel ? '#fff' : '#1d1d1f', subFg: sel ? 'rgba(255,255,255,.66)' : '#6e6e73' }; }),
+      playLabel: s.playing ? 'Stop' : 'Play scenario',
+      playToggle: () => { if (s.playing) { this.run++; this.setState({ playing: false, ghost: null, drag: null, shiftHeld: false }); } else this.play(); },
+      reset: () => this.pick(s.scenario),
+      instruction: instr, hasExtra: extra.length > 0,
+      extraBtns: extra.map(([label, pick]) => ({ label, pick, bg: '#fff', fg: '#1d1d1f' })),
+      appQuit: s.quit, appRunning: !s.quit, relaunch: () => this.setState({ quit: false }),
+      keyOpts: [['⌥ held', 'altHeld'], ['⇧ held', 'shiftHeld']].filter(([, k]) => k === 'altHeld' || s.dir === 'C').map(([label, k]) => ({ label, bg: s[k] ? '#1d1d1f' : '#fff', fg: s[k] ? '#fff' : '#1d1d1f', pick: () => this.setState({ [k]: !s[k] }) })),
+      upOpts: [['slow', '60 MB/s'], ['normal', '300 MB/s'], ['fast', '800 MB/s']].map(([id, label]) => ({ label, ...seg(s.up === id), pick: () => this.setState({ up: id }) })),
+      czOpts: [['slow', '80 MB/s'], ['normal', '240 MB/s'], ['fast', '600 MB/s']].map(([id, label]) => ({ label, ...seg(s.cz === id), pick: () => this.setState({ cz: id }) })),
+      conds: [
+        cond('Network', s.online, s.online ? 'Online' : 'Offline', () => this.setState({ online: !s.online }), 0),
+        cond('Úschovna', s.serviceUp, s.serviceUp ? 'Answering' : 'Down', () => this.setState({ serviceUp: !s.serviceUp }), 1),
+        cond('Accessibility', s.ax, s.ax ? 'Granted' : 'Not granted', () => this.setState({ ax: !s.ax }), 2),
+        cond('quickUschovna’s settings', s.quFound, s.quFound ? 'Found' : 'None', () => this.setState(st => ({ quFound: !st.quFound, ...(st.scenario === 'first' ? { email: !st.quFound ? DEFAULT_EMAIL : '', history: !st.quFound ? HIST3().filter(h => h.kind === 'link') : [] } : {}) })), 3),
+      ],
+      appearOpts: [[false, 'Light'], [true, 'Dark']].map(([v, label]) => ({ label, ...seg(s.dark === v), pick: () => this.setState({ dark: v }) })),
+      accentOpts: ACCENTS.map(a => ({ id: a.id, color: a.l, ring: s.accent === a.id ? `0 0 0 2px #ececef, 0 0 0 3.5px ${a.l}` : 'inset 0 0 0 .5px rgba(0,0,0,.15)', pick: () => this.setState({ accent: a.id }) })),
+      clipText: s.clipboard || 'Empty', clipFg: s.clipboard ? '#1d1d1f' : '#86868b',
+      openedText: s.opened || 'Nothing yet', openedFg: s.opened ? '#1d1d1f' : '#86868b',
+
+      onDeskKey: e => {
+        if (e.key === 'Escape') { this.escape(); return; }
+        if (s.sw === 'sect' && (e.key === '§' || e.key === '`')) this.setState({ wsHl: (s.wsHl + (e.shiftKey ? 2 : 1)) % 3 });
+        if (s.sw === 'tab' && e.key === 'Tab') { e.preventDefault(); this.setState({ swHl: (s.swHl + 1) % SW_APPS.length }); }
+      },
+      onDeskDown: () => {
+        const ch = {};
+        if (s.ctx) ch.ctx = null;
+        if (s.panelOpen) { ch.panelOpen = false; ch.confirmQuit = false; ch.editingEmail = false; ch.panelLevel = 'main'; }
+        if (s.bubble && !['copied', 'file', 'oldapps'].includes(s.bubble.kind)) { ch.bubble = null; ch.pending = null; if (s.bubble.kind === 'error') ch.errorUnseen = false; }
+        if (s.sw) ch.sw = null;
+        if (s.custom) ch.custom = null;
+        if (Object.keys(ch).length) this.setState(ch);
+      },
+      onDeskDrag: e => {
+        const dd = this.state.drag; if (!dd) return;
+        this.mods(e);
+        if (dd.near) return;
+        const p = this.toDesk(e.clientX, e.clientY); const sl = this.surfLeft();
+        if (p.x > sl - 80 && p.x < sl + 380 && p.y < 30 + 200 + 80) this.setDrag({ near: true });
+      },
+      onFinderDown: e => { if (e.target === e.currentTarget) this.setState({ selected: [] }); },
+      onFinderCtx: e => e.preventDefault(),
+      onDragEnd: () => this.setState({ drag: null }),
+      files, folderName: s.folder === 'desktop' ? 'Desktop' : 'Downloads',
+      sideDeskBg: s.folder === 'desktop' ? 'var(--sel)' : 'transparent', sideDlBg: s.folder === 'downloads' ? 'var(--sel)' : 'transparent',
+      goDesktop: () => this.setState({ folder: 'desktop', selected: [] }), goDownloads: () => this.setState({ folder: 'downloads', selected: [] }),
+      quRunning: s.quRunning && running, btRunning: s.btRunning && running,
+
+      itemBg: s.panelOpen || s.custom ? 'var(--barsel)' : 'transparent',
+      iconState, iconMark, iconProgress,
+      toggleIcon: () => {
+        if (this.state.custom) { this.setState({ custom: null }); return; }
+        if (this.state.panelOpen) this.setState({ panelOpen: false, confirmQuit: false, editingEmail: false, panelLevel: 'main' });
+        else this.setState({ panelOpen: true, panelLevel: 'main', bubble: s.bubble && s.bubble.kind === 'oldapps' ? s.bubble : null, pending: null, errorUnseen: false, ctx: null });
+      },
+      iconOver: e => {
+        const dd = this.state.drag; if (!dd || !this.targets(this.byIds(dd.ids)).length) return;
+        e.preventDefault(); try { e.dataTransfer.dropEffect = 'copy'; } catch (x) { }
+        this.mods(e); if (dd.over !== 'icon') this.setDrag({ over: 'icon', near: true });
+      },
+      iconLeave: () => { const dd = this.state.drag; if (dd && dd.over === 'icon') this.setDrag({ over: null }); },
+      iconDrop: e => { e.preventDefault(); this.dropOn('icon'); },
+
+      surfLeft: this.surfLeft(), showZone,
+      zMainShow, zMain, vTitle, vSubHead, vSubTail, vFg, vSubFg, vGlyph,
+      zHeaderShow: showZone && compressOnly && dir !== 'C',
+      zCustomShow, zCustom,
+      custOpen: !!cu && running, custSections, custHead, custTail: custTail0 + (cItems.length ? ' · ' + fmtBytes(sumBytes(cItems)) : ''),
+      custSave, custPct: (clamp(cRatio, 0.02, 1) * 100).toFixed(1) + '%', custBarLabel: `The result is about ${Math.round(cRatio * 100)} % of the original’s size`,
+      custEst: `About ${fmtBytes(sumBytes(cOuts))}`, custFrom: ` · from ${fmtBytes(sumBytes(cItems))}`,
+      custWhere: cItems.length > 1 ? `${cItems.length} files, into a new folder` : 'Next to the original, with “(Custom)” in its name',
+      custCanSend: custSendOk, custSendOn: String(!!CU.send), custSendTrack: CU.send ? 'var(--acc)' : 'var(--fill)', custSendKnob: CU.send ? '12.5px' : '1.5px',
+      custSendToggle: () => this.setCust('send', !CU.send),
+      custGoLabel: CU.send && custSendOk ? 'Compress & Send' : 'Compress', custGo: this.custGo, custCancel: this.custCancel,
+      custKey: e => { if (e.key === 'Escape') { e.stopPropagation(); this.custCancel(); } else if (e.key === 'Enter' && !['SELECT', 'BUTTON'].includes(e.target.tagName)) { e.preventDefault(); e.stopPropagation(); this.custGo(); } },
+      zTilesShow: showZone && presetsOn && !alt && (dir === 'A' || compressOnly) && dir !== 'C',
+      zRailShow: showZone && presetsOn && !alt && dir === 'B' && !compressOnly,
+      zP,
+      zScrubShow: showZone && dir === 'C', zCols, scrubHasLabels, scrubLabelsH: scrubHasLabels ? 22 : 0,
+      scrubH: scrubHasLabels ? 88 : 76, scrubBorder: over ? 'var(--acc)' : 'var(--fg3)',
+      scrubOver: e => { e.preventDefault(); try { e.dataTransfer.dropEffect = 'copy'; } catch (x) { } this.mods(e); const id = this.scrubPick(e); const dd = this.state.drag; if (dd && id && dd.over !== id) this.setDrag({ over: id, near: true }); },
+      scrubLeave: () => { const dd = this.state.drag; if (dd && dd.over && dd.over !== 'icon') this.setDrag({ over: null }); },
+      scrubDrop: e => { e.preventDefault(); const id = this.scrubPick(e) || (this.state.drag && this.state.drag.over); this.dropOn(id); },
+
+      hasBubble: showBubble,
+      bCopied: !!b && b.kind === 'copied', bFile: !!b && b.kind === 'file', bEmail: !!b && b.kind === 'email', bBig: !!b && b.kind === 'big', bError: !!b && b.kind === 'error', bOld: !!b && b.kind === 'oldapps', bReady: !b && !!readyOut,
+      bHead, bTail, bSize: b && b.bytes ? fmtBytes(b.bytes) : '', bExpires: b && b.expires ? fmtDate(b.expires) : '', bHover: s.bubbleHover,
+      bFileTitle: b && b.count > 1 ? 'Files copied' : 'File copied',
+      bFileLine: b && b.kind === 'file' ? (b.folder ? `From ${fmtBytes(b.from)} · in “${b.folder}”` : `From ${fmtBytes(b.from)} · next to the original`) : '',
+      oldTitle: s.quRunning && s.btRunning ? 'quickUschovna and BetterTab are still running' : s.quRunning ? 'quickUschovna is still running' : 'BetterTab is still running',
+      oldBody: s.quRunning && s.btRunning ? 'Both are built into Essentials now. Left running, they’d handle the same drops and ⌘§ a second time.' : s.quRunning ? 'quickUschovna is built into Essentials now. Left running, it would handle the same drops a second time.' : 'BetterTab is built into Essentials now. Left running, it would handle ⌘§ a second time.',
+      oldQuitLabel: s.quRunning && s.btRunning ? 'Quit Both' : 'Quit It',
+      oldNote: s.quRunning && s.btRunning ? 'Quitting also stops them opening at login.' : 'Quitting also stops it opening at login.',
+      quitOld: this.quitOld, keepOld: this.keepOld,
+      bubbleEnter: () => this.setState({ bubbleHover: true }),
+      bubbleLeave: () => this.setState(st => ({ bubbleHover: false, bubble: st.bubble && st.bubble.until ? { ...st.bubble, until: Date.now() + 1500 } : st.bubble })),
+      bubbleClick: () => {
+        const bb = this.state.bubble;
+        if (bb && bb.kind === 'copied') this.setState({ opened: 'Browser: ' + bb.link, bubble: null });
+        else if (bb && bb.kind === 'file') this.setState({ opened: 'Finder: showed ' + (bb.folder || bb.label), bubble: null });
+        else if (bb && bb.kind === 'error') this.setState({ errorUnseen: false });
+      },
+      retry: this.retry,
+      emailDraft: s.emailDraft,
+      onEmailDraft: e => this.setState({ emailDraft: e.target.value, emailError: '' }),
+      onBubbleEmailKey: e => { if (e.key === 'Enter') { e.preventDefault(); this.submitEmail(); } else if (e.key === 'Escape') this.escape(); },
+      emailHint: s.emailError || (b && b.kind === 'email' ? `Press Return to send ${b.label}.` : ''),
+      emailHintFg: s.emailError ? 'var(--red)' : 'var(--fg2)',
+      collHead, collTail, collSize: fmtBytes(sumBytes(coll)), collSend: this.collSend, collClear: this.collClear,
+
+      panelOpen: s.panelOpen && running, pMain: s.panelLevel !== 'presets', pPresets: s.panelLevel === 'presets',
+      hasColl: coll.length > 0 && s.tools.send, hasActs: acts.length > 0, acts,
+      showRecent, hasHist: hist.length > 0, noHist: hist.length === 0, hist, emptyRecent,
+      toolRows, panelEmailError: s.editingEmail && !!s.emailError, emailError: s.emailError,
+      onPanelEmailKey: e => {
+        if (e.key === 'Escape') { this.setState({ editingEmail: false, emailError: '' }); return; }
+        if (e.key !== 'Enter') return; e.preventDefault();
+        const v = this.state.emailDraft.trim();
+        if (EMAIL_RE.test(v)) this.setState({ email: v, editingEmail: false, emailError: '' });
+        else this.setState({ emailError: 'That doesn’t look like an email address.' });
+      },
+      commitPanelEmail: () => {
+        const v = this.state.emailDraft.trim();
+        this.setState(EMAIL_RE.test(v) ? { email: v, editingEmail: false, emailError: '' } : { editingEmail: false, emailError: '' });
+      },
+      launchAtLogin: String(s.launchAtLogin),
+      toggleLaunch: () => this.setState({ launchAtLogin: !s.launchAtLogin }),
+      launchTrack: s.launchAtLogin ? 'var(--acc)' : 'var(--fill)', launchKnob: s.launchAtLogin ? '12.5px' : '1.5px',
+      checkUpdates: () => this.setState({ panelOpen: false, opened: 'Check for Updates…: You’re up to date! Essentials 1.0 is the newest version.' }),
+      notConfirmQuit: !s.confirmQuit, confirmQuit: s.confirmQuit, quitDetail,
+      quitClick: () => { if (nJobs) this.setState({ confirmQuit: true }); else this.setState({ quit: true, panelOpen: false }); },
+      cancelQuit: () => this.setState({ confirmQuit: false }),
+      doQuit: () => { this.run++; this.setState({ quit: true, panelOpen: false, confirmQuit: false, jobs: [], bubble: null, errorUnseen: false, doneUntil: 0, playing: false, ghost: null, collection: [] }); },
+      presetsBack: () => this.setState({ panelLevel: 'main' }),
+      presetRows: PRESETS.map(p => ({ name: p.name, hint: p.vid === p.img ? p.vid : `${p.vid} · ${p.img}` })),
+
+      hasCtx: !!ctx, ctxX: ctx ? ctx.x : 0, ctxY: ctx ? ctx.y : 0, ctxSub: !!ctx && ctx.sub,
+      zipLabel: selItems.length === 1 ? `Compress “${selItems[0].name}”` : `Compress ${selItems.length} Items`,
+      qaBg: ctx && ctx.sub ? 'var(--acc)' : 'transparent', qaFg: ctx && ctx.sub ? '#fff' : 'var(--fg)', subOff,
+      showSendQA: s.tools.send,
+      showCompressQA: selItems.length > 0 && selItems.every(isMedia) && s.tools.compress,
+      ctxSubOpen: () => { if (this.state.ctx && !this.state.ctx.sub) this.setState(st => ({ ctx: { ...st.ctx, sub: true } })); },
+      ctxSubClose: () => { if (this.state.ctx && this.state.ctx.sub) this.setState(st => ({ ctx: { ...st.ctx, sub: false } })); },
+      ctxSend: e => { e.stopPropagation(); if (this.sendOn()) this.send(this.state.selected); else this.setState({ ctx: null }); },
+      ctxCompress: e => { e.stopPropagation(); this.compress(this.state.selected, PRESETS[0].id, false); },
+      ctxClose: e => { e.stopPropagation(); this.setState({ ctx: null }); },
+
+      showAlert: s.sysAlert === 'ax' && running, iconAppearance: dark ? 'dark' : 'light', alertOpen: this.alertOpen, alertDeny: this.alertDeny,
+
+      swTab: s.sw === 'tab', swSect: s.sw === 'sect', sw: swG, swApps,
+      ws: { w: Math.max(400, 3 * 124 - 4 + 28) }, wsTiles, wsTitle: WS_WINS[s.wsHl].t,
+
+      hasGhost: !!s.ghost, gx: s.ghost ? s.ghost.x : 0, gy: s.ghost ? s.ghost.y : 0,
+      ghostHasFile: !!(s.ghost && s.ghost.ids.length),
+      ghostExt: s.ghost && s.ghost.ids.length ? (g0 => !g0 ? '' : g0.kind === 'folder' ? 'DIR' : g0.name.split('.').pop().toUpperCase().slice(0, 4))(this.byIds(s.ghost.ids)[0]) : '',
+      ghostColor: s.ghost && s.ghost.ids.length ? KIND[(this.byIds(s.ghost.ids)[0] || {}).kind] || '#000' : '#000',
+      ghostBadge: !!(s.ghost && s.ghost.ids.length > 1), ghostCount: s.ghost ? s.ghost.ids.length : 0,
+      ghostMod: !!(s.ghost && s.ghost.ids.length && (s.altHeld || s.shiftHeld)), ghostModText: s.altHeld ? '⌥' : '⇧',
+    };
+  }
+}
+</script>
+</body>
+</html>

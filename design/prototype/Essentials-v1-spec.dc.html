@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Essentials v1 spec sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f5f7}
+a{color:#0066cc;text-decoration:none}a:hover{color:#004c99;text-decoration:underline}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:12.5px;line-height:17px;background:#fff;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.1)}
+.t th,.t td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid #ececf0}
+.t thead th{font-size:11px;font-weight:600;color:#6e6e73;border-bottom:1px solid #dcdce1;background:#fafafb}
+.t tbody th{font-weight:600;color:#1d1d1f}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+.t code,.p code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#424245}
+</style>
+</helmet>
+<div style="box-sizing:border-box;max-width:1360px;margin:0 auto;padding:48px 40px 24px;display:flex;flex-direction:column;gap:40px;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased">
+
+<header style="display:flex;flex-direction:column;gap:10px;max-width:900px">
+<div style="font-size:12px;font-weight:600;color:#6e6e73;letter-spacing:.02em">ESSENTIALS V1 · SPEC SHEET</div>
+<h1 style="margin:0;font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.02em">One menu-bar icon for quickUschovna, Compressor and BetterTab</h1>
+<p class="p" style="margin:0;font-size:15px;line-height:22px;color:#424245;text-wrap:pretty">Everything the prototype shows, in numbers and words, to build it one to one in SwiftUI. Sizes are in points, durations in milliseconds, colours sRGB with alpha. Where this sheet says “as today”, quickUschovna v1 or BetterTab 1.0.88+ is the reference and nothing changes.</p>
+</header>
+
+<section style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+<div style="grid-column:span 2;display:flex;flex-direction:column;gap:10px;padding:20px 22px;border-radius:16px;background:#1d1d1f;color:#fff">
+<div style="font-size:12px;font-weight:600;color:rgba(255,255,255,.6)">FINAL PICK</div>
+<h2 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em">A · Shelf, with Custom…</h2>
+<p style="margin:0;font-size:14px;line-height:21px;color:rgba(255,255,255,.86);text-wrap:pretty">quickUschovna’s send area stays on top, one drop as today. When every dragged item is a video or an image, a shelf of preset tiles appears under it: drop on a tile to compress, or on its top strip to compress and then send. Under the tiles, Custom… takes the drop and then asks how: size limit, resolution, quality, codec and more, hanging from the icon.</p>
+<p style="margin:0;font-size:13px;line-height:19px;color:rgba(255,255,255,.62);text-wrap:pretty">Every destination is named, so nothing has to be learned. Custom… is the only target that asks anything after the drop; every other one, Send included, is still a single drop. B · Rail and C · Scrub stay behind the prototype’s toggle for reference.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;padding:20px 22px;border-radius:16px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.1)">
+<div style="font-size:12px;font-weight:600;color:#6e6e73">THE BAR, CHECKED</div>
+<div style="font-size:13px;line-height:19px;color:#424245;text-wrap:pretty"><b style="color:#1d1d1f">quickUschovna</b> is still one drop with no confirmation; a folder or a PDF sees today’s zone exactly.</div>
+<div style="font-size:13px;line-height:19px;color:#424245;text-wrap:pretty"><b style="color:#1d1d1f">BetterTab</b>: ⌘§ and the ⌘⇥ count are untouched; only where Accessibility is asked changes.</div>
+<div style="font-size:13px;line-height:19px;color:#424245;text-wrap:pretty"><b style="color:#1d1d1f">Compressor</b> is one drop on a tile, or one Quick Action. Custom… asks for settings after the drop, by design.</div>
+<div style="font-size:13px;line-height:19px;color:#424245;text-wrap:pretty"><b style="color:#1d1d1f">Not a platform</b>: no plugins, no store, no dashboard; three switches and nothing to add.</div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0;font-size:20px;font-weight:700">The drop zone</h2><p style="margin:0;font-size:13px;line-height:19px;color:#6e6e73;max-width:860px;text-wrap:pretty">A · Shelf, the final design. Static renders at 1:1 in light mode, a 2.4 GB video being dragged unless noted. The prototype plays it with videos, photos and a folder.</p></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+<div style="--fg:rgba(0,0,0,.86);--fg2:rgba(0,0,0,.56);--fg3:rgba(0,0,0,.3);--sep:rgba(0,0,0,.1);--fill:rgba(0,0,0,.09);--acc:#007AFF;height:232px;box-sizing:border-box;border-radius:12px;padding:16px;background:linear-gradient(160deg,#c4dbdc,#a6bcd6);display:flex;justify-content:center;align-items:flex-start">
+<div style="width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:rgba(240,240,243,.86);box-shadow:0 12px 32px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:6px;color:var(--fg)">
+<div style="height:64px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--fg3);background:transparent;color:var(--fg2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px">
+<dc-import name="Glyph" state="send" size="{{ 22 }}" hint-size="22px,22px"></dc-import>
+<span style="font-size:13px;font-weight:600">Drop here to send</span>
+<span style="font-size:11px;color:var(--fg2)">report.mov · 2.4 GB</span>
+</div>
+<div style="display:flex;gap:6px">
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Discord</span><span style="font-size:11px;color:var(--fg2)">Up to 10 MB</span></div></div>
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Instagram</span><span style="font-size:11px;color:var(--fg2)">1080p</span></div></div>
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Email</span><span style="font-size:11px;color:var(--fg2)">Up to 25 MB</span></div></div>
+</div>
+<div style="height:30px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--fg3);background:transparent;color:var(--fg);display:flex;align-items:center;justify-content:center;gap:6px"><dc-import name="Glyph" state="custom" size="{{ 14 }}" hint-size="14px,14px"></dc-import><span style="font-size:12px;font-weight:600">Custom…</span><span style="font-size:11px;color:var(--fg2)">choose settings after the drop</span></div>
+</div>
+</div>
+<figcaption style="font-size:12px;line-height:17px;color:#424245"><b>Opened</b> for a video: quickUschovna’s send area, a tile per preset, Custom…. 300 × 200.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+<div style="--fg:rgba(0,0,0,.86);--fg2:rgba(0,0,0,.56);--fg3:rgba(0,0,0,.3);--sep:rgba(0,0,0,.1);--fill:rgba(0,0,0,.09);--acc:#007AFF;height:232px;box-sizing:border-box;border-radius:12px;padding:16px;background:linear-gradient(160deg,#c4dbdc,#a6bcd6);display:flex;justify-content:center;align-items:flex-start">
+<div style="width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:rgba(240,240,243,.86);box-shadow:0 12px 32px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:6px;color:var(--fg)">
+<div style="height:64px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--fg3);background:transparent;color:var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px">
+<dc-import name="Glyph" state="compress" size="{{ 22 }}" hint-size="22px,22px"></dc-import>
+<span style="font-size:13px;font-weight:600">Release to compress for Discord</span>
+<span style="font-size:11px;color:var(--fg2)">report (Discord).mp4 · about 9.6 MB</span>
+</div>
+<div style="display:flex;gap:6px">
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--acc);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Discord</span><span style="font-size:11px;color:var(--fg2)">Up to 10 MB</span></div></div>
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Instagram</span><span style="font-size:11px;color:var(--fg2)">1080p</span></div></div>
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Email</span><span style="font-size:11px;color:var(--fg2)">Up to 25 MB</span></div></div>
+</div>
+<div style="height:30px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--fg3);background:transparent;color:var(--fg);display:flex;align-items:center;justify-content:center;gap:6px"><dc-import name="Glyph" state="custom" size="{{ 14 }}" hint-size="14px,14px"></dc-import><span style="font-size:12px;font-weight:600">Custom…</span><span style="font-size:11px;color:var(--fg2)">choose settings after the drop</span></div>
+</div>
+</div>
+<figcaption style="font-size:12px;line-height:17px;color:#424245"><b>Over a preset</b>: its part tints with the accent, the tile’s border turns accent, the send area speaks.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+<div style="--fg:rgba(0,0,0,.86);--fg2:rgba(0,0,0,.56);--fg3:rgba(0,0,0,.3);--sep:rgba(0,0,0,.1);--fill:rgba(0,0,0,.09);--acc:#007AFF;height:232px;box-sizing:border-box;border-radius:12px;padding:16px;background:linear-gradient(160deg,#c4dbdc,#a6bcd6);display:flex;justify-content:center;align-items:flex-start">
+<div style="width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:rgba(240,240,243,.86);box-shadow:0 12px 32px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:6px;color:var(--fg)">
+<div style="height:64px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--fg3);background:transparent;color:var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px">
+<dc-import name="Glyph" state="compress" size="{{ 22 }}" hint-size="22px,22px"></dc-import>
+<span style="font-size:13px;font-weight:600">Release to compress, then send</span>
+<span style="font-size:11px;color:var(--fg2)">Email size · about 23.8 MB · one link</span>
+</div>
+<div style="display:flex;gap:6px">
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Discord</span><span style="font-size:11px;color:var(--fg2)">Up to 10 MB</span></div></div>
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Instagram</span><span style="font-size:11px;color:var(--fg2)">1080p</span></div></div>
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--acc);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--fg);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Email</span><span style="font-size:11px;color:var(--fg2)">Up to 25 MB</span></div></div>
+</div>
+<div style="height:30px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--fg3);background:transparent;color:var(--fg);display:flex;align-items:center;justify-content:center;gap:6px"><dc-import name="Glyph" state="custom" size="{{ 14 }}" hint-size="14px,14px"></dc-import><span style="font-size:12px;font-weight:600">Custom…</span><span style="font-size:11px;color:var(--fg2)">choose settings after the drop</span></div>
+</div>
+</div>
+<figcaption style="font-size:12px;line-height:17px;color:#424245"><b>Over a top strip</b>: compress to Email size, then send that as one link.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+<div style="--fg:rgba(0,0,0,.86);--fg2:rgba(0,0,0,.56);--fg3:rgba(0,0,0,.3);--sep:rgba(0,0,0,.1);--fill:rgba(0,0,0,.09);--acc:#007AFF;height:232px;box-sizing:border-box;border-radius:12px;padding:16px;background:linear-gradient(160deg,#c4dbdc,#a6bcd6);display:flex;justify-content:center;align-items:flex-start">
+<div style="width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:rgba(240,240,243,.86);box-shadow:0 12px 32px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:6px;color:var(--fg)">
+<div style="height:64px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--fg3);background:transparent;color:var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px">
+<dc-import name="Glyph" state="custom" size="{{ 22 }}" hint-size="22px,22px"></dc-import>
+<span style="font-size:13px;font-weight:600">Release to choose settings</span>
+<span style="font-size:11px;color:var(--fg2)">report.mov · 2.4 GB</span>
+</div>
+<div style="display:flex;gap:6px">
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Discord</span><span style="font-size:11px;color:var(--fg2)">Up to 10 MB</span></div></div>
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Instagram</span><span style="font-size:11px;color:var(--fg2)">1080p</span></div></div>
+<div style="flex:1;display:flex;flex-direction:column;border-radius:9px;border:1.5px dashed var(--fg3);overflow:hidden"><div style="height:24px;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--fg2);border-bottom:.5px solid var(--sep)"><dc-import name="Glyph" state="send" size="{{ 12 }}" hint-size="12px,12px"></dc-import><span style="font-size:11px;font-weight:500">then send</span></div><div style="height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:var(--fg)"><dc-import name="Glyph" state="compress" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;font-weight:600">Email</span><span style="font-size:11px;color:var(--fg2)">Up to 25 MB</span></div></div>
+</div>
+<div style="height:30px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--fg);display:flex;align-items:center;justify-content:center;gap:6px"><dc-import name="Glyph" state="custom" size="{{ 14 }}" hint-size="14px,14px"></dc-import><span style="font-size:12px;font-weight:600">Custom…</span><span style="font-size:11px;color:var(--fg2)">choose settings after the drop</span></div>
+</div>
+</div>
+<figcaption style="font-size:12px;line-height:17px;color:#424245"><b>Over Custom…</b>: the drop opens the settings below, hanging from the icon; nothing compresses yet.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+<div style="--fg:rgba(0,0,0,.86);--fg2:rgba(0,0,0,.56);--fg3:rgba(0,0,0,.3);--sep:rgba(0,0,0,.1);--fill:rgba(0,0,0,.09);--acc:#007AFF;height:232px;box-sizing:border-box;border-radius:12px;padding:16px;background:linear-gradient(160deg,#c4dbdc,#a6bcd6);display:flex;justify-content:center;align-items:flex-start">
+<div style="width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:rgba(240,240,243,.86);box-shadow:0 12px 32px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:6px;color:var(--fg)">
+<div style="height:76px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--fg3);background:transparent;color:var(--fg2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">
+<dc-import name="Glyph" state="send" size="{{ 22 }}" hint-size="22px,22px"></dc-import>
+<span style="font-size:13px;font-weight:600">Drop here to send</span>
+<span style="font-size:11px;color:var(--fg2)">Raw footage.zip</span>
+</div>
+</div>
+</div>
+<figcaption style="font-size:12px;line-height:17px;color:#424245"><b>A folder</b>, a PDF or a mixed drag: today’s zone, 300 × 88, unchanged. A folder shows no size before the drop, as built.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+<div style="--fg:rgba(0,0,0,.86);--fg2:rgba(0,0,0,.56);--fg3:rgba(0,0,0,.3);--sep:rgba(0,0,0,.1);--fill:rgba(0,0,0,.09);--acc:#007AFF;height:232px;box-sizing:border-box;border-radius:12px;padding:16px;background:linear-gradient(160deg,#c4dbdc,#a6bcd6);display:flex;justify-content:center;align-items:flex-start">
+<div style="width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:rgba(240,240,243,.86);box-shadow:0 12px 32px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:6px;color:var(--fg)">
+<div style="height:76px;box-sizing:border-box;border-radius:9px;border:1.5px dashed var(--fg3);background:transparent;color:var(--fg2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">
+<dc-import name="Glyph" state="send" size="{{ 22 }}" hint-size="22px,22px"></dc-import>
+<span style="font-size:13px;font-weight:600">Drop here to add</span>
+<span style="font-size:11px;color:var(--fg2)">report.mov · 2.4 GB</span>
+</div>
+</div>
+</div>
+<figcaption style="font-size:12px;line-height:17px;color:#424245"><b>⌥ held</b>: only “add to Ready to send”, as today; the tiles and Custom… come back when ⌥ is let go.</figcaption>
+</figure>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start">
+<table class="t">
+<thead><tr><th scope="col" style="width:38%">What’s dragged</th><th scope="col" style="width:62%">What the zone offers</th></tr></thead>
+<tbody>
+<tr><th scope="row">Only videos and images</th><td>The send area, then one tile per preset (its body compresses, its top strip compresses then sends), then Custom…. The shelf holds the first three presets in the list.</td></tr>
+<tr><th scope="row">A folder, a PDF, anything else, or a mix with one</th><td>Sending only: today’s zone. Compressor takes only videos and images.</td></tr>
+<tr><th scope="row">Anything, with ⌥ held</th><td>Add only: “Drop here to add”. The tiles and Custom… leave until ⌥ is let go. Collecting is quickUschovna’s, as today.</td></tr>
+<tr><th scope="row">Over 30 GB</th><td>The send area’s line turns orange (“45 GB, over the 30 GB limit”) and a drop on it is refused with the too-big bubble. The tiles and Custom… still take it.</td></tr>
+<tr><th scope="row">quickUschovna off, or paused</th><td>A header line (36), one tile per preset without its top strip (62), and Custom…. A folder or a PDF opens no zone.</td></tr>
+<tr><th scope="row">Compressor off</th><td>Today’s zone, for everything.</td></tr>
+<tr><th scope="row">Only BetterTab on</th><td>No zone, and the icon takes no drops.</td></tr>
+<tr><th scope="row">A drop on the icon itself</th><td>Goes to the first target: sending, or the first preset when quickUschovna is off; ⌥ adds.</td></tr>
+<tr><th scope="row">Several files, compressed</th><td>Their results go into one new folder beside the last of the originals, named <code>dd.mm.yyyy:hh.mm</code> from the time of the drop, 24-hour and zero-padded (<code>04.10.2026:09.41</code>); “ 2”, “ 3” is added if the name is taken. One file still lands next to its original. The clipboard gets the files, not the folder, so they paste straight into Discord or a mail; Show in Finder opens the folder. Compress-then-send makes the folder too and uploads the files as one package.</td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th scope="col" style="width:30%">Part</th><th scope="col" style="width:70%">Size and style</th></tr></thead>
+<tbody>
+<tr><th scope="row">Surface</th><td>300 wide; padding 6, gap 6, radius 14, HUD material, shadow as today. 6 under the menu bar, its left edge 8 left of the icon, kept 8 inside the screen.</td></tr>
+<tr><th scope="row">Heights</th><td>88 for sending alone or ⌥ held · 200 with the shelf · 155 for Compressor alone (header 36, tiles 65, Custom… 30)</td></tr>
+<tr><th scope="row">Send area</th><td>288 × 64 (76 when nothing else is offered), radius 9, 1.5 dashed <code>fg3</code>; hovered: dashed accent, fill accent 14 %. Glyph 22, gap 3, title 13 semibold, line 11, at most 260 wide, middle-truncated keeping the extension, and a result’s “ (Discord)” with it. Text <code>fg2</code>, accent while any target is hovered: it always says what the drop will make.</td></tr>
+<tr><th scope="row">Tiles</th><td>Three, gap 6, equal widths (92); 1.5 dashed <code>fg3</code>, radius 9, clipped; the border turns accent while either part is hovered.</td></tr>
+<tr><th scope="row">Top strip</th><td>24 high: quickUschovna’s mark 12, gap 4, “then send” 11 medium <code>fg2</code>; a .5 <code>sep</code> rule under it.</td></tr>
+<tr><th scope="row">Preset part</th><td>54 high (62 without the strip): compress mark 16, gap 3, name 12 semibold, size hint 11 <code>fg2</code>.</td></tr>
+<tr><th scope="row">Hovered part</th><td>Fill accent 14 % and the tile’s border accent; its text stays <code>fg</code> (hint <code>fg2</code>) so it keeps its contrast on the tint. The send area’s words turn accent instead.</td></tr>
+<tr><th scope="row">Custom…</th><td>288 × 30, radius 9, 1.5 dashed <code>fg3</code>: sliders mark 14, gap 6, “Custom…” 12 semibold, hint 11 <code>fg2</code>. Hovered like a tile.</td></tr>
+<tr><th scope="row">Opening</th><td>As today: only file drags, within 80 of the zone’s place or on the icon; fades in over 120; stays until the drag ends.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0;font-size:20px;font-weight:700">Custom compression</h2><p style="margin:0;font-size:13px;line-height:19px;color:#6e6e73;max-width:860px;text-wrap:pretty">What a drop on Custom… opens: the zone closes and this hangs from the icon in its place, menu-sized, with macOS’s own controls. Only the sections for what was dropped show: Video, Photos, or both.</p></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:12px">
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+<div style="--fg:rgba(0,0,0,.86);--fg2:rgba(0,0,0,.56);--fg3:rgba(0,0,0,.3);--sep:rgba(0,0,0,.1);--fill:rgba(0,0,0,.09);--acc:#007AFF;height:480px;box-sizing:border-box;border-radius:12px;padding:16px;background:linear-gradient(160deg,#c4dbdc,#a6bcd6);display:flex;justify-content:center;align-items:flex-start">
+<div style="width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:rgba(240,240,243,.9);box-shadow:0 12px 32px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.16);display:flex;flex-direction:column;color:var(--fg)">
+<div style="display:flex;gap:10px;align-items:center;padding:6px 10px 8px"><span style="width:28px;height:28px;flex:none;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" state="custom" size="{{ 16 }}" hint-size="16px,16px"></dc-import></span><div style="display:flex;flex-direction:column;gap:1px"><div style="font-size:13px;font-weight:600">Custom compression</div><div style="font-size:12px;color:var(--fg2)">report.mov · 2.4 GB</div></div></div>
+<div style="height:1px;background:var(--sep);margin:0 10px 4px"></div>
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">Video</div>
+<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 10px"><span style="flex:1;font-size:13px">Size limit</span><button aria-label="Size limit: No limit" style="position:relative;height:22px;border:none;border-radius:6px;padding:0 24px 0 9px;font-size:12px;font-family:inherit;background:var(--fill);color:var(--fg)">No limit<svg viewBox="0 0 8 12" width="7" height="10" aria-hidden="true" style="position:absolute;right:8px;top:6px;fill:none;stroke:var(--fg2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M1.5 4.2L4 1.7l2.5 2.5M1.5 7.8L4 10.3l2.5-2.5"></path></svg></button></div>
+<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 10px"><span style="flex:1;font-size:13px">Resolution</span><button aria-label="Resolution: 1080p" style="position:relative;height:22px;border:none;border-radius:6px;padding:0 24px 0 9px;font-size:12px;font-family:inherit;background:var(--fill);color:var(--fg)">1080p<svg viewBox="0 0 8 12" width="7" height="10" aria-hidden="true" style="position:absolute;right:8px;top:6px;fill:none;stroke:var(--fg2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M1.5 4.2L4 1.7l2.5 2.5M1.5 7.8L4 10.3l2.5-2.5"></path></svg></button></div>
+<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 10px"><label for="sp-q" style="flex:1;font-size:13px">Quality</label><span style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg2)"><span aria-hidden="true">Smaller</span><input id="sp-q" type="range" min="1" max="5" step="1" value="3" style="width:84px;margin:0;accent-color:#007AFF"><span aria-hidden="true">Better</span></span></div>
+<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 10px"><span style="flex:1;font-size:13px">Codec</span><div role="group" aria-label="Codec" style="display:flex;padding:2px;border-radius:7px;background:var(--fill)"><button aria-pressed="true" style="height:18px;padding:0 9px;border:none;border-radius:5px;font-size:12px;font-family:inherit;color:var(--fg);background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15),0 0 0 .5px rgba(0,0,0,.06)">H.264</button><button aria-pressed="false" style="height:18px;padding:0 9px;border:none;border-radius:5px;font-size:12px;font-family:inherit;color:var(--fg);background:transparent;box-shadow:none">HEVC</button></div></div>
+<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 10px"><span style="flex:1;font-size:13px">Frame rate</span><button aria-label="Frame rate: Original" style="position:relative;height:22px;border:none;border-radius:6px;padding:0 24px 0 9px;font-size:12px;font-family:inherit;background:var(--fill);color:var(--fg)">Original<svg viewBox="0 0 8 12" width="7" height="10" aria-hidden="true" style="position:absolute;right:8px;top:6px;fill:none;stroke:var(--fg2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M1.5 4.2L4 1.7l2.5 2.5M1.5 7.8L4 10.3l2.5-2.5"></path></svg></button></div>
+<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 10px"><span style="flex:1;font-size:13px">Audio</span><button aria-label="Audio: Keep" style="position:relative;height:22px;border:none;border-radius:6px;padding:0 24px 0 9px;font-size:12px;font-family:inherit;background:var(--fill);color:var(--fg)">Keep<svg viewBox="0 0 8 12" width="7" height="10" aria-hidden="true" style="position:absolute;right:8px;top:6px;fill:none;stroke:var(--fg2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M1.5 4.2L4 1.7l2.5 2.5M1.5 7.8L4 10.3l2.5-2.5"></path></svg></button></div>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<div style="display:flex;flex-direction:column;gap:4px;padding:4px 10px 6px"><div style="display:flex;align-items:baseline;font-size:12px;color:var(--fg2)"><span style="font-size:13px;font-weight:600;color:var(--fg)">About 431.5 MB</span><span style="white-space:pre"> · from 2.4 GB</span><span style="margin-left:auto">−82 %</span></div><div role="img" aria-label="The result is about 18 % of the original’s size" style="height:4px;border-radius:2px;background:var(--fill);overflow:hidden"><div style="height:100%;width:18%;border-radius:2px;background:#007AFF"></div></div><div style="font-size:11px;color:var(--fg2)">Next to the original, with “(Custom)” in its name</div></div>
+<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 10px"><span style="flex:1;font-size:13px">Then send with quickUschovna</span><button role="switch" aria-checked="false" aria-label="Then send with quickUschovna" style="position:relative;width:26px;height:15px;border-radius:8px;border:none;padding:0;background:var(--fill)"><span style="position:absolute;top:1.5px;left:1.5px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.3)"></span></button></div>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<div style="display:flex;justify-content:flex-end;gap:8px;padding:6px 10px 6px"><button style="height:24px;padding:0 12px;border:none;border-radius:6px;background:var(--fill);color:var(--fg);font-size:12px;font-family:inherit">Cancel</button><button style="height:24px;padding:0 12px;border:none;border-radius:6px;background:#007AFF;color:#fff;font-size:12px;font-weight:600;font-family:inherit">Compress</button></div>
+</div>
+</div>
+<figcaption style="font-size:12px;line-height:17px;color:#424245">After a drop of report.mov, first time, defaults showing. 300 wide.</figcaption>
+</figure>
+<table class="t">
+<thead><tr><th scope="col" style="width:30%">Rule</th><th scope="col" style="width:70%">Behaviour</th></tr></thead>
+<tbody>
+<tr><th scope="row">Nothing yet</th><td>Nothing compresses until Compress. Return compresses; Esc, a click elsewhere or a click on the icon cancels, and nothing is made.</td></tr>
+<tr><th scope="row">Remembered</th><td>The last settings come back next time. They aren’t a preset: making and editing presets belongs to the Compressor brief.</td></tr>
+<tr><th scope="row">Estimate</th><td>Updates as settings change. A size limit wins over resolution and quality: the bitrate is lowered to fit, per file.</td></tr>
+<tr><th scope="row">Results</th><td>“{name} (Custom).mp4”, or .jpg, .heic, .png; several files go into a dated folder, as with presets. Recent shows “Custom” as the preset.</td></tr>
+<tr><th scope="row">Then send</th><td>Shown only while quickUschovna is on; it turns Compress into Compress &amp; Send, one link.</td></tr>
+<tr><th scope="row">Finder</th><td>Compress with Essentials still uses the first preset; Custom… is drop-only.</td></tr>
+</tbody>
+</table>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<table class="t">
+<thead><tr><th scope="col" style="width:26%">Setting</th><th scope="col" style="width:74%">Options · default first</th></tr></thead>
+<tbody>
+<tr><th scope="row">Size limit</th><td><b>No limit</b> · Up to 10, 25, 50, 100 or 500 MB, per file</td></tr>
+<tr><th scope="row">Resolution</th><td><b>1080p</b> · Original · 2160p (4K) · 720p · 480p; never upscales</td></tr>
+<tr><th scope="row">Quality</th><td>Five steps from Smaller to Better; <b>the middle</b></td></tr>
+<tr><th scope="row">Codec</th><td><b>H.264</b>, plays everywhere · HEVC, about 40 % smaller, newer devices</td></tr>
+<tr><th scope="row">Frame rate</th><td><b>Original</b> · 60 · 30 · 24 fps; never raises it</td></tr>
+<tr><th scope="row">Audio</th><td><b>Keep</b> · Mono · Remove</td></tr>
+<tr><th scope="row">Longest side</th><td><b>2048 px</b> · Original · 4096 · 1080 · 720 px (photos)</td></tr>
+<tr><th scope="row">Format</th><td><b>JPEG</b> · HEIC · PNG (photos); Quality is ignored for PNG</td></tr>
+<tr><th scope="row">Keep location</th><td><b>Off</b>: the copies leave out where the photo was taken</td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th scope="col" style="width:30%">Part</th><th scope="col" style="width:70%">Size and style</th></tr></thead>
+<tbody>
+<tr><th scope="row">Surface</th><td>As the panel: 300 wide, padding 6, radius 14, placed where the zone was; in over 120 from 4 up.</td></tr>
+<tr><th scope="row">Header</th><td>Disc 28 on <code>fill</code> with the sliders mark 16; “Custom compression” 13 semibold; name · size 12 <code>fg2</code>, middle-truncated.</td></tr>
+<tr><th scope="row">Section title</th><td>“Video”, “Photos”: 11 semibold <code>fg2</code>, padding 6 10 2.</td></tr>
+<tr><th scope="row">Row</th><td>28 high, padding 0 10, gap 10: label 13 on the left, control on the right.</td></tr>
+<tr><th scope="row">Popup button</th><td>22 high, radius 6, <code>fill</code>, 12, padding 0 24 0 9; up-down chevrons 7 × 10 in <code>fg2</code>, 8 from the right.</td></tr>
+<tr><th scope="row">Segmented</th><td>Track <code>fill</code>, padding 2, radius 7; segments 18 high, padding 0 9, radius 5, 12; selected white (light) or white 24 % (dark) with a hairline shadow.</td></tr>
+<tr><th scope="row">Slider</th><td>84 wide, accent, five steps; “Smaller” and “Better” 11 <code>fg2</code> at its ends.</td></tr>
+<tr><th scope="row">Estimate</th><td>“About {size}” 13 semibold, then “ · from {size}” 12 <code>fg2</code>, and the saving right-aligned (“−82 %”, or “+40 %” if it grows). Under it a 4-high bar, radius 2, on <code>fill</code>: the accent part is the result’s share of the original, at least 2 %, moving over 120. Then where the result goes, 11 <code>fg2</code>.</td></tr>
+<tr><th scope="row">Buttons</th><td>Cancel on <code>fill</code>, Compress on accent; 24 high, radius 6, 12.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0;font-size:20px;font-weight:700">The menu-bar icon</h2><p style="margin:0;font-size:13px;line-height:19px;color:#6e6e73;max-width:860px;text-wrap:pretty">A cube seen from above, its top inset like a keycap: one object with three faces, for three tools in one app. It reads as a block of essentials and, with the inset top, as a key, a nod to ⌘§. No ring, no triangle, no yellow: nothing of Úschovna’s mark. The working states are quickUschovna’s, unchanged except for the centre mark.</p></div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">
+<sc-for list="{{ glyphCards }}" as="g" hint-placeholder-count="13">
+<div style="background:#fff;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 0 .5px rgba(0,0,0,.08)">
+<div style="height:76px;border-radius:8px;background:#f4f4f6;color:#1d1d1f;display:flex;align-items:center;justify-content:center;--acc:#007AFF"><dc-import name="Glyph" state="{{ g.state }}" mark="{{ g.mark }}" progress="{{ g.p }}" size="{{ 48 }}" hint-size="48px,48px"></dc-import></div>
+<div style="display:flex;border-radius:6px;overflow:hidden;--acc:#007AFF">
+<div style="flex:1;height:24px;background:#dde3e9;color:#000;display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" state="{{ g.state }}" mark="{{ g.mark }}" progress="{{ g.p }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import></div>
+<div style="flex:1;height:24px;background:#22282f;color:#fff;display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" state="{{ g.state }}" mark="{{ g.mark }}" progress="{{ g.p }}" size="{{ 18 }}" hint-size="18px,18px"></dc-import></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:2px">
+<div style="font-size:13px;font-weight:600">{{ g.title }}</div>
+<div style="font-size:12px;line-height:16px;color:#6e6e73;text-wrap:pretty">{{ g.note }}</div>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start">
+<table class="t">
+<thead><tr><th scope="col" style="width:30%">Question</th><th scope="col" style="width:70%">Answer</th></tr></thead>
+<tbody>
+<tr><th scope="row">Priority</th><td>Drop target, then done (2.5 s), then needs a look, then working, then idle.</td></tr>
+<tr><th scope="row">Two jobs at once</th><td>One ring, for the running job with the most time left; its centre says which tool (↑ upload, arrows to a bar for compression). It answers “when is Essentials done?” and doesn’t jump back when the shorter job ends. A combined ring would mix bytes uploaded with seconds of encoding; two rings don’t read at 18 pt. The panel lists both.</td></tr>
+<tr><th scope="row">Compress, then send</th><td>One ring from empty to full across both steps, split by estimated time; the centre switches from the compress mark to ↑ at the hand-over.</td></tr>
+<tr><th scope="row">Preparing</th><td>The dashed ring: zipping a folder, or reading a video before it compresses.</td></tr>
+<tr><th scope="row">BetterTab without Accessibility</th><td>No state of its own. While BetterTab is on and the permission is missing, the icon shows the ordinary needs-a-look badge once per launch, cleared when the panel opens; the BetterTab row keeps saying it. Dimming the whole icon, BetterTab’s way, would claim quickUschovna and Compressor are off too, and a badge that never leaves would nag.</td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th scope="col" style="width:30%">Shape</th><th scope="col" style="width:70%">Geometry (18 × 18 grid, template image)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cube</th><td>Stroke 1.5, round caps and joins. Outline <code>9,1.6 15.5,5.35 15.5,12.65 9,16.4 2.5,12.65 2.5,5.35</code>; edges <code>2.5,5.35 → 9,9.1 → 15.5,5.35</code> and <code>9,9.1 → 9,16.4</code>; inset top filled, stroke 1.3: <code>9,3.55 12.1,5.35 9,7.15 5.9,5.35</code>.</td></tr>
+<tr><th scope="row">Drop target</th><td>The cube opened (top edge at y 7.7, front edge to <code>9,11.4</code>) with an arrow down from y 1.1 to 7.6, white on an accent capsule, radius 5, padding 2 5.</td></tr>
+<tr><th scope="row">Rings</th><td>r 7, stroke 1.6, track at 30 %, fill from 12 o’clock clockwise. Dashed: 2.2 on 2.2 at 55 %. Reconnecting: track 25 %, arc 50 %, bars 1.7 wide at x 7.3 and 10.7, y 6.6–11.4.</td></tr>
+<tr><th scope="row">Centre marks</th><td>↑ stroke 1.5: <code>M9 12.1V6.3 M6.8 8.5L9 6.2l2.2 2.3</code>. Compression, stroke 1.3: <code>M9 4.7V7.3 M7.5 6L9 7.5L10.5 6 M5.9 9H12.1 M9 13.3V10.7 M7.5 12L9 10.5L10.5 12</code>.</td></tr>
+<tr><th scope="row">Done, needs a look</th><td>As quickUschovna: a disc r 7.75 with the check cut out; the idle cube cut by a circle r 5.3 at 14,14 with a badge disc r 4 and “!” cut out.</td></tr>
+<tr><th scope="row">Tool marks</th><td>quickUschovna keeps its parcel and BetterTab its keycap, both unchanged. Compressor: arrows meeting a bar, stroke 1.5: <code>M9 1.8V6.4 M6.7 4.3L9 6.6L11.3 4.3 M3.2 9H14.8 M9 16.2V11.6 M6.7 13.7L9 11.4L11.3 13.7</code>. Custom…: two sliders, stroke 1.5: <code>M2.5 5.5H9 M14.6 5.5H15.5 M2.5 12.5H3.4 M9 12.5H15.5</code>, knobs r 2.3 at <code>11.8,5.5</code> and <code>6.2,12.5</code>. Used at 13 on the Tools tiles, 14 in rows, 12–16 in the zone, 15 in Finder.</td></tr>
+<tr><th scope="row">Menu-bar item</th><td>Glyph 18 in the 24 menu bar, item 22 high, padding 0 7, radius 5; selected (panel open): <code>rgba(0,0,0,.12)</code> light, <code>rgba(255,255,255,.2)</code> dark.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0;font-size:20px;font-weight:700">The panel</h2><p style="margin:0;font-size:13px;line-height:19px;color:#6e6e73;max-width:860px;text-wrap:pretty">One surface, in this order, each section only when it has something: Ready to send · Activity · Recent · Tools · Launch at Login and Check for Updates… · Quit Essentials. It stays menu-sized because Recent shows about five rows and then scrolls, each tool is a line or two, and Compressor’s presets sit one level down. No settings window: the only settings are the email, three switches, the presets and Launch at Login.</p></div>
+<div style="display:grid;grid-template-columns:332px minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start">
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+<div style="--fg:rgba(0,0,0,.86);--fg2:rgba(0,0,0,.56);--fg3:rgba(0,0,0,.3);--sep:rgba(0,0,0,.1);--fill:rgba(0,0,0,.09);--acc:#007AFF;box-sizing:border-box;border-radius:12px;padding:16px;background:linear-gradient(160deg,#c4dbdc,#a6bcd6);display:flex;justify-content:center;align-items:flex-start">
+<div style="width:300px;box-sizing:border-box;padding:6px;border-radius:14px;background:rgba(240,240,243,.9);box-shadow:0 12px 32px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.16);display:flex;flex-direction:column;color:var(--fg)">
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">Activity</div>
+<div style="padding:6px 10px 7px;display:flex;flex-direction:column;gap:5px"><div style="display:flex;align-items:center;gap:8px"><span style="display:flex;color:var(--fg2)"><dc-import name="Glyph" state="send" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span><div style="flex:1;font-size:13px;font-weight:500">report.mov</div><button aria-label="Cancel" style="width:18px;height:18px;flex:none;border-radius:50%;border:none;padding:0;background:var(--fill);color:var(--fg2);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><path d="M2 2l6 6M8 2L2 8"></path></svg></button></div><div style="height:4px;margin-left:22px;border-radius:2px;background:var(--fill);overflow:hidden"><div style="height:100%;width:46%;border-radius:2px;background:var(--acc)"></div></div><div style="padding-left:22px;font-size:11px;color:var(--fg2)">1.1 GB of 2.4 GB · a few sec left</div></div>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">Recent</div>
+<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px"><span style="display:flex;color:var(--fg3)"><dc-import name="Glyph" state="compress" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><div style="font-size:13px">report (Discord).mp4</div><div style="font-size:11px;color:var(--fg2)">9.6 MB · Discord · today</div></div><button aria-label="Show in Finder" style="width:24px;height:24px;flex:none;border:none;border-radius:6px;padding:0;background:transparent;color:var(--fg3);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><circle cx="6" cy="6" r="4"></circle><path d="M9 9l3.2 3.2"></path></svg></button></div>
+<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px"><span style="display:flex;color:var(--fg3)"><dc-import name="Glyph" state="send" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><div style="font-size:13px">mix-master-v3.wav</div><div style="font-size:11px;color:var(--fg2)">212 MB · 13 days left</div></div><button aria-label="Open in browser" style="width:24px;height:24px;flex:none;border:none;border-radius:6px;padding:0;background:transparent;color:var(--fg3);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 14 14" width="11" height="11" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 2.5h7v7M11.5 2.5l-9 9"></path></svg></button></div>
+<div style="display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px"><span style="display:flex;color:var(--fg3)"><dc-import name="Glyph" state="send" size="{{ 14 }}" hint-size="14px,14px"></dc-import></span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><div style="font-size:13px">site-plans.pdf</div><div style="font-size:11px;color:#B86200">48 MB · expires tomorrow</div></div><button aria-label="Open in browser" style="width:24px;height:24px;flex:none;border:none;border-radius:6px;padding:0;background:transparent;color:var(--fg3);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 14 14" width="11" height="11" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 2.5h7v7M11.5 2.5l-9 9"></path></svg></button></div>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<div style="font-size:11px;font-weight:600;color:var(--fg2);padding:6px 10px 2px">Tools</div>
+<div style="display:flex;flex-direction:column;padding:3px 6px 3px 10px"><div style="display:flex;align-items:center;gap:6px;min-height:26px"><span aria-hidden="true" style="width:20px;height:20px;flex:none;border-radius:6px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#1F9C8C,#17806F);color:#fff;box-shadow:inset 0 .5px 0 rgba(255,255,255,.35),0 .5px 1px rgba(0,0,0,.2)"><dc-import name="Glyph" state="send" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span><span style="font-size:13px">quickUschovna</span><span style="flex:1;text-align:right;font-size:12px;padding:0 5px;color:var(--fg2)"></span><button role="switch" aria-checked="true" aria-label="quickUschovna" style="position:relative;width:26px;height:15px;border-radius:8px;flex:none;border:none;padding:0;background:var(--acc)"><span style="position:absolute;top:1.5px;left:12.5px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.3)"></span></button></div><div style="display:flex;align-items:center;gap:6px;min-height:22px;padding:0 0 4px 26px"><span style="font-size:12px;color:var(--fg2)">Sender</span><span style="font-size:12px">jana.novak@email.cz</span></div></div>
+<div style="display:flex;flex-direction:column;padding:3px 6px 3px 10px"><div style="display:flex;align-items:center;gap:6px;min-height:26px"><span aria-hidden="true" style="width:20px;height:20px;flex:none;border-radius:6px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3A8DE0,#2A6FC4);color:#fff;box-shadow:inset 0 .5px 0 rgba(255,255,255,.35),0 .5px 1px rgba(0,0,0,.2)"><dc-import name="Glyph" state="compress" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span><span style="font-size:13px">Compressor</span><span style="flex:1;text-align:right;font-size:12px;padding:0 5px;color:var(--fg2)">3 presets  ›</span><button role="switch" aria-checked="true" aria-label="Compressor" style="position:relative;width:26px;height:15px;border-radius:8px;flex:none;border:none;padding:0;background:var(--acc)"><span style="position:absolute;top:1.5px;left:12.5px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.3)"></span></button></div></div>
+<div style="display:flex;flex-direction:column;padding:3px 6px 3px 10px"><div style="display:flex;align-items:center;gap:6px;min-height:26px"><span aria-hidden="true" style="width:20px;height:20px;flex:none;border-radius:6px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#6A68E0,#4F4CC8);color:#fff;box-shadow:inset 0 .5px 0 rgba(255,255,255,.35),0 .5px 1px rgba(0,0,0,.2)"><dc-import name="Glyph" state="windows" size="{{ 13 }}" hint-size="13px,13px"></dc-import></span><span style="font-size:13px">BetterTab</span><span style="flex:1;text-align:right;font-size:12px;padding:0 5px;color:#B86200">Needs Accessibility</span><button role="switch" aria-checked="true" aria-label="BetterTab" style="position:relative;width:26px;height:15px;border-radius:8px;flex:none;border:none;padding:0;background:var(--acc)"><span style="position:absolute;top:1.5px;left:12.5px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.3)"></span></button></div><div style="display:flex;align-items:center;gap:6px;padding:0 0 4px 26px;font-size:11px;line-height:15px;color:var(--fg2)"><span style="flex:1">⌘§ and the ⌘⇥ counts are off until it’s allowed.</span><span style="flex:none;color:var(--acc);font-weight:600">Open Settings</span></div></div>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<div style="display:flex;align-items:center;min-height:28px;padding:0 10px"><span style="flex:1;font-size:13px">Launch at Login</span><button role="switch" aria-checked="true" aria-label="Launch at Login" style="position:relative;width:26px;height:15px;border-radius:8px;flex:none;border:none;padding:0;background:var(--acc)"><span style="position:absolute;top:1.5px;left:12.5px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.3)"></span></button></div>
+<div style="display:flex;align-items:center;min-height:28px;padding:0 10px;font-size:13px">Check for Updates…</div>
+<div style="height:1px;background:var(--sep);margin:4px 10px"></div>
+<div style="display:flex;align-items:center;min-height:28px;padding:0 10px;font-size:13px">Quit Essentials</div>
+</div>
+</div>
+<figcaption style="font-size:12px;line-height:17px;color:#424245">The panel at 1:1, light, with an upload running and BetterTab waiting for Accessibility.</figcaption>
+</figure>
+<table class="t">
+<thead><tr><th scope="col" style="width:28%">Part</th><th scope="col" style="width:72%">Size and style</th></tr></thead>
+<tbody>
+<tr><th scope="row">Surface</th><td>300 wide, padding 6, radius 14, placed as the zone; opens over 120 from 4 up.</td></tr>
+<tr><th scope="row">Section title</th><td>11 semibold <code>fg2</code>, padding 6 10 2. Rule: 1 <code>sep</code>, margin 4 10.</td></tr>
+<tr><th scope="row">Activity row</th><td>Padding 6 10 7, gap 5. Tool mark 14 <code>fg2</code>, gap 8, name 13 medium, middle-truncated; cancel: 18 circle, <code>fill</code>, × 8. Bar and status indented 22: bar 4 high, radius 2, accent (<code>fg3</code> while preparing, reconnecting or failed); status 11 <code>fg2</code>, <code>red</code> when failed, Try Again 11 semibold accent. Running rows first, waiting rows without a bar after.</td></tr>
+<tr><th scope="row">Recent row</th><td>Padding 5 6 5 10, radius 7, hover <code>hover</code>. Mark 14 <code>fg3</code> (parcel for links, compress for files), name 13, meta 11 <code>fg2</code> (<code>orange</code> for a link with a day or less, accent for ✓). Trailing button 24 × 24, radius 6: ↗ for links, magnifier for files. List at most 228 high, then it scrolls.</td></tr>
+<tr><th scope="row">Tool row</th><td>Padding 3 6 3 10, line at least 26. Tile 20 × 20, radius 6, in the tool’s colour with its mark 13 in white (<code>fill</code> with an <code>fg3</code> mark when off); gap 6, name 13, status 12 <code>fg2</code>, right-aligned; switch 26 × 15, knob 12, accent or <code>fill</code>. A second line, indented 26, only when there’s something to say: quickUschovna’s sender, or a status that needs an action (11/15, action 11 semibold accent).</td></tr>
+<tr><th scope="row">Email in place</th><td>Under quickUschovna: “Sender” 12 <code>fg2</code>, gap 6, then the address 12 <code>fg</code> as a button (padding 2 5, radius 5), cut short only past about 30 characters. A click turns it into a 22-high field, radius 5, with the focus ring. Return or leaving it saves a valid address; an invalid one says so under the field in <code>red</code>.</td></tr>
+<tr><th scope="row">Footer rows</th><td>28 high, 13, radius 7, hover <code>hover</code>.</td></tr>
+<tr><th scope="row">Presets level</th><td>“‹ Compressor” row 28 semibold, then 28-high rows: mark 14, name 13, size hint 12 <code>fg2</code>. Editing them belongs to the Compressor brief.</td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th scope="col" style="width:28%">Rule</th><th scope="col" style="width:72%">Behaviour</th></tr></thead>
+<tbody>
+<tr><th scope="row">Recent</th><td>One list, newest first, because “what did I just do” is one question. quickUschovna’s links while Úschovna keeps them (14 days); Compressor’s results for 14 days, while the file is still where it was made. A click copies the link again, or puts the file back on the clipboard. Several compressed files are one row, named by their folder, with “6 files” in its line.</td></tr>
+<tr><th scope="row">Switching a tool off</th><td>Its targets leave the zone, its rows leave Activity and Recent (they come back when it’s on), and BetterTab stops needing Accessibility. A tool that’s working can’t be switched off: the switch dims until its jobs finish or are cancelled.</td></tr>
+<tr><th scope="row">Only one tool on</th><td>quickUschovna: its panel as today, plus a Tools section. Compressor: Activity, Recent with files, Tools. BetterTab: Tools and the footer only.</td></tr>
+<tr><th scope="row">While it’s open</th><td>A finished job is confirmed in its Recent row (“✓ Link copied”, “✓ File copied”) instead of a bubble; a failure shows on its row.</td></tr>
+<tr><th scope="row">Quit</th><td>With anything running or waiting it asks first, in place: “Quit while working?”.</td></tr>
+<tr><th scope="row">Updates</th><td>One updater now. Check for Updates… as both apps have it: only when chosen, never by itself.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:20px;font-weight:700">First launch</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width:8%">#</th><th scope="col" style="width:92%">What happens</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>If quickUschovna or BetterTab is running, a bubble hangs from the icon, once, until answered. <b>Quit Both</b> quits them and keeps them from opening at login. <b>Not Now</b> leaves them be: the matching tool reads “Paused” in the panel, with Quit It, and leaves those drops and ⌘§ to the old app until it quits.</td></tr>
+<tr><th scope="row">2</th><td>Then, only while BetterTab is on and the permission is missing: macOS’s own Accessibility prompt, once, as BetterTab does today. If it’s still missing afterwards, the icon shows its badge once. Granted later in System Settings: noticed within 2 s.</td></tr>
+<tr><th scope="row">3</th><td>quickUschovna’s settings come over from the old app without a word: the sender email and Recent’s links. If there was no email, the first send asks for it in the bubble, as today.</td></tr>
+<tr><th scope="row">4</th><td>Nothing else: no window, no tour. Launch at Login is on.</td></tr>
+</tbody>
+</table>
+<p class="p" style="margin:0;font-size:12px;line-height:18px;color:#6e6e73;text-wrap:pretty"><b style="color:#424245">Login items.</b> macOS doesn’t let one app remove another’s login item: <code>SMAppService</code> registers only its own. Both old apps are the maintainer’s, so ship one last release of each that, when it launches and finds Essentials installed, unregisters itself and quits. Quit Both then only has to ask them to quit. For a copy older than that, Quit Both also opens System Settings › General › Login Items.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:20px;font-weight:700">Finder Quick Actions: two</h2>
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div style="flex:none;width:236px;box-sizing:border-box;padding:5px;border-radius:9px;background:rgba(240,240,243,.96);box-shadow:0 12px 32px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.16);font-size:13px;color:rgba(0,0,0,.86)">
+<div style="height:22px;display:flex;align-items:center;gap:7px;padding:0 10px 0 8px;border-radius:5px;background:#007AFF;color:#fff"><dc-import name="Glyph" state="send" size="{{ 15 }}" hint-size="15px,15px"></dc-import><span>Send with Úschovna</span></div>
+<div style="height:22px;display:flex;align-items:center;gap:7px;padding:0 10px 0 8px;border-radius:5px"><dc-import name="Glyph" state="compress" size="{{ 15 }}" hint-size="15px,15px"></dc-import><span>Compress with Essentials</span></div>
+<div style="height:22px;display:flex;align-items:center;padding:0 10px 0 30px">Create PDF</div>
+<div style="height:1px;margin:5px 10px;background:rgba(0,0,0,.1)"></div>
+<div style="height:22px;display:flex;align-items:center;padding:0 10px 0 30px">Customize…</div>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:19px;color:#424245">
+<div style="text-wrap:pretty"><b style="color:#1d1d1f">Send with Úschovna</b> stays as it is: any files and folders, one package, one link.</div>
+<div style="text-wrap:pretty"><b style="color:#1d1d1f">Compress with Essentials</b> shows only when every selected item is a video or an image. It uses the first preset; the result lands next to the original and on the clipboard, with the same bubble as a drop.</div>
+</div>
+</div>
+<p class="p" style="margin:0;font-size:12px;line-height:18px;color:#6e6e73;text-wrap:pretty"><b style="color:#424245">Why not one per preset.</b> Each Quick Action is an app extension whose label and icon are fixed when the app is built, so it couldn’t follow a preset the user renames or adds. Finder already has “Compress” (to ZIP) one level up, so the label names Essentials. Compress-then-send stays a drop. Each extension is hidden while its tool is off.</p>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0;font-size:20px;font-weight:700">The app icon</h2><p style="margin:0;font-size:13px;line-height:19px;color:#6e6e73;max-width:860px;text-wrap:pretty">The menu-bar cube drawn solid on the macOS 27 rounded square. Its two side faces carry the two apps it replaces, quickUschovna’s teal on the left and BetterTab’s indigo on the right; the top is the new tool. An Icon Composer document like the other two; the system derives the tinted and clear looks.</p></div>
+<div style="display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center"><dc-import name="AppIcon" appearance="light" size="{{ 220 }}" hint-size="220px,220px"></dc-import><span style="font-size:12px;color:#6e6e73">Default</span></div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center"><div style="padding:14px;border-radius:20px;background:#1c1c1e"><dc-import name="AppIcon" appearance="dark" size="{{ 192 }}" hint-size="192px,192px"></dc-import></div><span style="font-size:12px;color:#6e6e73">Dark</span></div>
+<div style="display:flex;gap:16px;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center"><dc-import name="AppIcon" appearance="light" size="{{ 64 }}" hint-size="64px,64px"></dc-import><span style="font-size:12px;color:#6e6e73">64</span></div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center"><dc-import name="AppIcon" appearance="light" size="{{ 32 }}" hint-size="32px,32px"></dc-import><span style="font-size:12px;color:#6e6e73">32</span></div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center"><dc-import name="AppIcon" appearance="light" size="{{ 16 }}" hint-size="16px,16px"></dc-import><span style="font-size:12px;color:#6e6e73">16</span></div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center"><div style="padding:6px;border-radius:10px;background:#1c1c1e;display:flex"><dc-import name="AppIcon" appearance="dark" size="{{ 32 }}" hint-size="32px,32px"></dc-import></div><span style="font-size:12px;color:#6e6e73">32 dark</span></div>
+</div>
+<div style="flex:1 1 360px;min-width:0">
+<table class="t">
+<thead><tr><th scope="col" style="width:26%">Layer (1024 grid)</th><th scope="col" style="width:37%">Default</th><th scope="col" style="width:37%">Dark</th></tr></thead>
+<tbody>
+<tr><th scope="row">Background, ↘</th><td><code>#34C3B0 → #3E8FD8 (55 %) → #5856D6</code></td><td><code>#3B3E47 → #2A2C33 → #1B1C20</code></td></tr>
+<tr><th scope="row">Top face</th><td><code>#FFFFFF</code></td><td><code>#F2F3F7</code></td></tr>
+<tr><th scope="row">Left face, ↓</th><td><code>#EAF8F6 → #CDEBE7</code></td><td><code>#45D3BF → #1F9C8C</code></td></tr>
+<tr><th scope="row">Right face, ↓</th><td><code>#DCDDF8 → #BDC0EF</code></td><td><code>#807EF2 → #4B48C4</code></td></tr>
+<tr><th scope="row">Inset top, ↓</th><td><code>#D6E2F3 → #F6F9FF</code></td><td><code>#C6C9D3 → #FFFFFF</code></td></tr>
+<tr><th scope="row">Cube</th><td>Top <code>512,214</code>, sides at x <code>252.2 / 771.8</code>, centre <code>512,514</code>, bottom <code>512,814</code>; corners rounded by a 26 stroke; inset half the top face.</td><td>Shadow y 20, blur 24: black 22 % / 50 %.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:20px;font-weight:700">Colours</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width:22%">Token</th><th scope="col" style="width:28%">Light</th><th scope="col" style="width:28%">Dark</th><th scope="col" style="width:22%">AppKit</th></tr></thead>
+<tbody>
+<tr><th scope="row">fg</th><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(0,0,0,.86);vertical-align:-1px;margin-right:6px"></span><code>#000 86 %</code></td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.88);box-shadow:0 0 0 .5px #999;vertical-align:-1px;margin-right:6px"></span><code>#FFF 88 %</code></td><td>labelColor</td></tr>
+<tr><th scope="row">fg2</th><td><code>#000 56 %</code></td><td><code>#FFF 58 %</code></td><td>secondaryLabelColor</td></tr>
+<tr><th scope="row">fg3</th><td><code>#000 30 %</code></td><td><code>#FFF 30 %</code></td><td>tertiaryLabelColor</td></tr>
+<tr><th scope="row">sep</th><td><code>#000 10 %</code></td><td><code>#FFF 10 %</code></td><td>separatorColor</td></tr>
+<tr><th scope="row">fill</th><td><code>#000 9 %</code></td><td><code>#FFF 14 %</code></td><td>quaternarySystemFill</td></tr>
+<tr><th scope="row">hover</th><td><code>#000 6 %</code></td><td><code>#FFF 8 %</code></td><td>menu row hover</td></tr>
+<tr><th scope="row">field</th><td><code>#FFFFFF</code></td><td><code>#000 28 %</code></td><td>textBackgroundColor</td></tr>
+<tr><th scope="row">material</th><td><code>#F0F0F3 80 %</code>, blur 40, saturate 1.8</td><td><code>#28282C 76 %</code></td><td>.hudWindow</td></tr>
+<tr><th scope="row">shadow</th><td>y 12, blur 32, black 20 %; ring .5 black 16 %</td><td>y 12, blur 32, black 50 %; ring .5 black 70 %; inner ring .5 white 14 %</td><td>window shadow</td></tr>
+<tr><th scope="row">accent</th><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#007AFF;vertical-align:-1px;margin-right:6px"></span><code>#007AFF</code> (blue)</td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0A84FF;vertical-align:-1px;margin-right:6px"></span><code>#0A84FF</code></td><td>controlAccentColor</td></tr>
+<tr><th scope="row">accent tint</th><td>accent at 14 %</td><td>accent at 14 %</td><td>hovered drop area</td></tr>
+<tr><th scope="row">orange (text)</th><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#B86200;vertical-align:-1px;margin-right:6px"></span><code>#B86200</code></td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#FFB340;vertical-align:-1px;margin-right:6px"></span><code>#FFB340</code></td><td>systemOrange, darkened for text</td></tr>
+<tr><th scope="row">red (text)</th><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#D92D20;vertical-align:-1px;margin-right:6px"></span><code>#D92D20</code></td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#FF6B5E;vertical-align:-1px;margin-right:6px"></span><code>#FF6B5E</code></td><td>systemRed, for text</td></tr>
+<tr><th scope="row">tool tiles, ↓</th><td>quickUschovna <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#1F9C8C;vertical-align:-1px;margin:0 4px 0 2px"></span><code>#1F9C8C → #17806F</code> · Compressor <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#3A8DE0;vertical-align:-1px;margin:0 4px 0 2px"></span><code>#3A8DE0 → #2A6FC4</code> · BetterTab <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#6A68E0;vertical-align:-1px;margin:0 4px 0 2px"></span><code>#6A68E0 → #4F4CC8</code></td><td>the same; mark <code>#FFFFFF</code></td><td>only in Tools</td></tr>
+<tr><th scope="row">bubble discs</th><td>done: accent · too big <code>#FF9500</code> · error <code>#FF3B30</code> · neutral: fill</td><td>the same</td><td>28 circle, glyph 14 white</td></tr>
+<tr><th scope="row">⌘⇥ count</th><td><code>#FFFFFF</code> / <code>#1D1D1F</code></td><td><code>#3A3A3C</code> / <code>#F5F5F7</code></td><td>unchanged</td></tr>
+</tbody>
+</table>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:20px;font-weight:700">What changed from quickUschovna v1’s language</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width:40%">Change</th><th scope="col" style="width:60%">Why</th></tr></thead>
+<tbody>
+<tr><th scope="row">Kept: 300 surfaces, radius 14, HUD material, hairlines, 120 entrances</th><td>Nothing in three tools needed otherwise.</td></tr>
+<tr><th scope="row">New: a shelf of tiles under the send area</th><td>quickUschovna had one target per surface; Compressor needs several, each named, that don’t compete with sending.</td></tr>
+<tr><th scope="row">New: a settings surface (Custom…)</th><td>The one place a choice comes after the drop, so it borrows macOS’s own controls (popup buttons, a segmented control, a slider) at menu size instead of opening a window.</td></tr>
+<tr><th scope="row">New: the zone’s voice</th><td>quickUschovna’s rule “the zone always names what the drop would make” now covers every target, so the send area speaks for the tile under the pointer.</td></tr>
+<tr><th scope="row">New: coloured tool tiles in Tools</th><td>Three tools are switched in one short list, so each gets a small tile in a colour of its own, taken from the app icon’s faces. Lists and menus stay monochrome; this is the only colour besides the accent.</td></tr>
+<tr><th scope="row">New: a tool mark leading each row</th><td>Activity and Recent mix tools; the mark says whose row it is without a column of words.</td></tr>
+<tr><th scope="row">“Sending” became “Activity”; Sender moved into Tools</th><td>Compression isn’t sending; the email is quickUschovna’s only setting, so it lives on its row.</td></tr>
+<tr><th scope="row">A second level in the panel</th><td>Presets would otherwise make the panel too long for a menu; one level is the most it takes.</td></tr>
+<tr><th scope="row">The icon’s identity</th><td>It stands for three tools now; the working states it shows are quickUschovna’s.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:20px;font-weight:700">Bubbles</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width:24%">Bubble</th><th scope="col" style="width:46%">Lines</th><th scope="col" style="width:30%">Stays · click</th></tr></thead>
+<tbody>
+<tr><th scope="row">Link copied</th><td>“Link copied” · name · size · “Expires Oct 18”</td><td>3 s, held while hovered and 1.5 s after · opens the link, ↗ on hover</td></tr>
+<tr><th scope="row">File copied</th><td>“File copied” · name · size · “From 2.4 GB · next to the original”. Several: “Files copied” · “6 files · 2.2 MB” · “From 18.6 MB · in “04.10.2026:09.41””</td><td>The same · shows the file or the folder in Finder, magnifier on hover</td></tr>
+<tr><th scope="row">Email</th><td>“Your email (the sender)”, field, “Press Return to send report.mov.”</td><td>Until Return or Esc</td></tr>
+<tr><th scope="row">Too big</th><td>“45 GB is too big” · “Free packages are limited to 30 GB.”</td><td>5 s</td></tr>
+<tr><th scope="row">Not answering</th><td>“Úschovna isn’t answering” · “report.mov is waiting to be sent.” · Try Again</td><td>Until dealt with</td></tr>
+<tr><th scope="row">Ready to send</th><td>name · size · “Hold ⌥ as you drop to add more.” · Send, Clear</td><td>While something is collected and no other bubble is out</td></tr>
+<tr><th scope="row">Still running</th><td>Title, one sentence, a note, Quit Both and Not Now</td><td>First launch only, until answered</td></tr>
+</tbody>
+</table>
+<p class="p" style="margin:0;font-size:12px;line-height:18px;color:#6e6e73">All 300 wide, padding 12 14, radius 14; disc 28 with a 14 glyph, gap 11; title 13 semibold, lines 12 <code>fg2</code>, notes 11; buttons 24 high, radius 6, 12 (semibold on accent).</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:20px;font-weight:700">Timing</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width:50%">What</th><th scope="col" style="width:50%">How long</th></tr></thead>
+<tbody>
+<tr><th scope="row">Drop zone fades in</th><td>120 ease-out, within 80 of its place</td></tr>
+<tr><th scope="row">Bubble or panel comes in</th><td>120 ease-out, from 4 up</td></tr>
+<tr><th scope="row">Done glyph</th><td>2.5 s</td></tr>
+<tr><th scope="row">“✓ … copied” on a Recent row</th><td>1.4 s after a click, 1.8 s for a job that finished while the panel was open</td></tr>
+<tr><th scope="row">Accessibility re-check while missing</th><td>every 2 s, as BetterTab</td></tr>
+<tr><th scope="row">⌘⇥ counts, ⌘§ switcher</th><td>no animation, as today</td></tr>
+<tr><th scope="row">A drop target under the pointer</th><td>its tint and border change over 100 ease-out</td></tr>
+<tr><th scope="row">Custom’s size bar</th><td>120 ease-out as the estimate changes</td></tr>
+<tr><th scope="row">Anything else</th><td>150 at most, or none</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0;font-size:20px;font-weight:700">Every string</h2><p style="margin:0;font-size:13px;line-height:19px;color:#6e6e73;max-width:860px;text-wrap:pretty">English; sizes from <code>ByteCountFormatter</code> and dates from <code>DateFormatter</code> in the system locale. Braces are values. Preset names and their size hints belong to the Compressor brief; Discord, Instagram and Email stand in for them.</p></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start">
+<table class="t">
+<thead><tr><th scope="col" style="width:24%">Where</th><th scope="col" style="width:76%">String</th></tr></thead>
+<tbody>
+<tr><th scope="row">Zone, Send</th><td>Drop here to send · Release to send · {label} · {size} · {label} (with a folder: no size) · {size}, over the 30 GB limit</td></tr>
+<tr><th scope="row">Zone, ⌥</th><td>Drop here to add · Release to add</td></tr>
+<tr><th scope="row">Zone, presets</th><td>Release to compress for {preset} · {output name} · about {size} · {n} files in a new folder · about {size} · Release to compress, then send · {preset} size · about {size} · one link · then send · Drop on a preset to compress (quickUschovna off) · tooltip: Compress, then send</td></tr>
+<tr><th scope="row">Zone, Custom…</th><td>Custom… · choose settings after the drop · Release to choose settings · tooltip: Choose the settings after you let go</td></tr>
+<tr><th scope="row">Custom compression</th><td>Custom compression · Video · Photos · Size limit · No limit · Up to {n} MB · Resolution · Original · 2160p (4K) · 1080p · 720p · 480p · Quality · Smaller · Better · Codec · H.264 · HEVC · Frame rate · {n} fps · Audio · Keep · Mono · Remove · Longest side · {n} px · Format · JPEG · HEIC · PNG · Keep location · About {size} · from {size} · −{n} % · +{n} % · Next to the original, with “(Custom)” in its name · {n} files, into a new folder · Then send with quickUschovna · Cancel · Compress · Compress &amp; Send</td></tr>
+<tr><th scope="row">Labels</th><td>{file name} · {folder}.zip · {n} files · output: {name} ({preset}).mp4 or .jpg · {name} (Custom).mp4, .jpg, .heic or .png · output folder: {dd.mm.yyyy:hh.mm} · {dd.mm.yyyy:hh.mm} 2</td></tr>
+<tr><th scope="row">Bubbles</th><td>Link copied · Expires {date} · File copied · Files copied · From {size} · next to the original · From {size} · in “{folder}” · Your email (the sender) · name@example.com · Press Return to send {label}. · That doesn’t look like an email address. · {size} is too big · Free packages are limited to 30 GB. · Úschovna isn’t answering · {label} is waiting to be sent. · Try Again · Ready to send · Hold ⌥ as you drop to add more. · Send · Clear</td></tr>
+<tr><th scope="row">First launch</th><td>quickUschovna and BetterTab are still running · quickUschovna is still running · BetterTab is still running · Both are built into Essentials now. Left running, they’d handle the same drops and ⌘§ a second time. · quickUschovna is built into Essentials now. Left running, it would handle the same drops a second time. · BetterTab is built into Essentials now. Left running, it would handle ⌘§ a second time. · Quitting also stops them opening at login. · Quitting also stops it opening at login. · Quit Both · Quit It · Not Now</td></tr>
+<tr><th scope="row">Finder</th><td>Send with Úschovna · Compress with Essentials</td></tr>
+</tbody>
+</table>
+<table class="t">
+<thead><tr><th scope="col" style="width:24%">Where</th><th scope="col" style="width:76%">String</th></tr></thead>
+<tbody>
+<tr><th scope="row">Panel sections</th><td>Ready to send · Activity · Recent · Tools · Presets</td></tr>
+<tr><th scope="row">Activity</th><td>Zipping “{folder}”… · Connecting to Úschovna… · Resuming at {size}… · {sent} of {total} · {time left} · Reconnecting… {sent} of {total} sent · Úschovna isn’t answering · Try Again · Reading “{name}”… · Compressing for {preset} · {time left} · Compressing · {time left} (Custom) · Compressing, then sending · {time left} · Waiting · {size} · Waiting · {preset} · Waiting · {preset}, then send · tooltip: Cancel</td></tr>
+<tr><th scope="row">Time left</th><td>a few sec left · {n} sec left · {n} min left · {h} hr {m} min left</td></tr>
+<tr><th scope="row">Recent</th><td>{size} · {n} days left · {size} · expires tomorrow · {size} · expires today · {size} · {preset} · today · yesterday · {date} · {n} files · {size} · {preset} · {when} · ✓ Link copied · ✓ File copied · ✓ Files copied · tooltips: Copy the link again · Open in browser · Copy the file again · Copy the files again · Show in Finder · empty: Links and files you make stay here for 14 days. (one tool on: Links you send stay here for 14 days. · Files you compress stay here for 14 days.)</td></tr>
+<tr><th scope="row">Tools</th><td>quickUschovna · Sender · {email} · Add your email · Compressor · {n} presets › · BetterTab · ⌘§ is on · Needs Accessibility · ⌘§ and the ⌘⇥ counts are off until it’s allowed. · Open Settings · Paused · The old quickUschovna app is still running. · The old BetterTab app is still running. · Quit It · Off</td></tr>
+<tr><th scope="row">Presets level</th><td>‹ Compress · Finder’s Compress with Essentials uses the first preset.</td></tr>
+<tr><th scope="row">Footer</th><td>Launch at Login · Check for Updates… · Quit Essentials · Quit while working? · {label} hasn’t finished uploading. · {label} hasn’t finished compressing. · {n} jobs haven’t finished. · Cancel · Quit</td></tr>
+<tr><th scope="row">macOS’s, not ours</th><td>“Essentials” would like to control this computer using accessibility features. · Open System Settings · Deny</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":8000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      glyphCards: [
+        { state: 'idle', mark: 'up', p: 0, title: 'Idle', note: 'The cube. 18 pt template image.' },
+        { state: 'target', mark: 'up', p: 0, title: 'Drop target', note: 'A file drag over the icon or any zone target: the cube opens on an accent capsule.' },
+        { state: 'preparing', mark: 'up', p: 0, title: 'Preparing to send', note: 'Dashed ring while a folder is zipped.' },
+        { state: 'progress', mark: 'up', p: 0.35, title: 'Uploading', note: 'The ring fills clockwise; ↑ in the centre.' },
+        { state: 'preparing', mark: 'squeeze', p: 0, title: 'Preparing to compress', note: 'Dashed ring while the video is read.' },
+        { state: 'progress', mark: 'squeeze', p: 0.6, title: 'Compressing', note: 'The same ring; arrows meeting a bar in the centre.' },
+        { state: 'paused', mark: 'up', p: 0.6, title: 'Reconnecting', note: 'The ring dims where it stopped, with pause bars.' },
+        { state: 'done', mark: 'up', p: 1, title: 'Done', note: 'A filled check for 2.5 s while the bubble is out.' },
+        { state: 'error', mark: 'up', p: 0, title: 'Needs a look', note: 'Until the bubble is seen or the panel opens. Also once per launch for Accessibility.' },
+        { state: 'send', mark: 'up', p: 0, title: 'quickUschovna’s mark', note: 'The parcel, unchanged; in the zone, the panel and Finder.' },
+        { state: 'compress', mark: 'up', p: 0, title: 'Compressor’s mark', note: 'Arrows meeting a bar: made smaller.' },
+        { state: 'custom', mark: 'up', p: 0, title: 'Custom’s mark', note: 'Two sliders: settings to choose. On Custom… and its surface.' },
+        { state: 'windows', mark: 'up', p: 0, title: 'BetterTab’s mark', note: 'The keycap, unchanged; in the panel.' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
