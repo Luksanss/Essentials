@@ -39,9 +39,6 @@ struct SurfaceTokens {
     /// system's blue, #007AFF (#0A84FF in its dark theme).
     var accent: Color { Color(nsColor: .controlAccentColor) }
 
-    /// The accent at 14 %: a drop target under the pointer.
-    var accentTint: Color { accent.opacity(0.14) }
-
     /// `--fg` as an opaque colour and an opacity, for text fields, whose text AppKit draws opaque
     /// whatever the colour's alpha.
     let fieldText: Color

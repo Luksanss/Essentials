@@ -245,8 +245,9 @@ private struct ZoneTint: View {
     @Environment(\.surfaceTokens) private var tokens
 
     var body: some View {
+        // The accent throughout, so the tint fades in as itself and not up from black.
         Rectangle()
-            .fill(isOn ? tokens.accentTint : .clear)
+            .fill(tokens.accent.opacity(isOn ? 0.14 : 0))
             .surfaceAnimation(.surfaceHighlight, value: isOn)
     }
 }
