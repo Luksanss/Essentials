@@ -1,0 +1,206 @@
+# Essentials: architecture
+
+How Essentials is built. What it does is `docs/spec.md`; the design it implements is
+`design/prototype/Essentials-v1.dc.html` (final direction A · Shelf, with Custom…) and its spec
+sheet `design/prototype/Essentials-v1-spec.dc.html`. Written 2026-12-16 and brought up to what
+was built on 2026-12-17; the two source apps' own architecture files
+(`../quickUschovna/docs/architecture.md`, `../betterTab/docs/architecture.md`) still explain the
+parts that came over unchanged.
+
+## One app, three tools
+
+```
+                     ┌────────────── AppModel (@Observable, main actor) ──────────────┐
+ StatusItemController│ jobs · history · collection · bubble · panel · drag · tools     │
+ DragMonitor ───────►│                                                                  │
+ FileDrop (icon,zone)│  Presentation: ZoneContent · BubbleContent · PanelContent ·      │──► SwiftUI views (UI/)
+ SurfacePresenter ◄──│                CustomContent · the icon's Glyph                  │     draw content, report
+                     └──┬───────────────────┬───────────────────────┬──────────────────┘     through SurfaceActions
+                        │ UploadService     │ CompressService       │ WindowsEngine
+                        ▼                   ▼                       ▼
+                 Send/ (Úschovna)     Compress/ (AVFoundation,   Windows/ (BetterTab's key tap,
+                 from quickUschovna   ImageIO), new              switcher and counts)
+```
+
+- **One target, one model.** The app target is `Essentials` (`com.luksanss.Essentials`,
+  `LSUIElement`, not sandboxed, hardened runtime, macOS 27, Swift 6 with
+  `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`). Synchronized folders: files added under
+  `Essentials/` join the target, so `project.pbxproj` rarely changes. Sparkle 2.10.0 is the only
+  package.
+- **The tools sit behind three contracts,** so the model never sees HTTP, AVFoundation or the key
+  tap, and Debug builds can swap any of them for a stand-in:
+  `UploadService` (`Send/UploadService.swift`, quickUschovna's), `CompressService`
+  (`Compress/CompressTypes.swift`) and `WindowsEngine` (`Windows/WindowsEngine.swift`).
+- **The views are a function of content.** The model turns its state into plain values
+  (`Model/Content.swift`: `ZoneContent`, `BubbleContent`, `PanelContent`, `CustomContent`, and a
+  `Glyph` for the icon), with every string as the spec sheet's § Every string has it. The views in
+  `UI/` draw those values and report what the user did through the `SurfaceActions` protocol,
+  which `AppModel` implements. So the wording is tested without a view, and every surface can be
+  rendered to a PNG without the model (`--render-gallery`).
+- **The model is one class in pieces.** `Model/AppModel.swift` holds the state; the actions are
+  extensions, one per subject (`+Sending`, `+Compressing`, `+Jobs`, `+Drag`, `+Bubble`, `+Panel`,
+  `+Tools`, `+History`). `Model/Presentation/` turns state into content with pure functions. What
+  the model needs of the Mac (the clipboard, Finder, the browser, quitting, Launch at Login,
+  `pluginkit`) is behind `AppEnvironment`, and the old apps behind `OldAppsWatching`, so the
+  scenarios run with stand-ins and touch nothing.
+
+## Where things are
+
+| Folder | What | From |
+|---|---|---|
+| `Essentials/App/` | `AppDelegate`, `Updater`, `LaunchAtLogin`, `SettingsStore`, the old apps, migration, what Finder hands over | new, on quickUschovna's |
+| `Essentials/Model/` | `AppModel`, jobs, records, `Content.swift`, `Presentation/`, formats | quickUschovna's `AppModel`, rewritten after the prototype's state machine |
+| `Essentials/Send/` | The Úschovna client, zipping, measuring | quickUschovna, unchanged |
+| `Essentials/Compress/` | `CompressTypes.swift` (the contract), the video and photo compressors, estimates | new |
+| `Essentials/Windows/` | BetterTab's engine behind `WindowsEngine` | BetterTab, unchanged apart from its shell |
+| `Essentials/Surfaces/` | The status item, the surface windows, drag monitoring, drops | quickUschovna, extended for several targets |
+| `Essentials/UI/` | Glyphs, chrome, controls, the four surfaces' views | quickUschovna's language, per the spec sheet |
+| `Essentials/Debug/` | Debug control, the design gallery, BetterTab's self-test | both |
+| `SendAction/`, `CompressAction/` | The two Finder Quick Actions (app extensions) | quickUschovna's `QuickAction/` |
+| `scripts/` | Tests that run without Xcode's test runner, debug control | both |
+
+## Jobs
+
+The prototype's `mkJob`: one drop is one `Job`, of kind **send** (upload as one package),
+**compress** (compress each file) or **chain** (compress, then send the results as one package).
+A job is in stage *compress* or *upload*; a chain moves from the first to the second. Two workers
+run side by side, one per stage: the first job in each stage is the running one and the rest wait,
+so an upload and a compression overlap but two uploads never do. Sessions (`UploadSession`,
+`CompressSession`) are kept per job, so Try Again resumes an upload where it stopped.
+
+A drop isn't a job at once: its files are measured first, off the main actor. In that gap it's an
+`ArrivingDrop`, which already counts as its tool's work, so the tool can't be switched off and
+Quit asks first. A chain is quickUschovna's work from the start, and when its compression is done
+it joins the end of the upload queue.
+
+**Quitting** (`AppDelegate.applicationShouldTerminate`) cancels every job and answers
+`.terminateLater`, then lets the app go when the cancelled work has cleared up or after 3 s,
+whichever is first. The 3 s is a run-loop timer, not a task: while AppKit waits for the answer it
+runs the run loop but doesn't serve the main queue, so a task alone would never get its turn.
+
+The icon shows one ring: the running job with the most time left, with ↑ or the compress mark in
+its centre. A chain is one ring across both steps, split by estimated time.
+
+## The drop zone
+
+`DragMonitor` follows file drags with global mouse monitors (no permission needed) and opens the
+zone when one comes within 80 pt (`AppModel.drag`). The zone is one window; which target a drag is
+over comes from the drag's location and `ZoneLayout.target(at:in:)`, the same geometry the view
+lays out with, so the two can't disagree. What the zone offers is the prototype's `targets()`:
+sending unless quickUschovna is off or paused; the presets and Custom… only when every dragged
+item is a video or an image (`MediaKind.of`, by file type alone) and Compressor is on; with ⌥ held
+only adding.
+
+**Before the drop, nothing is opened.** The files aren't the app's to read until they're dropped:
+in Desktop, Documents or Downloads, opening one would raise macOS's permission prompt in the
+middle of the drag. So the zone's estimates come from `CompressService.quickInfo`, which uses the
+file's size and what Spotlight already knows; a size limit gives "about 9.6 MB" without knowing
+more. After the drop (Custom…), `probe` reads the file for exact numbers.
+
+**The zone's window takes the drop, not its view** (`Surfaces/FileDrop.swift` is the window's
+dragging destination); `DropZoneView` must never register for drops itself. A drop that arrives
+after its drag was written off has its target worked out afresh from the files, and one with no
+target is ignored: it must never fall back to "the icon's first target", which would send a file
+that was let go on a tile.
+
+**Surfaces wait for the status item.** At launch the item's window starts at `{0,0,48,0}` and
+slides into the menu bar over about 100 ms, so a bubble due at launch would land in the screen's
+corner. `SurfacePresenter` shows nothing until the item has a place, and moves what's out when the
+item moves.
+
+## Compressor
+
+- **Local only:** AVFoundation with the hardware encoders for video, ImageIO for photos. No
+  ffmpeg, no network.
+- **Never touches the original.** A result is a new file next to it, named
+  "{name} ({preset}).mp4"; several results go into a new folder beside the last original, named
+  from the time of the drop (`OutputNaming`). Writing there is the first time the app needs the
+  folder itself, so macOS asks once per protected folder (Desktop, Documents, Downloads).
+- **A size limit wins:** the bitrate is worked out from the duration, the resolution drops when the
+  bitrate would be too thin for it, and a result that still comes out over the limit is encoded
+  again lower, three encodes at most. If even the floor (360 lines) doesn't fit, the job fails
+  with `CompressFailure.wontFit` before or after trying, and nothing is left behind. It aims at
+  94 % of the limit (`VideoPlanner.limitMargin`): the hardware encoders overshoot by a few per
+  cent, and the margin saves most second encodes.
+- **Written elsewhere, then moved.** A copy is encoded in a temporary folder on the same volume
+  (`.itemReplacementDirectory`) and moved next to the original only when it's whole, so a
+  cancelled or failed run, or a quit, leaves nothing there.
+- **AVFoundation's async reader and writer APIs,** which macOS 27 has in place of the deprecated
+  ones. H.264 results are always 8-bit Rec. 709 (HDR is tone-mapped); HEVC keeps HDR.
+- **The result goes on the clipboard as files,** so ⌘V pastes them into Discord or a mail.
+
+## BetterTab
+
+BetterTab's engine came over whole: the key tap, the switcher watcher, the window index, the count
+overlay, ⌘§'s switcher and the focuser (`../betterTab/docs/architecture.md`). Its shell didn't:
+the menu, the status icon, its updater and Launch at Login are the shared ones now.
+`BetterTabEngine` starts and stops all of it; while the tool is off, or the old BetterTab app
+still runs, there's no tap, no polling and no need for Accessibility. The grant belongs to
+Essentials' bundle ID and certificate, so it's asked for once more.
+
+## Finder Quick Actions
+
+Two app extensions, each a headless `com.apple.services` action:
+- **Send with Úschovna** (`SendAction/`) opens the selection with the app through Launch Services,
+  as quickUschovna's did: `application(_:open:)` with file URLs means *send*, and nothing else
+  does.
+- **Compress with Essentials** (`CompressAction/`) opens `essentials://compress?p=<path>&p=…`.
+  It's a different channel on purpose: if both arrived as opened files, a lost hint could turn a
+  compression into an upload from the user's address. The URL scheme can only ever compress with
+  the first preset, which makes a copy next to the original and goes nowhere; there is no URL that
+  sends. The app reads the link back with `URLComponents` (`App/FinderLink.swift`) and treats the
+  paths as untrusted: only those that exist and are videos or images are compressed.
+
+Both arrive in `application(_:open:)` (`App/FinderHandover.swift`), on a cold launch before
+`applicationDidFinishLaunching`, so the work waits one turn of the main queue. While a tool is off
+its action is hidden with `pluginkit -e ignore`, and shown again with `-e use`. More, with what
+was tried: `docs/quick-actions.md`.
+
+**Every build registers its extensions.** macOS registers the two actions of every
+`Essentials.app` it sees, DerivedData copies included, and Finder runs whichever it elects. A
+second checkout or a worktree with an older `CompressAction` is therefore live in Finder; remove
+such builds, or `lsregister -u` them, before trusting the menu.
+
+## First launch
+
+`OldApps` looks for `com.luksanss.quickUschovna` and `com.luksanss.BetterTab` among the running
+apps. While one runs, its tool is *paused* (it leaves the drops or ⌘§ to the old app) and the
+bubble offers to quit it. quickUschovna's sender address and links are read once from its
+preferences and `~/Library/Application Support/quickUschovna/history.json`.
+
+## Updates
+
+quickUschovna's and BetterTab's updater: Sparkle, only when Check for Updates… is chosen, EdDSA
+checked before anything is unpacked, Release builds only. It waits for running jobs before it
+relaunches. Essentials has its own key pair: the public half is `SUPublicEDKey` in
+`Essentials/Info.plist`, and the private one stays with the maintainer (`docs/releasing.md`
+§ Updates). How a release is built, signed and published is in the same document.
+
+## Testing without a mouse, Úschovna or a grant
+
+Each script builds the app's own sources with the app's Swift settings into a harness; none needs
+Xcode's test runner, and none sends anything.
+
+- `scripts/uschovna/run-tests.sh`: the Úschovna client against a local mock, as in quickUschovna.
+- `scripts/model/run-tests.sh`: the model's logic and wording on stand-ins, 46 scenarios, about
+  12 s.
+- `scripts/compress/run-tests.sh`: the real compressors on videos and photos the harness makes
+  itself, 25 scenarios, about a minute.
+- `scripts/windows/run-tests.sh`: BetterTab's tap machine and switcher model, which need no grant.
+- `--render-gallery <dir> [--check-interactions]` (Debug): every surface and icon state as PNGs
+  with an `index.html`, and clicks played on the real views.
+- `--simulate` (Debug): stand-ins for Úschovna, the Compressor (unless `--real-compress`),
+  BetterTab's engine and the old apps, with settings of their own; `Debug/Simulation.swift` lists
+  the arguments. A simulated run never calls `pluginkit` and never registers a login item.
+- `scripts/debug-control.swift` drives a running simulated copy (`Debug/DebugControl.swift` lists
+  the commands; `--pid` addresses one copy). It's only listened to with `--simulate` or
+  `--debug-control`, so a dev build in everyday use never obeys a command meant for a simulated
+  one. `state` and `dump` write the model's state as JSON and a PNG of every surface that's out.
+- `scripts/model/live-check.py`: plays the design's scenarios on a simulated copy and checks the
+  real windows, their geometry, drops, the keyboard and Quit. It puts real windows under the menu
+  bar for about two minutes and takes the keyboard for a few seconds.
+- BetterTab's self-test (`--self-test`) presses keys system-wide and needs the Accessibility
+  grant, so only the maintainer can run it.
+
+**A Debug build without `--simulate` is the real app:** the real Úschovna, the maintainer's
+sender address (brought over from quickUschovna), the real key tap. Agents never start one.

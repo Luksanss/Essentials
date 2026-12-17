@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Essentials app icon</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<span style="display:inline-flex;line-height:0;flex:none">
+<svg viewBox="0 0 1024 1024" width="{{ px }}" height="{{ px }}" role="img" aria-label="Essentials app icon" style="display:block">
+<defs>
+<linearGradient id="{{ idBg }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{{ bg0 }}"></stop><stop offset=".55" stop-color="{{ bg1 }}"></stop><stop offset="1" stop-color="{{ bg2 }}"></stop></linearGradient>
+<linearGradient id="{{ idGloss }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="{{ glossA }}"></stop><stop offset=".45" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+<linearGradient id="{{ idL }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{ l0 }}"></stop><stop offset="1" stop-color="{{ l1 }}"></stop></linearGradient>
+<linearGradient id="{{ idR }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{ r0 }}"></stop><stop offset="1" stop-color="{{ r1 }}"></stop></linearGradient>
+<linearGradient id="{{ idIn }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{ in0 }}"></stop><stop offset="1" stop-color="{{ in1 }}"></stop></linearGradient>
+<filter id="{{ idSh }}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#000" flood-opacity="{{ shA }}"></feDropShadow></filter>
+</defs>
+<path d="M0 230C0 60 60 0 230 0H794C964 0 1024 60 1024 230V794C1024 964 964 1024 794 1024H230C60 1024 0 964 0 794Z" fill="{{ bgUrl }}"></path>
+<path d="M0 230C0 60 60 0 230 0H794C964 0 1024 60 1024 230V794C1024 964 964 1024 794 1024H230C60 1024 0 964 0 794Z" fill="{{ glossUrl }}"></path>
+<path d="M3 230C3 62 62 3 230 3H794C962 3 1021 62 1021 230V794C1021 962 962 1021 794 1021H230C62 1021 3 962 3 794Z" fill="none" stroke="#fff" stroke-opacity="{{ rimA }}" stroke-width="6"></path>
+<g filter="{{ shUrl }}" stroke-linejoin="round" stroke-width="26">
+<path d="M512 214L771.8 364L512 514L252.2 364Z" fill="{{ top }}" stroke="{{ top }}"></path>
+<path d="M252.2 364L512 514V814L252.2 664Z" fill="{{ lUrl }}" stroke="{{ lUrl }}"></path>
+<path d="M512 514L771.8 364V664L512 814Z" fill="{{ rUrl }}" stroke="{{ rUrl }}"></path>
+<path d="M512 289L641.9 364L512 439L382.1 364Z" fill="{{ inUrl }}" stroke="none"></path>
+</g>
+</svg>
+</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":256,"height":256},"appearance":{"editor":"enum","options":["light","dark"],"default":"light","tsType":"string"},"size":{"editor":"int","default":256,"tsType":"number"}}'>
+class Component extends DCLogic {
+  uid = 'ai' + Math.random().toString(36).slice(2, 8);
+  renderVals() {
+    const dark = (this.props.appearance ?? 'light') === 'dark';
+    const u = this.uid;
+    const P = dark
+      ? { bg0: '#3B3E47', bg1: '#2A2C33', bg2: '#1B1C20', glossA: 0.1, rimA: 0.16, top: '#F2F3F7', l0: '#45D3BF', l1: '#1F9C8C', r0: '#807EF2', r1: '#4B48C4', in0: '#C6C9D3', in1: '#FFFFFF', shA: 0.5 }
+      : { bg0: '#34C3B0', bg1: '#3E8FD8', bg2: '#5856D6', glossA: 0.22, rimA: 0.45, top: '#FFFFFF', l0: '#EAF8F6', l1: '#CDEBE7', r0: '#DCDDF8', r1: '#BDC0EF', in0: '#D6E2F3', in1: '#F6F9FF', shA: 0.22 };
+    return {
+      px: this.props.size ?? 256, ...P,
+      idBg: u + 'bg', idGloss: u + 'gl', idL: u + 'l', idR: u + 'r', idIn: u + 'in', idSh: u + 'sh',
+      bgUrl: `url(#${u}bg)`, glossUrl: `url(#${u}gl)`, lUrl: `url(#${u}l)`, rUrl: `url(#${u}r)`, inUrl: `url(#${u}in)`, shUrl: `url(#${u}sh)`,
+    };
+  }
+}
+</script>
+</body>
+</html>
