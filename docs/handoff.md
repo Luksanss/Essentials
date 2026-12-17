@@ -4,8 +4,9 @@ Written 2026-12-17, at the end of the session that built the app. The design (Cl
 "Essentials v1", direction A · Shelf, with Custom…) was picked on 2026-12-16 and all of it is
 implemented on `dev`: the three tools, the four surfaces, the two Finder Quick Actions and the
 icon. A later session the same day brought the release pipeline over from the two source apps
-(`docs/releasing.md`). Nothing is released, the pipeline has never run, and the maintainer hasn't
-run the app yet.
+(`docs/releasing.md`). Nothing is released and the pipeline has never run. On 2026-12-17 the
+maintainer set the pipeline's secrets up and started trying the real app; nothing has been
+reported back from that yet.
 
 **The brief.** One macOS menu-bar app, Essentials, replaces quickUschovna (`../quickUschovna`,
 v1.0.54) and BetterTab (`../betterTab`, v1.0.97), and adds a third tool, the Compressor: drop a
@@ -35,6 +36,10 @@ ticket tracker; the next action below is the backlog.
   Apple Development certificate. macOS has registered both builds' Quick Actions, so **Finder's
   menu already has "Send with Úschovna" and "Compress with Essentials" from them**; the first
   launches the real app and sends.
+- **The maintainer runs the Release build from that folder** since 2026-12-17, and its first
+  launch registered that path as the login item. While it runs, build Release for the checks
+  somewhere else (a `-derivedDataPath` of its own, then `lsregister -u` and delete it), so the
+  app isn't replaced under the running one. That's this session's caution, not a measured fault.
 - **The source apps** are untouched and were running the whole time: quickUschovna's `dev` is at
   `09576dc` (v1.0.54), BetterTab's at `c42bcbf` (v1.0.97).
 
@@ -84,15 +89,15 @@ the real Úschovna and the maintainer's address), and any real upload.
    - real iPhone footage: HDR (Dolby Vision), slow motion, a long 4K clip;
    - that the sender address and links came over from quickUschovna;
    - Launch at Login in the Release build.
-2. **The maintainer sets the release pipeline up,** by the eight steps in `docs/releasing.md`
-   § Before the first release: the GitHub `release` environment, limited to `main`; the
-   certificate as `SIGNING_CERT_P12` and `SIGNING_CERT_PASSWORD`; Essentials' own Sparkle key
-   pair, the public half in `Essentials/Info.plist` (`SUPublicEDKey`, empty today) and the private
-   one as `SPARKLE_ED_PRIVATE_KEY`. Create the environment first, even if the rest waits. Until
-   the public key is in, Check for Updates… only beeps.
-3. **The first release is the pipeline's first run.** The workflow is on `dev`, so the merge of
-   `dev` into `main` is no longer housekeeping: it publishes `v1.0.<commits>` if step 2 is done,
-   and fails without publishing if it isn't. Watch that run; Known gaps lists what nothing has
+2. **The release pipeline is set up;** the maintainer did steps 1 to 7 of `docs/releasing.md`
+   § Before the first release on 2026-12-17. The GitHub `release` environment exists and only
+   `main` can use it; it holds `SIGNING_CERT_P12`, `SIGNING_CERT_PASSWORD` and
+   `SPARKLE_ED_PRIVATE_KEY`; Essentials' public key is in `Essentials/Info.plist`. Only the
+   secrets' names can be read back (`gh secret list --env release --repo Luksanss/Essentials`),
+   so whether their values fit shows in the first run.
+3. **The first release is the pipeline's first run.** The merge of `dev` into `main` is a real
+   release now: it publishes `v1.0.<commits>`, or fails without publishing if the certificate's
+   password or Sparkle's key doesn't fit. Watch that run; Known gaps lists what nothing has
    tried yet. With it, take the README's "Not released yet" line out: its Install section
    already points at the latest release.
 4. **One last release of each old app** that unregisters its login item when it finds Essentials,
@@ -197,7 +202,9 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
   imported from the secret into the job's keychain, Xcode 27 on the `xcode-27` runner,
   `sign_update` with a real key and its check against `SUPublicEDKey`, `gh release create`, and
   an update installed through Sparkle. The steps are the other two apps', which release this way.
-- No Sparkle key yet, and no `release` environment. No CI for the checks; they run locally.
+- Check for Updates… in a Release build hasn't been tried. Before the first release there's no
+  feed, so Sparkle's own error window is what's expected.
+- No CI for the checks; they run locally.
 - The first launch of a release needs Open Anyway: nothing is notarized.
 - Presets can't be edited. Photo copies lose HDR gain maps, maker notes and XMP.
 - BetterTab's "Can’t find the ⌘⇥ switcher" state is only logged; the design has no place for it.

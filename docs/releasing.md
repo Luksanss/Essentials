@@ -16,6 +16,12 @@ workflow expects three secrets in the `release` environment: `SIGNING_CERT_P12`,
 `SIGNING_CERT_PASSWORD` and `SPARKLE_ED_PRIVATE_KEY`. § The secrets and § Updates say why each
 step is the way it is.
 
+**Steps 1 to 7 were done on 2026-12-17.** The `release` environment exists and only `main` can
+use it, it holds the three secrets, and the public key is in `Essentials/Info.plist`. What's
+left is step 8. The steps stay here for the day the certificate is renewed or a key is replaced.
+Only the secrets' names can be read back:
+`gh secret list --env release --repo Luksanss/Essentials`.
+
 1. **Create the environment.** On GitHub, in Essentials' Settings → Environments → New
    environment, named `release`. Under Deployment branches and tags choose Selected branches and
    tags, and add `main`. Do this before anything reaches `main`: a run that names an environment
@@ -35,8 +41,8 @@ step is the way it is.
    `build/DerivedData.noindex/SourcePackages/artifacts/sparkle/Sparkle/bin/` after a build.
    `generate_keys --account Essentials` creates the key in your login keychain and prints the
    public key. Without `--account` the tool prints BetterTab's key instead.
-6. **Put the public key in the app:** `SUPublicEDKey` in `Essentials/Info.plist`, empty today.
-   It isn't secret. Commit it on `dev`.
+6. **Put the public key in the app:** `SUPublicEDKey` in `Essentials/Info.plist`. It isn't
+   secret. Commit it on `dev`.
 7. **Add the private key:** `generate_keys --account Essentials -x ~/sparkle-key.txt`, outside the
    repository, then
    `gh secret set SPARKLE_ED_PRIVATE_KEY --env release --repo Luksanss/Essentials < ~/sparkle-key.txt`.

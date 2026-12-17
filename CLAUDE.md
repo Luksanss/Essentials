@@ -8,7 +8,8 @@ a smaller file that fits Discord, Instagram or an email). It's the maintainer's 
 project and follows the conventions of the other two.
 
 **Where it stands:** built on `dev` from the Essentials v1 design, and not released. The
-maintainer hasn't run the real app yet; `docs/handoff.md` lists what only they can check.
+maintainer started trying the real app on 2026-12-17; `docs/handoff.md` lists what only they
+can check.
 
 ## Start here
 
@@ -39,8 +40,9 @@ One developer, one user, so keep it simple.
 - **`main` is the release branch.** It moves only when the maintainer says a version works, by
   merging `dev` through a pull request with a merge commit (not a squash). Every push to `main`
   runs the release workflow, which publishes a GitHub Release (`docs/releasing.md`). It has never
-  run, and it publishes nothing until the maintainer has added the certificate and Sparkle's key
-  to the GitHub `release` environment and Sparkle's public key to `Essentials/Info.plist`.
+  run. Since 2026-12-17 what it needs is in place (the GitHub `release` environment with the
+  certificate and Sparkle's key, and Sparkle's public key in `Essentials/Info.plist`), so the
+  next merge into `main` is a real release.
 - **Agents may push `dev` and open the `dev` → `main` pull request.** Agents never merge it, and
   never commit or push to `main`.
 - **Archive a handoff only at a release:** copy `docs/handoff.md` to
