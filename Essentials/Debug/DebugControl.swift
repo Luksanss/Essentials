@@ -42,7 +42,8 @@ import os
 /// Both and Not Now).
 ///
 /// **Everywhere:** `outside` (a click in another app) · `escape` · `key <esc|return>` (a real key
-/// press, delivered to this app only).
+/// press, delivered to this app only) · `type <text>` (the same, one press per character, into
+/// whatever has the keyboard).
 ///
 /// **The stand-ins** (simulated runs only): `oldapps <send|windows|both|none>` (pretend the old
 /// apps run) · `accessibility <on|off>` · `network <up|down>` · `service <up|down>` ·
@@ -183,6 +184,7 @@ final class DebugControl {
         case "outside": model.clickedOutside()
         case "escape": model.escape()
         case "key": pressKey(args.first ?? "")
+        case "type": typeText(args.first ?? "")
 
         // The stand-ins
         case "oldapps":
@@ -268,14 +270,32 @@ final class DebugControl {
     /// system-wide, which would need Accessibility and reach other apps.
     private func pressKey(_ name: String) {
         let codes: [String: (code: UInt16, characters: String)] = ["esc": (53, "\u{1B}"), "return": (36, "\r")]
-        guard let key = codes[name], let window = NSApp.keyWindow else {
-            logger.error("No key window for the key \(name, privacy: .public)")
+        guard let key = codes[name] else {
+            logger.error("No key is called \(name, privacy: .public)")
+            return
+        }
+        post(characters: key.characters, keyCode: key.code)
+    }
+
+    /// Types text as key presses, one per character, into whatever has the keyboard: an email
+    /// field takes it through the text system, as it takes real typing. The key code is a key
+    /// that types nothing by itself (F20), so only the characters count.
+    private func typeText(_ text: String) {
+        for character in text {
+            post(characters: String(character), keyCode: 90)
+        }
+    }
+
+    /// One key going down and up, addressed to the key window.
+    private func post(characters: String, keyCode: UInt16) {
+        guard let window = NSApp.keyWindow else {
+            logger.error("No key window to press a key in")
             return
         }
         for type in [NSEvent.EventType.keyDown, .keyUp] {
             if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                            windowNumber: window.windowNumber, context: nil, characters: key.characters,
-                                            charactersIgnoringModifiers: key.characters, isARepeat: false, keyCode: key.code) {
+                                            windowNumber: window.windowNumber, context: nil, characters: characters,
+                                            charactersIgnoringModifiers: characters, isARepeat: false, keyCode: keyCode) {
                 NSApp.postEvent(event, atStart: false)
             }
         }

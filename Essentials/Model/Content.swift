@@ -37,7 +37,8 @@ nonisolated struct ZoneContent: Equatable, Sendable {
     enum Shape: Equatable, Sendable {
         /// The send area alone, 300 × 88: a folder, a PDF or a mixed drag, ⌥ held, or Compressor off.
         case sendOnly
-        /// The send area, a tile per preset with its "then send" strip, and Custom…: 300 × 200.
+        /// The send area, a tile per preset with its "then send" strip, and Custom…: 300 × 199.5,
+        /// as the design's CSS adds up; its window comes out a whole 200.
         case shelf
         /// quickUschovna off or paused: a header line, tiles without strips, and Custom…: 300 × 155.
         case compressOnly
@@ -102,7 +103,7 @@ nonisolated enum ZoneLayout {
         }
     }
 
-    /// A whole tile, border included: 82 with a strip, 65 without.
+    /// A whole tile, border included: 81.5 with a strip (1.5 + 24 + 0.5 + 54 + 1.5), 65 without.
     static func tileHeight(hasStrip: Bool) -> CGFloat {
         hasStrip ? border + stripHeight + stripRule + bodyHeight + border : border + bodyHeightAlone + border
     }

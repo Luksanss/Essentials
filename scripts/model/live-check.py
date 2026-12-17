@@ -17,8 +17,9 @@ What to know before running it:
 - The clipboard, the browser and Finder are only written down (`--simulate-desktop`), except in the
   last scenario, which needs Quit to really quit and lets nothing finish.
 - Its windows are real: for about two minutes surfaces come and go under the menu bar, and for a
-  couple of seconds (the `keyboard_focus` scenario) one of them takes the keyboard. Clicks elsewhere
-  don't disturb it (`--ignore-outside-clicks`). A file drag near the menu bar would open its zone too.
+  few seconds (the keyboard scenarios) one of them takes the keyboard and is typed into. Clicks
+  elsewhere don't disturb it (`--ignore-outside-clicks`). A file drag near the menu bar would open
+  its zone too.
 - It stops only the copies it started, by pid, and removes the files it made (build/live-check).
 - A real drag can only be made by hand: this plays the model's side of one.
 """
@@ -597,6 +598,61 @@ def keyboard_focus():
     # The bubble's field takes the keyboard only for the first-run email.
     s = wait(lambda s: s["bubbleVisible"], "the result's bubble is out")
     eq(s["windows"]["bubble"]["key"], False, "an ordinary bubble doesn't take the keyboard")
+
+@keys
+def typing_the_sender():
+    """The panel's email field takes real typing: Return saves an address and refuses what isn't
+    one, in place; Esc leaves the field with the address as it was."""
+    dc("panel")
+    wait(lambda s: s["windows"]["panel"]["key"], "the panel takes the keyboard")
+    dc("editemail")
+    wait(lambda s: s["panel"]["tools"][0]["sender"]["isEditing"], "the sender's field opens")
+    time.sleep(0.5)
+    dc("type", "-not-an-address")
+    dc("key", "return")
+    s = wait(lambda s: s["panel"]["tools"][0]["sender"]["error"] is not None, "an address that isn't one is refused")
+    eq(s["panel"]["tools"][0]["sender"]["isEditing"], True, "and the field stays open")
+    dc("key", "esc")
+    s = wait(lambda s: not s["panel"]["tools"][0]["sender"]["isEditing"], "Esc leaves the field")
+    eq(s["panel"]["tools"][0]["sender"]["email"], "name@example.com", "with the address as it was")
+    if s["panelOpen"]:
+        dc("panel")
+    wait(lambda s: not s["panelOpen"], "the panel closes")
+    # The field opens with the address selected, so typing replaces it.
+    dc("panel")
+    wait(lambda s: s["windows"]["panel"]["key"], "the panel takes the keyboard again")
+    dc("editemail")
+    wait(lambda s: s["panel"]["tools"][0]["sender"]["isEditing"], "the field opens again")
+    time.sleep(0.5)
+    dc("type", "typed@example.org")
+    dc("key", "return")
+    s = wait(lambda s: not s["panel"]["tools"][0]["sender"]["isEditing"], "Return saves")
+    eq(s["panel"]["tools"][0]["sender"]["email"], "typed@example.org", "the typed address is the sender")
+    dc("panel")
+    wait(lambda s: not s["panelOpen"], "the panel closes")
+
+@keys
+def typing_the_first_sender():
+    """A copy with no sender: the first send asks for it in the bubble, and Return sends."""
+    quit_app()
+    launch("--simulate-desktop")
+    eq(state()["senderSet"], False, "a fresh simulated run has no sender")
+    dc("send", F["invoice"])
+    s = wait(lambda s: s["bubble"] is not None and "email" in s["bubble"] and s["windows"]["bubble"]["key"],
+             "the first-run bubble is out, with the keyboard")
+    eq(s["jobs"], [], "nothing is sent before there's a sender")
+    time.sleep(0.4)
+    dc("type", "nobody")
+    dc("key", "return")
+    s = wait(lambda s: s["bubble"] is not None and s["bubble"].get("email", {}).get("isError"), "half an address is refused")
+    eq(s["senderSet"], False, "and not saved")
+    # Return leaves the field's text selected, as any Mac text field does, so typing replaces it.
+    dc("type", "nobody@example.org")
+    dc("key", "return")
+    s = wait(lambda s: s["senderSet"], "the typed address is saved")
+    s = wait(lambda s: s["bubble"] is not None and "linkCopied" in s["bubble"], "and what was waiting is sent")
+    eq(s["panel"]["tools"][0]["sender"]["email"], "nobody@example.org", "the address is what was typed")
+    eq(s["windows"]["bubble"]["key"], False, "the link's bubble gives the keyboard back")
 
 quitting = []
 def quits(fn):
