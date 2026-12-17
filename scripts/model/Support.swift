@@ -126,7 +126,9 @@ final class World {
     let environment = RecordingEnvironment()
     let store: SettingsStore
     let model: AppModel
-    private let suite: String
+    /// The settings, kept in memory: a relaunch shares them, and nothing is written to
+    /// ~/Library/Preferences.
+    private let settings: MemorySettings
     private let folder: URL
     private let ownsSettings: Bool
 
@@ -135,23 +137,24 @@ final class World {
     convenience init(email: String? = "name@example.com", trusted: Bool = true, oldApps: Set<Tool> = [],
                      off: Set<Tool> = [], history: [HistoryRecord] = [], start: Bool = true,
                      compressor: (any CompressService)? = nil) {
-        let suite = "com.luksanss.Essentials.tests.\(UUID().uuidString)"
-        let folder = FileManager.default.temporaryDirectory.appending(path: suite, directoryHint: .isDirectory)
+        let settings = MemorySettings()
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "com.luksanss.Essentials.tests.\(UUID().uuidString)", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let store = World.store(suite: suite, folder: folder)
+        let store = World.store(settings, folder: folder)
         store.senderEmail = email
         for tool in off { store.setOn(false, for: tool) }
         if !history.isEmpty { store.saveHistory(history) }
-        self.init(suite: suite, folder: folder, ownsSettings: true, trusted: trusted, oldApps: oldApps, start: start,
+        self.init(settings: settings, folder: folder, ownsSettings: true, trusted: trusted, oldApps: oldApps, start: start,
                   compressor: compressor)
     }
 
-    private init(suite: String, folder: URL, ownsSettings: Bool, trusted: Bool, oldApps running: Set<Tool>, start: Bool,
+    private init(settings: MemorySettings, folder: URL, ownsSettings: Bool, trusted: Bool, oldApps running: Set<Tool>, start: Bool,
                  compressor: (any CompressService)? = nil) {
-        self.suite = suite
+        self.settings = settings
         self.folder = folder
         self.ownsSettings = ownsSettings
-        store = World.store(suite: suite, folder: folder)
+        store = World.store(settings, folder: folder)
         compress = SimulatedCompressService(megabytesPerSecond: 24_000,
                                             outputRoot: folder.appending(path: "compressed-\(UUID().uuidString)", directoryHint: .isDirectory))
         engine = SimulatedWindowsEngine(isTrusted: trusted)
@@ -167,14 +170,15 @@ final class World {
         if start { model.start() }
     }
 
-    private static func store(suite: String, folder: URL) -> SettingsStore {
-        // A suite of its own, removed when the world goes: the real settings are never read.
-        SettingsStore(defaults: UserDefaults(suiteName: suite) ?? .standard, historyURL: folder.appending(path: "history.json"))
+    private static func store(_ settings: MemorySettings, folder: URL) -> SettingsStore {
+        // Settings of its own, in memory, and a history file in its own folder: the real settings
+        // are never read, and none are left behind.
+        SettingsStore(defaults: settings, historyURL: folder.appending(path: "history.json"))
     }
 
     /// The same settings and Recent under a new model: the next launch.
     func relaunch(trusted: Bool = true, oldApps: Set<Tool> = [], start: Bool = true) -> World {
-        World(suite: suite, folder: folder, ownsSettings: false, trusted: trusted, oldApps: oldApps, start: start)
+        World(settings: settings, folder: folder, ownsSettings: false, trusted: trusted, oldApps: oldApps, start: start)
     }
 
     var historyURL: URL { folder.appending(path: "history.json") }
@@ -218,14 +222,22 @@ final class World {
         try await until("every job is done") { model.jobs.isEmpty }
     }
 
-    /// Removes the settings and everything the stand-ins wrote.
+    /// Removes everything the world and the stand-ins wrote.
     func tearDown() {
-        for job in model.jobs { model.cancelJob(job.id) }
+        model.cancelAllJobs()
         guard ownsSettings else { return }
-        UserDefaults.standard.removePersistentDomain(forName: suite)
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: folder)
     }
+}
+
+/// The small settings, in memory: what `UserDefaults` is to the app.
+final class MemorySettings: SettingsValues {
+    private var values: [String: Any] = [:]
+
+    func string(forKey defaultName: String) -> String? { values[defaultName] as? String }
+    func bool(forKey defaultName: String) -> Bool { values[defaultName] as? Bool ?? false }
+    func data(forKey defaultName: String) -> Data? { values[defaultName] as? Data }
+    func set(_ value: Any?, forKey defaultName: String) { values[defaultName] = value }
 }
 
 /// A compressor that misbehaves, to see that the model copes: one whose compressions carry on for

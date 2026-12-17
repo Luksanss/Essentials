@@ -6,13 +6,13 @@ import os
 /// nothing is synced. quickUschovna's `SettingsStore`, grown for three tools.
 final class SettingsStore {
     static let standard = SettingsStore(
-        defaults: .standard,
+        defaults: UserDefaults.standard,
         historyURL: URL.applicationSupportDirectory
             .appending(path: "Essentials", directoryHint: .isDirectory)
             .appending(path: "history.json")
     )
 
-    private let defaults: UserDefaults
+    private let defaults: SettingsValues
     private let historyURL: URL
     private let logger = Logger(subsystem: "com.luksanss.Essentials", category: "settings")
 
@@ -27,7 +27,9 @@ final class SettingsStore {
         static func toolOff(_ tool: Tool) -> String { "toolOff.\(tool.rawValue)" }
     }
 
-    init(defaults: UserDefaults, historyURL: URL) {
+    /// `defaults` holds the small settings and `historyURL` is where Recent is saved. The app
+    /// passes its `UserDefaults`; a simulated run passes a suite of its own and a temporary file.
+    init(defaults: SettingsValues, historyURL: URL) {
         self.defaults = defaults
         self.historyURL = historyURL
     }
@@ -115,6 +117,18 @@ final class SettingsStore {
         }
     }
 }
+
+/// Where the small settings are kept: `UserDefaults`, as far as the app is concerned. A protocol
+/// so the model's tests can keep them in memory instead; every `UserDefaults` suite, however
+/// short-lived, leaves a file in ~/Library/Preferences.
+protocol SettingsValues: AnyObject {
+    func string(forKey defaultName: String) -> String?
+    func bool(forKey defaultName: String) -> Bool
+    func data(forKey defaultName: String) -> Data?
+    func set(_ value: Any?, forKey defaultName: String)
+}
+
+extension UserDefaults: SettingsValues {}
 
 /// A value that decodes to nil instead of failing, so one bad element doesn't lose an array.
 private nonisolated struct Lossy<Value: Decodable>: Decodable {
