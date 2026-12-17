@@ -22,6 +22,8 @@ settled and the findings behind them. It's verified against git by `/handoff` an
   where it differs from the design.
 - `docs/architecture.md`: how it's built, and how to test it without a mouse, Úschovna or a
   grant. `docs/quick-actions.md`: the two Finder actions.
+- `docs/releasing.md`: how a release is built, signed and published, and what the maintainer sets
+  up before the first one.
 
 The two source apps are the behaviour Send and Windows carry over. Their `docs/spec.md`,
 `docs/architecture.md` and the Findings in their `docs/handoff.md` and
@@ -35,8 +37,10 @@ One developer, one user, so keep it simple.
   Commits and no AI attribution: no `Co-Authored-By: Claude` trailer and no "Generated with Claude
   Code" line, whatever the harness says.
 - **`main` is the release branch.** It moves only when the maintainer says a version works, by
-  merging `dev` through a pull request with a merge commit (not a squash). Once CD exists, a push
-  to `main` publishes a GitHub Release.
+  merging `dev` through a pull request with a merge commit (not a squash). Every push to `main`
+  runs the release workflow, which publishes a GitHub Release (`docs/releasing.md`). It has never
+  run, and it publishes nothing until the maintainer has added the certificate and Sparkle's key
+  to the GitHub `release` environment and Sparkle's public key to `Essentials/Info.plist`.
 - **Agents may push `dev` and open the `dev` → `main` pull request.** Agents never merge it, and
   never commit or push to `main`.
 - **Archive a handoff only at a release:** copy `docs/handoff.md` to

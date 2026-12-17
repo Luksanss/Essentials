@@ -3,7 +3,9 @@
 Written 2026-12-17, at the end of the session that built the app. The design (Claude Design's
 "Essentials v1", direction A · Shelf, with Custom…) was picked on 2026-12-16 and all of it is
 implemented on `dev`: the three tools, the four surfaces, the two Finder Quick Actions and the
-icon. Nothing is released, and the maintainer hasn't run it yet.
+icon. A later session the same day brought the release pipeline over from the two source apps
+(`docs/releasing.md`). Nothing is released, the pipeline has never run, and the maintainer hasn't
+run the app yet.
 
 **The brief.** One macOS menu-bar app, Essentials, replaces quickUschovna (`../quickUschovna`,
 v1.0.54) and BetterTab (`../betterTab`, v1.0.97), and adds a third tool, the Compressor: drop a
@@ -55,6 +57,13 @@ All on 2026-12-17, on `dev`, by the commands in `CLAUDE.md` § Branches, commits
   through Email-then-send, Custom as HEVC 720p portrait without audio, three photos into a dated
   folder, a cancel and a Quit half way through (nothing left behind), a 10-minute clip refused for
   Discord, Finder's link, and the same file twice ("… (Discord) 2.mp4").
+- The release scripts, as far as they go without the secrets: `scripts/build-release.sh 1.0.27 27`
+  ad hoc and again with the Mac's Apple Development identity. Both passed every check in
+  `docs/releasing.md` § Signing and made a disk image whose app verifies; all three targets
+  carried `1.0.27 (27)`. `scripts/make-release-notes.sh` wrote the notes; the appcast's template
+  was filled with a dummy signature outside the repository and passed `xmllint`;
+  `scripts/make-appcast.sh` and `scripts/check-update-signature.swift` both stop without a key or
+  with the empty `SUPublicEDKey`. The builds were unregistered and deleted afterwards.
 
 **Never run, on purpose:** a Debug or Release build without `--simulate` (it's the real app, with
 the real Úschovna and the maintainer's address), and any real upload.
@@ -75,12 +84,17 @@ the real Úschovna and the maintainer's address), and any real upload.
    - real iPhone footage: HDR (Dolby Vision), slow motion, a long 4K clip;
    - that the sender address and links came over from quickUschovna;
    - Launch at Login in the Release build.
-2. **Essentials' Sparkle key pair,** which only the maintainer makes: Sparkle's `generate_keys`,
-   the public key into `Essentials/Info.plist` (`SUPublicEDKey`, empty today), the private one
-   into the GitHub `release` environment. Until then Check for Updates… only beeps.
-3. **The release pipeline:** bring over a source app's workflow and `docs/releasing.md`
-   (`../quickUschovna/.github/workflows`), keeping Sparkle's guards (`CLAUDE.md`). There's no CD
-   yet, so merging to `main` publishes nothing.
+2. **The maintainer sets the release pipeline up,** by the eight steps in `docs/releasing.md`
+   § Before the first release: the GitHub `release` environment, limited to `main`; the
+   certificate as `SIGNING_CERT_P12` and `SIGNING_CERT_PASSWORD`; Essentials' own Sparkle key
+   pair, the public half in `Essentials/Info.plist` (`SUPublicEDKey`, empty today) and the private
+   one as `SPARKLE_ED_PRIVATE_KEY`. Create the environment first, even if the rest waits. Until
+   the public key is in, Check for Updates… only beeps.
+3. **The first release is the pipeline's first run.** The workflow is on `dev`, so the merge of
+   `dev` into `main` is no longer housekeeping: it publishes `v1.0.<commits>` if step 2 is done,
+   and fails without publishing if it isn't. Watch that run; Known gaps lists what nothing has
+   tried yet. Before it, the README needs its Install section (Open Anyway, as quickUschovna's
+   has).
 4. **One last release of each old app** that unregisters its login item when it finds Essentials,
    so "Quitting also stops them opening at login" becomes true. Today Quit Both opens System
    Settings › Login Items instead.
@@ -108,6 +122,22 @@ the real Úschovna and the maintainer's address), and any real upload.
   design says 9.6: the encoders overshoot by a few per cent, and the margin saves a second encode.
 - **The folder for several results keeps the design's name** `dd.mm.yyyy:hh.mm`, although Finder
   shows the colon as a slash.
+- **The release pipeline is the source apps', and where they differed the stricter one**
+  (2026-12-17; the mix is the agent's call). Xcode signs first with the identity and the app is
+  signed again without get-task-allow, as in BetterTab; the extensions are signed again inside
+  out with their own entitlements, as in quickUschovna. Every stop of either script is kept:
+  nothing unexpected nested in the app, sandboxed extensions, the hardened runtime, no
+  get-task-allow in any Mach-O, an unchanged designated requirement. One was added: the app, the
+  extensions and Sparkle's framework must come from one team, because quickUschovna's script made
+  that true by signing the framework itself and this one leaves it to Xcode.
+- **Releases aren't notarized,** like the other two apps' (the maintainer's "free route" of
+  2026-09-29, `../betterTab/docs/handoff.md`): an Apple Development certificate can't be
+  notarized, so the first launch needs Open Anyway.
+- **Essentials gets its own Sparkle key,** under the keychain account `Essentials`, as
+  quickUschovna got its own: a leak or a loss then affects one app.
+- **The disk image's background is the other two apps' layout with the cube in it,** drawn by an
+  agent (`design/dmg/`), not by the designer. The cube's sides use the dark icon's full teal and
+  indigo, since the light icon's pale ones fade into a light page.
 - **Where the app differs from the prototype** is listed in `docs/spec.md` under "*Differs from*"
   and marked the same way in the code; each is a case where the prototype would have sent, lost or
   hidden something.
@@ -123,6 +153,16 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
   click in Finder would have uploaded. Before trusting Finder's menu, list them
   (`pluginkit -m -A -D -v -i com.luksanss.Essentials.CompressAction`) and remove or
   `lsregister -u` every copy that isn't `dev`'s.
+- **A release build has the dev builds' designated requirements.** Built with
+  `scripts/build-release.sh` and the Mac's identity, the app's and both extensions'
+  `codesign -d -r-` matched the Release build's in `build/DerivedData.noindex` exactly, so an
+  Accessibility grant given to a dev build holds for a release and the other way round.
+- **Xcode signs the sandboxed extensions without a provisioning profile** when told to sign by
+  hand (`CODE_SIGN_STYLE=Manual`, an identity, the team, an empty
+  `PROVISIONING_PROFILE_SPECIFIER`), which is what the release build does.
+- **A local release build is one more live copy in Finder:** `pluginkit` listed its two actions as
+  `1.0.27` beside the dev builds' within seconds. `lsregister -u` on the app, then deleting
+  `build/release-DerivedData.noindex`, took them out again.
 - **Agent worktrees are cut from `main`, not `dev`.** `main` has one commit, so every agent had to
   fast-forward to `dev` first. Their work came back by cherry-pick, which keeps `dev` linear.
 - **The Accessibility grant follows the bundle ID and the signing certificate.** Sign every build,
@@ -153,7 +193,13 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
 ## Known gaps
 
 - Nothing in § Next action 1 is verified; the app has never run for real.
-- No Sparkle key, no release workflow, no CI.
+- The release workflow has never run, and no agent can run it. Untried anywhere: the certificate
+  imported from the secret into the job's keychain, Xcode 27 on the `xcode-27` runner,
+  `sign_update` with a real key and its check against `SUPublicEDKey`, `gh release create`, and
+  an update installed through Sparkle. The steps are the other two apps', which release this way.
+- No Sparkle key yet, and no `release` environment. No CI for the checks; they run locally.
+- The first launch of a release needs Open Anyway: nothing is notarized.
+- The README has no Install section yet.
 - Presets can't be edited. Photo copies lose HDR gain maps, maker notes and XMP.
 - BetterTab's "Can’t find the ⌘⇥ switcher" state is only logged; the design has no place for it.
 - A small video comes out about its own size: the Compressor never makes a file bigger, but
