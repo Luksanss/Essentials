@@ -18,9 +18,9 @@ final class Updater: NSObject, SPUUpdaterDelegate {
 
     /// Shows Sparkle's window: up to date, a newer version to install, or what went wrong.
     ///
-    /// Until the maintainer has made Essentials' own key pair, `SUPublicEDKey` in Info.plist is
-    /// empty and Sparkle would refuse to start with an alert of its own. So without a key the row
-    /// only beeps, as it does in a Debug build, and the log says why.
+    /// With no `SUPublicEDKey` in Info.plist Sparkle would refuse to start, with an alert of its
+    /// own. So in a build without the key the row only beeps, as it does in a Debug build, and
+    /// the log says why.
     func checkForUpdates() {
         let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? ""
         guard !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

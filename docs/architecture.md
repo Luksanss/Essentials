@@ -172,9 +172,9 @@ preferences and `~/Library/Application Support/quickUschovna/history.json`.
 
 quickUschovna's and BetterTab's updater: Sparkle, only when Check for Updates… is chosen, EdDSA
 checked before anything is unpacked, Release builds only. It waits for running jobs before it
-relaunches. Essentials needs its own key pair, which only the maintainer makes
-(`docs/releasing.md` § Before the first release). How a release is built, signed and published is
-in the same document.
+relaunches. Essentials has its own key pair: the public half is `SUPublicEDKey` in
+`Essentials/Info.plist`, and the private one stays with the maintainer (`docs/releasing.md`
+§ Updates). How a release is built, signed and published is in the same document.
 
 ## Testing without a mouse, Úschovna or a grant
 
