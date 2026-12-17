@@ -169,8 +169,12 @@ extension AppModel {
         cleanUp(id)
         // The failure names the file, so only its kind goes in the log for everyone to read.
         logger.error("Compression failed: \(Self.kind(of: error), privacy: .public) \(String(describing: error), privacy: .private)")
-        if !isPanelOpen {
-            let (title, line) = Self.failureWords(for: error, label: job.label)
+        let (title, line) = Self.failureWords(for: error, label: job.label)
+        if isPanelOpen {
+            // No bubble while the panel is open, and the row is gone: the reason waits for the
+            // panel to close (`closePanel`).
+            missedFailure = .failed(title: title, line: line)
+        } else {
             showBubble(.failed(title: title, line: line), for: timings.failedBubble)
         }
         if jobs.isEmpty { isConfirmingQuit = false }

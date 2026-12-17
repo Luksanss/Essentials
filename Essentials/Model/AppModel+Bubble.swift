@@ -115,8 +115,9 @@ extension AppModel {
     /// bubble that doesn't go by itself or wait for an answer. "Link copied" and "File copied"
     /// stay their time; "Ready to send" and the first launch's question aren't closed by it at all.
     func clickedOutside() {
-        if isPanelOpen { closePanel() }
-        if custom != nil { cancelCustomCompression() }
+        // The bubble that's out first: closing the panel can bring out one of its own (a
+        // compression that failed meanwhile), which the click that closed the panel mustn't take
+        // away again.
         switch bubble {
         case .linkCopied, .filesCopied, nil:
             break
@@ -126,6 +127,8 @@ extension AppModel {
         case .email, .tooBig, .failed:
             hideBubble()
         }
+        if isPanelOpen { closePanel() }
+        if custom != nil { cancelCustomCompression() }
     }
 
     // MARK: The icon's check, and "✓ … copied"

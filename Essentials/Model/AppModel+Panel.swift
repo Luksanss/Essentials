@@ -25,13 +25,17 @@ extension AppModel {
     }
 
     /// Closes the panel, and with it whatever it had open: the presets level, the email field,
-    /// the question about quitting.
+    /// the question about quitting. A compression that failed while it was open says why now.
     func closePanel() {
         isPanelOpen = false
         panelLevel = .main
         isConfirmingQuit = false
         isEditingEmail = false
         emailError = nil
+        if let missed = missedFailure {
+            missedFailure = nil
+            showBubble(missed, for: timings.failedBubble)
+        }
     }
 
     /// Compressor's "3 presets  ›": one level down.

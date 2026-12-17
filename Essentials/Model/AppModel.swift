@@ -95,6 +95,9 @@ final class AppModel: SurfaceActions {
     /// An upload failed and the user hasn't seen it: the icon shows its badge until the bubble is
     /// clicked or the panel opens.
     var hasUnseenFailure = false
+    /// A compression failed while the panel was open, where there's no bubble and its row simply
+    /// went: the bubble that says why waits here, and comes out when the panel closes.
+    var missedFailure: Bubble?
     /// BetterTab is on without Accessibility and the icon is saying so, once per launch, until the
     /// panel opens.
     var needsAccessibilityLook = false

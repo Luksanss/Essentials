@@ -147,7 +147,8 @@ func queueScenarios() -> [Scenario] {
             try await world.finish()
             try expectEqual(world.recent.count, 1, "the next compression worked")
 
-            // With the panel open there's no bubble: the row just goes.
+            // With the panel open there's no bubble and the row just goes; the bubble that says
+            // why comes out when the panel closes, and the click that closed it doesn't take it.
             model.togglePanel()
             world.compress.nextFailure = .noSpace
             model.compress([Files.report], presetID: "discord", thenSend: false)
@@ -156,7 +157,14 @@ func queueScenarios() -> [Scenario] {
             try await until("the job is queued") { !world.jobs.isEmpty }
             try await world.finish()
             try expect(model.bubble == nil, "no bubble while the panel is open")
+            model.clickedOutside()
+            try expect(!model.isPanelOpen, "a click elsewhere closes the panel")
+            try expectEqual(model.bubbleContent, .failed(title: "Couldn’t compress report.mov",
+                                                         line: "There’s no room left on the disk."), "the bubble, once the panel closes")
             model.togglePanel()
+            try expect(model.bubble == nil, "opening the panel puts it away")
+            model.togglePanel()
+            try expect(model.bubble == nil, "and it doesn't come back a second time")
 
             // A chain whose compression fails sends nothing.
             world.compress.nextFailure = .failed(name: "report.mov", detail: "The encoder gave up")
