@@ -11,6 +11,6 @@ Small everyday macOS tools in one menu-bar app:
 
 One icon, one update, one Launch at Login. For macOS 27.
 
-**Status:** being designed; nothing to install yet. Until it ships, use quickUschovna and
-BetterTab. How it's going: [`docs/handoff.md`](docs/handoff.md); why it exists:
-[`docs/product.md`](docs/product.md).
+**Status:** built, not released yet. Until it ships, use quickUschovna and BetterTab. How it's
+going: [`docs/handoff.md`](docs/handoff.md); what it does: [`docs/spec.md`](docs/spec.md); why it
+exists: [`docs/product.md`](docs/product.md).

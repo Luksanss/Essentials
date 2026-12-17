@@ -7,8 +7,8 @@ on ⌘⇥; today the app BetterTab, `../betterTab`) and **Compress** (new: drop 
 a smaller file that fits Discord, Instagram or an email). It's the maintainer's third menu-bar
 project and follows the conventions of the other two.
 
-**Where it stands:** design. The briefs for Claude Design are written; nothing is built yet.
-Implementation starts only once the maintainer is happy with the design.
+**Where it stands:** built on `dev` from the Essentials v1 design, and not released. The
+maintainer hasn't run the real app yet; `docs/handoff.md` lists what only they can check.
 
 ## Start here
 
@@ -18,8 +18,10 @@ settled and the findings behind them. It's verified against git by `/handoff` an
 - `docs/product.md`: why the app exists, what carries over and what's new.
 - `docs/design-brief-essentials-v1.md` and `docs/design-brief-compress-v1.md`: what Claude Design
   was asked for.
-- Once they exist: `docs/spec.md` (exactly what the app does, the source of truth for behaviour
-  and scope) and `docs/architecture.md` (how it's built).
+- `docs/spec.md`: exactly what the app does, the source of truth for behaviour and scope, and
+  where it differs from the design.
+- `docs/architecture.md`: how it's built, and how to test it without a mouse, Úschovna or a
+  grant. `docs/quick-actions.md`: the two Finder actions.
 
 The two source apps are the behaviour Send and Windows carry over. Their `docs/spec.md`,
 `docs/architecture.md` and the Findings in their `docs/handoff.md` and
@@ -40,13 +42,23 @@ One developer, one user, so keep it simple.
 - **Archive a handoff only at a release:** copy `docs/handoff.md` to
   `docs/archive/handoffs/<ISO date>.md`, adding a topical suffix if the date is taken. Between
   releases, `/handoff-update` rewrites `docs/handoff.md` in place and writes no archive.
-- **No CI; checks run locally.** There's no Xcode project yet, so there are no checks yet. Once
-  there is, the required checks are a clean build of the Essentials scheme, Debug and Release,
-  with no warnings in our code, plus Send's Úschovna client scenarios against the local mock
-  server (as `../quickUschovna/scripts/uschovna/run-tests.sh` does), which sends nothing to
-  Úschovna. Keep dev builds in `build/DerivedData.noindex`, so Spotlight doesn't list them.
-  Write the exact commands here, and in `.claude/skills/handoff-update/SKILL.md`, when the project
-  is created.
+- **No CI; checks run locally.** Required before a commit that touches code, all from the
+  repository's root; none of them sends anything to Úschovna:
+  1. `xcodebuild -project Essentials.xcodeproj -scheme Essentials -configuration Debug -derivedDataPath build/DerivedData.noindex build`
+  2. the same with `-configuration Release`
+  3. `scripts/uschovna/run-tests.sh` (the Úschovna client against the local mock server)
+  4. `scripts/model/run-tests.sh` (the model's behaviour and wording, on stand-ins)
+  5. `scripts/compress/run-tests.sh` (the real compressors on media it generates; about a minute)
+  6. `scripts/windows/run-tests.sh` (BetterTab's tap machine and switcher model; no grant needed)
+
+  A build passes only with no warnings from our code; `appintentsmetadataprocessor`'s "Metadata
+  extraction skipped" lines aren't ours. Keep dev builds in `build/DerivedData.noindex`, so
+  Spotlight doesn't list them. When surfaces, windows or the model's flow changed, also run
+  `scripts/model/live-check.py`: it puts real windows under the menu bar for about two minutes
+  and takes the keyboard for a few seconds, so say so first if the maintainer is at the Mac.
+- **A Debug build without `--simulate` is the real app,** with the real Úschovna and the
+  maintainer's sender address. Agents start one only with `--simulate`
+  (`docs/architecture.md` § Testing).
 
 ## Rules that are expensive to forget
 

@@ -1,15 +1,14 @@
 # Handoff
 
-Written 2026-12-12, when the repository was set up. There's no prior session to carry forward:
-this records the working copy, what was settled when the project started, and the next action,
-which is the design.
+Written 2026-12-17, at the end of the session that built the app. The design (Claude Design's
+"Essentials v1", direction A · Shelf, with Custom…) was picked on 2026-12-16 and all of it is
+implemented on `dev`: the three tools, the four surfaces, the two Finder Quick Actions and the
+icon. Nothing is released, and the maintainer hasn't run it yet.
 
 **The brief.** One macOS menu-bar app, Essentials, replaces quickUschovna (`../quickUschovna`,
-v1.0.54) and BetterTab (`../betterTab`, v1.0.97), and adds a third tool, Compress: drop a video or
-photos and get a smaller file that fits Discord, Instagram or an email. Why and what carries over:
-`docs/product.md`. Design first, in Claude Design, from `docs/design-brief-essentials-v1.md` and
-then `docs/design-brief-compress-v1.md`; implementation starts only once the maintainer is happy
-with the design.
+v1.0.54) and BetterTab (`../betterTab`, v1.0.97), and adds a third tool, the Compressor: drop a
+video or photos and get a smaller copy that fits Discord, Instagram or an email. Why:
+`docs/product.md`. What it does: `docs/spec.md`. How it's built: `docs/architecture.md`.
 
 **Convention.** The current handoff lives at this path and is rewritten in place by every
 `/handoff-update`. It's archived only **at a release**, when `dev` is merged into `main` because
@@ -26,65 +25,138 @@ ticket tracker; the next action below is the backlog.
 
 ## Working copy state
 
-- **`main`** holds only GitHub's initial commit (`442b64f`: a two-line README and
-  `.gitattributes`). The repository is public, at `github.com/Luksanss/Essentials`.
-- **`dev`** was created from it on 2026-12-12 and holds the setup: `CLAUDE.md`, `README.md`,
-  `.gitignore`, `docs/` (product, the two design briefs, this handoff) and the `/handoff` and
-  `/handoff-update` skills. Push it if it isn't on `origin/dev` yet.
-- **No code, no Xcode project, no checks yet.** Nothing runs locally.
-- **The source apps** are untouched: quickUschovna's `dev` is at `09576dc` (release v1.0.54),
-  BetterTab's `dev` at `c42bcbf` (release v1.0.97).
+- **`main`** holds only GitHub's initial commit (`442b64f`). The repository is public, at
+  `github.com/Luksanss/Essentials`.
+- **`dev`** holds everything and is pushed to `origin/dev`. There are no other branches and no
+  worktrees; the five the build's agents worked in were removed once their commits were on `dev`.
+- **Builds** are in `build/DerivedData.noindex` (Debug and Release), signed with the maintainer's
+  Apple Development certificate. macOS has registered both builds' Quick Actions, so **Finder's
+  menu already has "Send with Úschovna" and "Compress with Essentials" from them**; the first
+  launches the real app and sends.
+- **The source apps** are untouched and were running the whole time: quickUschovna's `dev` is at
+  `09576dc` (v1.0.54), BetterTab's at `c42bcbf` (v1.0.97).
+
+## What was checked, and how
+
+All on 2026-12-17, on `dev`, by the commands in `CLAUDE.md` § Branches, commits and handoffs:
+- Debug and Release build with no warnings.
+- `scripts/uschovna/run-tests.sh`: 25 scenarios against the local mock.
+- `scripts/model/run-tests.sh`: 46 scenarios.
+- `scripts/compress/run-tests.sh`: 25 scenarios on generated media (limits kept, no upscaling,
+  portrait stays portrait, location stripped, originals byte-identical, nothing left after a
+  cancel, a failure or a full disk).
+- `scripts/windows/run-tests.sh`: 68 checks.
+- `--render-gallery … --check-interactions`: every surface and icon state as a PNG, 61 checks;
+  the pictures were compared with the design's HTML.
+- `scripts/model/live-check.py`: 263 checks on a simulated copy with the real windows, including
+  real key presses typed into both email fields.
+- Real compression through the whole app (`--simulate --real-compress`, uploads simulated) on
+  ffmpeg-made clips: a 1080p clip to Discord (9.40 MB, H.264, 40 s whole, audio kept), 4K60 HEVC
+  through Email-then-send, Custom as HEVC 720p portrait without audio, three photos into a dated
+  folder, a cancel and a Quit half way through (nothing left behind), a 10-minute clip refused for
+  Discord, Finder's link, and the same file twice ("… (Discord) 2.mp4").
+
+**Never run, on purpose:** a Debug or Release build without `--simulate` (it's the real app, with
+the real Úschovna and the maintainer's address), and any real upload.
 
 ## Next action
 
-1. **Essentials v1 in Claude Design.** Paste the prompt from `docs/design-brief-essentials-v1.md`
-   (below its line) into a new design in Claude, and attach the two earlier designs, which were
-   migrated into Claude as the artifacts "quickUschovna Prototype Review" and "Mac Window Switcher
-   Prototype". The maintainer picks a drop-zone direction and iterates until happy. Standalone
-   claude.ai/design closes on 2026-12-14; Claude Design is now part of Claude.
-2. **Compress v1,** from `docs/design-brief-compress-v1.md`, on top of the chosen Essentials v1.
-3. **Bring the final designs into the repo** under `design/prototype/` (as quickUschovna keeps
-   `quickUschovna v1.dc.html`), mark both briefs with what was picked, and write `docs/spec.md`
-   from them: what's built one to one, and where it differs and why.
-4. **Then implementation:** settle the build questions in `docs/product.md` § Open questions for
-   the build (how the code comes over, settings migration, the old repositories), create the
-   Xcode project, write `docs/architecture.md`, and put the exact check commands into `CLAUDE.md`
-   and `.claude/skills/handoff-update/SKILL.md`.
+1. **The maintainer tries the real app.** Open
+   `build/DerivedData.noindex/Build/Products/Release/Essentials.app` (or run the scheme in Xcode).
+   The first launch should offer to quit quickUschovna and BetterTab, then ask for Accessibility.
+   What only a person at the Mac can check, none of it verified yet:
+   - a real mouse drag onto the icon and each target, ⌥ during a drag, the zone on a second
+     display and over a full-screen app;
+   - one real upload, when the maintainer wants one (it sends from their address);
+   - ⌘§ and the ⌘⇥ counts, after granting Accessibility to Essentials (a new bundle ID, so
+     BetterTab's grant doesn't count); then BetterTab's `--self-test`;
+   - both Quick Actions from Finder's real menu, and that switching a tool off hides its action;
+   - macOS's folder prompt the first time a copy is saved in Desktop, Documents or Downloads;
+   - real iPhone footage: HDR (Dolby Vision), slow motion, a long 4K clip;
+   - that the sender address and links came over from quickUschovna;
+   - Launch at Login in the Release build.
+2. **Essentials' Sparkle key pair,** which only the maintainer makes: Sparkle's `generate_keys`,
+   the public key into `Essentials/Info.plist` (`SUPublicEDKey`, empty today), the private one
+   into the GitHub `release` environment. Until then Check for Updates… only beeps.
+3. **The release pipeline:** bring over a source app's workflow and `docs/releasing.md`
+   (`../quickUschovna/.github/workflows`), keeping Sparkle's guards (`CLAUDE.md`). There's no CD
+   yet, so merging to `main` publishes nothing.
+4. **One last release of each old app** that unregisters its login item when it finds Essentials,
+   so "Quitting also stops them opening at login" becomes true. Today Quit Both opens System
+   Settings › Login Items instead.
+5. **The Compressor's own design** (`docs/design-brief-compress-v1.md`): editing, adding and
+   reordering presets, and how a failure looks. Today the presets are the three shipped ones,
+   read-only, and a failure borrows "Úschovna isn’t answering"'s bubble.
 
 ## Decisions already settled
 
 - **One app with one menu-bar icon, replacing quickUschovna and BetterTab** (the maintainer,
   2026-12-12): three standalone apps would mean three icons, updaters, Launch at Login switches
-  and release pipelines. Separate icons per tool are ruled out in the brief.
-- **Compress is a tool inside Essentials, not a separate app** (same day). The maintainer asked
-  for a design of the "separate app" for compressing video and photos; read as a separate design,
-  since it's added to the super app so a video can be dragged onto it. If that reading is wrong,
-  the Compress brief's surfaces still stand alone.
-- **Design before code** (same day): the maintainer has the design made in Claude Design first, and
-  implementation waits until they're happy with it, as with both source apps.
+  and release pipelines.
+- **The Compressor is a tool inside Essentials, not a separate app** (same day).
+- **Design before code** (same day); the design was picked on 2026-12-16: direction **A · Shelf,
+  with Custom…**, the tools named **quickUschovna**, **Compressor** and **BetterTab**.
 - **Branch policy as quickUschovna's** (the maintainer, 2026-12-12): work on `dev`; agents push
   `dev` and open the `dev` → `main` pull request at a release; only the maintainer merges.
-- **Windows' two overlays aren't redesigned.** The ⌘§ switcher (BetterTab design v6, direction 3)
-  and the ⌘⇥ window count (design v8, direction C) were built and liked; the brief only shows them
-  for reference.
+- **BetterTab's two overlays aren't redesigned;** its engine came over whole, its menu didn't.
+- **Compress with Essentials hands over a link, Send with Úschovna hands over files**
+  (2026-12-16). Opened files mean *send*, a real upload; if a compression came the same way with a
+  hint beside it, a lost hint would upload. No link can send.
+- **No ffmpeg.** AVFoundation's hardware encoders and ImageIO only: nothing to bundle, license or
+  update, and it's fast (a 40 s 1080p clip in about 10 s).
+- **The Compressor aims at 94 % of a size limit,** so the zone says "about 9.4 MB" where the
+  design says 9.6: the encoders overshoot by a few per cent, and the margin saves a second encode.
+- **The folder for several results keeps the design's name** `dd.mm.yyyy:hh.mm`, although Finder
+  shows the colon as a slash.
+- **Where the app differs from the prototype** is listed in `docs/spec.md` under "*Differs from*"
+  and marked the same way in the code; each is a case where the prototype would have sent, lost or
+  hidden something.
 
 ## Findings worth keeping
 
-Nothing of Essentials' own yet. The source apps' findings carry over with their code: read them in
-`../quickUschovna/docs/handoff.md`, `../betterTab/docs/handoff.md` and both
-`docs/archive/handoffs/` before touching that tool. The ones that will bite first:
-- **The Accessibility grant follows the bundle ID and the signing certificate.** Essentials has a
-  new bundle ID, so it needs the grant once more even though BetterTab has it; sign every build,
-  Debug included, with the maintainer's Apple Development certificate (Team `5KDU5HYH35`) or the
-  grant is lost on each rebuild.
-- **BetterTab and Essentials running together** would both take ⌘§; quickUschovna and Essentials
-  would both open a drop zone. The first launch has to deal with it (Essentials brief § The first
-  launch).
+The source apps' findings carry over with their code: `../quickUschovna/docs/handoff.md`,
+`../betterTab/docs/handoff.md` and both `docs/archive/handoffs/`. Essentials' own:
+
+- **Every build's Quick Actions are live in Finder.** macOS registers the extensions of every
+  `Essentials.app` it sees, DerivedData and worktree copies included. During the build a worktree
+  still had a placeholder Compress action that opened files with the app, which means *send*: one
+  click in Finder would have uploaded. Before trusting Finder's menu, list them
+  (`pluginkit -m -A -D -v -i com.luksanss.Essentials.CompressAction`) and remove or
+  `lsregister -u` every copy that isn't `dev`'s.
+- **Agent worktrees are cut from `main`, not `dev`.** `main` has one commit, so every agent had to
+  fast-forward to `dev` first. Their work came back by cherry-pick, which keeps `dev` linear.
+- **The Accessibility grant follows the bundle ID and the signing certificate.** Sign every build,
+  Debug included, with the Apple Development certificate (Team `5KDU5HYH35`) or the grant is lost
+  on each rebuild. Automatic signing took the three new bundle IDs without any change in the
+  developer account.
+- **Nothing may be opened before a drop.** In Desktop, Documents or Downloads, opening a dragged
+  file raises macOS's permission prompt in the middle of the drag. The zone's estimates therefore
+  come from the file's size and Spotlight's metadata only.
+- **The status item isn't in the menu bar at launch.** Its window starts at `{0,0,48,0}` and
+  slides in over about 100 ms; a surface shown before that lands in the screen's corner.
+- **While AppKit waits for `.terminateLater`'s answer, the main queue isn't served** if Quit came
+  from a block on it; only the run loop runs. The 3 s deadline is a run-loop timer for that
+  reason. The first version, a task, never fired.
+- **Finder shows a colon in a file name as a slash,** and can't show a colon at all.
+- **A test that makes a `UserDefaults` suite per scenario leaves a plist per scenario** in
+  `~/Library/Preferences`. The model's scenarios keep their settings in memory instead
+  (`SettingsStore` takes a small protocol).
+- **Debug control listens only with `--simulate` or `--debug-control`.** It obeys any process on
+  the Mac, so an everyday dev build must not hear a command meant for a simulated one.
+- **Return in a text field leaves its text selected,** so the next typing replaces it: after
+  "That doesn’t look like an email address", typing starts the address over.
+- **macOS 27 deprecates AVFoundation's old reader and writer calls;** the Compressor uses the
+  async ones. HEVC from the hardware encoder overshoots its bitrate more than H.264.
+- **A low bitrate decides the picture size from thresholds tuned on camera footage,** so a screen
+  recording under a tight limit can come out smaller than it needed to.
 
 ## Known gaps
 
-- No Xcode project, so no required checks; `/handoff-update` reports them as not run until there
-  is one.
-- No CI or release workflow yet; both source apps have one to copy (`docs/releasing.md` there).
-- The preset limits in the Compress brief (Discord under 10 MB, email under 25 MB) are from memory,
-  not checked against the services today.
+- Nothing in § Next action 1 is verified; the app has never run for real.
+- No Sparkle key, no release workflow, no CI.
+- Presets can't be edited. Photo copies lose HDR gain maps, maker notes and XMP.
+- BetterTab's "Can’t find the ⌘⇥ switcher" state is only logged; the design has no place for it.
+- A small video comes out about its own size: the Compressor never makes a file bigger, but
+  doesn't say when there was nothing to gain.
+- The preset limits (Discord 10 MB, email 25 MB) are from memory, not checked against the
+  services today.

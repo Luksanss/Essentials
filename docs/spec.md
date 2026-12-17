@@ -7,6 +7,9 @@ file says so and why. The brief it answered is `docs/design-brief-essentials-v1.
 brief, `docs/design-brief-compress-v1.md` (editing presets, a failure's look), hasn't been
 designed yet, so those parts are the smallest thing that works.
 
+**Built** on 2026-12-16 and 17, all of it; what was checked and what only the maintainer can check
+is in `docs/handoff.md`.
+
 Three tools behind one menu-bar icon, named after the apps they replace: **quickUschovna** (send
 files through [Úschovna](https://www.uschovna.cz)), **Compressor** (make a video or photos
 smaller) and **BetterTab** (⌘§ for the front app's windows, window counts on ⌘⇥). The bar: no
@@ -37,7 +40,7 @@ tool is a step slower than its standalone app.
 The send area always says what the drop would make: "Drop here to send" with what's dragged and
 its size; over a target, in the accent colour, "Release to send", "Release to compress for
 Discord" with the result's name and about how big it will be, "Release to compress, then send"
-("Email size · about 23.8 MB · one link"), "Release to choose settings", or with ⌥ "Release to
+("Email size · about 23.5 MB · one link"), "Release to choose settings", or with ⌥ "Release to
 add". The target under the pointer gets an accent border and a 14 % accent tint. A drop in a gap
 between targets goes to the nearest one.
 
@@ -45,8 +48,12 @@ between targets goes to the nearest one.
   size, and what Spotlight already has for it (duration, dimensions). Until a file is dropped it
   isn't the app's to read; opening one in Desktop, Documents or Downloads would raise macOS's
   permission prompt in the middle of the drag (quickUschovna's rule for folders, for the same
-  reason). A size limit needs no more than that: "about 9.6 MB".
-- A drag that includes a folder shows its label without a size, as in quickUschovna.
+  reason). A size limit needs no more than that: "about 9.4 MB".
+  - *Differs from the design,* which says "about 9.6 MB" for Discord: the Compressor aims at 94 %
+    of a limit, because the hardware encoders overshoot their target by a few per cent and a
+    second encode costs more than the 0.2 MB.
+- A drag that includes a folder shows its label without a size, as in quickUschovna; a file's size
+  shows a moment into the drag, once it's been read from the file's metadata.
 
 ## quickUschovna (sending)
 
@@ -58,6 +65,13 @@ hands it back; a lost network pauses the upload and it resumes where it stopped;
 fails, the package stays with Try Again. The first send asks for the sender's email in the bubble.
 A drop with ⌥ held collects instead of sending ("Ready to send", with Send and Clear), so files
 from several folders go out as one link; a drop without ⌥, or Send, takes the collection along.
+
+- *Differs from the prototype:* a compress-then-send job is quickUschovna's work from the moment
+  it's dropped, so quickUschovna's switch dims while it compresses (the prototype let the tool be
+  switched off then, leaving an upload for a tool that's off), and when it's compressed it joins
+  the end of the upload queue instead of pushing in front of an upload that's waiting.
+- A row reads "· 25 sec left" once a speed has been measured, as in quickUschovna; an empty file
+  is "0 bytes".
 
 ## Compressor
 
@@ -95,7 +109,14 @@ from several folders go out as one link; a drop without ⌥, or Send, takes the 
   fails and says so.
 - **A failure** shows a bubble for 5 s and leaves nothing behind: "Couldn’t compress {name}" with
   one line saying why (it can't be read; no room on the disk; not allowed to save there), or
-  "{name} won’t fit in 10 MB · Even at the lowest quality it’s about 31 MB."
+  "{name} won’t fit in 10 MB · Even at the lowest quality it’s about 31 MB." If the panel is open,
+  where there are no bubbles, the row goes and the bubble comes out when the panel closes.
+- **Cancelling, or quitting,** in the middle leaves nothing behind either: the copy is written in
+  a temporary place and only moved next to the original when it's whole. Quit waits up to 3 s for
+  that clearing up.
+- **How much fits:** roughly 5 minutes of video in Discord's 10 MB and 12 in Email's 25 MB, a
+  little less with stereo sound; a longer one fails before it's encoded, with the "won’t fit"
+  bubble.
   - *Not in the design,* which has no failure for the Compressor: it borrows "Úschovna isn’t
     answering"'s bubble without the button. There's nothing to try again: the same file gives the
     same answer.
@@ -134,9 +155,9 @@ until the bubble is seen or the panel opens), **working**, **idle**.
   clockwise as the job goes, dimmed with pause bars while reconnecting or failed. Its centre says
   whose job it is: ↑ for an upload, arrows meeting a bar for a compression.
 - **Two jobs at once:** one ring, for the running job with the most time left. The panel lists
-  both.
+  both. Real speeds wobble, so the ring stays with its job until the other clearly has more left.
 - **Compress, then send** is one ring from empty to full across both steps, split by estimated
-  time; the centre switches at the hand-over.
+  time when the job starts, so it never runs backwards; the centre switches at the hand-over.
 - **BetterTab without Accessibility** has no state of its own: the needs-a-look badge shows once
   per launch, cleared when the panel opens, and the BetterTab row keeps saying it.
 
@@ -159,6 +180,13 @@ panel or Custom compression is open, there's no bubble.
 A click in another app closes every bubble except the two "copied" ones, which go by themselves,
 "Ready to send" and "Still running".
 
+- "Ready to send" and "Still running" wait their turn: each shows whenever no other bubble is
+  out, and comes back after one. *Differs from the prototype,* where the next drop replaced the
+  first launch's question unanswered; the spec sheet says "until answered".
+- The email bubble has the keyboard, so a job finishing in the background doesn't replace it
+  mid-word; that job still gets its check on the icon and its row in Recent. A new drop does
+  replace it. Return on an address that isn't one says so in red and keeps the field.
+
 ## The panel
 
 A click on the icon opens it; another click, a click elsewhere or Esc closes it. In this order,
@@ -172,11 +200,12 @@ each section only when it has something:
   1 min left"; waiting jobs have no bar: "Waiting · 1.2 GB", "Waiting · Discord, then send".
 - **Recent:** one list, newest first, about five rows and then it scrolls. quickUschovna's links
   for the 14 days Úschovna keeps them ("212 MB · 13 days left", "expires tomorrow" in orange), and
-  Compressor's results for 14 days while the file is still where it was made ("9.6 MB · Discord ·
+  Compressor's results for 14 days while the file is still where it was made ("9.4 MB · Discord ·
   today"); several compressed files are one row, named by their folder ("6 files · 2.2 MB ·
   Instagram · yesterday"). A click copies the link again, or puts the files back on the clipboard
   ("✓ Link copied", "✓ File copied"); the button at the end opens the link in the browser, or
-  shows the files in Finder. Empty: "Links and files you make stay here for 14 days."
+  shows the files in Finder. Empty: "Links and files you make stay here for 14 days." A result
+  whose file has been moved or deleted is hidden, not forgotten: it's back if the file is.
 - **Tools:** the three, each with its tile, a status and a switch.
   - quickUschovna: under it "Sender" and the address; a click edits it in place.
   - Compressor: "3 presets ›" goes one level down to the list of presets.
@@ -184,11 +213,13 @@ each section only when it has something:
     allowed." and Open Settings.
   - A tool whose old app is still running reads "Paused", with Quit It.
 - **Launch at Login**, **Check for Updates…**, **Quit Essentials** (with anything running or
-  waiting it asks first, in place: "Quit while working?").
+  waiting it asks first, in place: "Quit while working?"; Quit then cancels every job).
 
 **Switching a tool off:** its targets leave the zone, its rows leave Activity and Recent (they come
 back when it's on), its Quick Action leaves Finder, and BetterTab stops needing Accessibility. A
 tool that's working can't be switched off: the switch dims until its jobs finish or are cancelled.
+A drop counts as its tool's work from the moment it lands, while its files are still being
+measured.
 
 While the panel is open, a finished job is confirmed in its Recent row instead of a bubble, and a
 failed upload shows on its row.
@@ -219,7 +250,8 @@ Each is hidden while its tool is off.
    until answered. **Quit Both** (or Quit It) quits them and opens System Settings › General ›
    Login Items, where they can be removed: macOS doesn't let one app remove another's login item.
    **Not Now** leaves them: the matching tool reads "Paused" in the panel, with Quit It, and leaves
-   those drops and ⌘§ to the old app until it quits.
+   those drops and ⌘§ to the old app until it quits. If the question was never answered and an old
+   app turns up later (at login Essentials may start first), it's asked then.
    - *Differs from the design,* whose note says "Quitting also stops them opening at login." That
      needs one last release of each old app that unregisters itself when it finds Essentials; until
      those exist, the Login Items pane is the honest way.
@@ -233,7 +265,8 @@ Each is hidden while its tool is off.
 
 Check for Updates… in the panel, as both apps had it: only when chosen, never by itself; Sparkle's
 windows. While something is running, Install and Relaunch waits until the jobs are done. Debug
-builds only beep, so a dev build never replaces itself with a release.
+builds only beep, so a dev build never replaces itself with a release. *Until the maintainer has
+made Essentials' update key* (`docs/handoff.md`), a Release build beeps too.
 
 ## For everything
 

@@ -22,16 +22,19 @@ Everything above is already loaded; do not re-run it.
    repo doesn't use feature branches.
 
 2. **Run the required checks**, one at a time, and record the real result of each. They're
-   listed in `CLAUDE.md` § Branches, commits and handoffs. **Until `Essentials.xcodeproj` exists**
-   (the design phase), there are none: report each as "no project yet" and don't invent any. Once
-   it exists, they are:
+   listed in `CLAUDE.md` § Branches, commits and handoffs:
    1. `xcodebuild -project Essentials.xcodeproj -scheme Essentials -configuration Debug -derivedDataPath build/DerivedData.noindex build`
    2. the same with `-configuration Release`
-   3. Send's Úschovna client scenarios against the local mock (sends nothing to Úschovna), with
-      the script `CLAUDE.md` names
-   If `CLAUDE.md` lists them differently, `CLAUDE.md` wins; fix this file to match in the closing
-   commit. A build passes only with no warnings from our code; the `appintentsmetadataprocessor`
-   "Metadata extraction skipped" lines aren't ours.
+   3. `scripts/uschovna/run-tests.sh`
+   4. `scripts/model/run-tests.sh`
+   5. `scripts/compress/run-tests.sh`
+   6. `scripts/windows/run-tests.sh`
+
+   None of them sends anything to Úschovna. If `CLAUDE.md` lists them differently, `CLAUDE.md`
+   wins; fix this file to match in the closing commit. A build passes only with no warnings from
+   our code; the `appintentsmetadataprocessor` "Metadata extraction skipped" lines aren't ours.
+   `scripts/model/live-check.py` isn't required: run it when surfaces, windows or the model's flow
+   changed, and never start a Debug build without `--simulate`.
    A failure is reported verbatim, not summarised away. Do not fix and re-run silently: say
    what failed, fix it, then say it passes now.
 
@@ -87,7 +90,7 @@ Everything above is already loaded; do not re-run it.
    **Docs changed:** <files, one line>
    **Archived:** <path written, or "no, not a release" / "no, archive for this release already exists">
    **Branch:** `dev` · **Files:** <count> (<list, or "see diff --stat">)
-   **Checks:** Debug ✓/✗ · Release ✓/✗ · client scenarios ✓/✗ (or "no project yet")
+   **Checks:** Debug ✓/✗ · Release ✓/✗ · Úschovna client ✓/✗ · model ✓/✗ · compress ✓/✗ · windows ✓/✗
    — a ✗ gets one line underneath with the error, verbatim.
 
    **Commits** — one line each, oldest first: `<short sha>` `<subject>`. If the work could
