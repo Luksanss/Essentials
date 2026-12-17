@@ -1,0 +1,681 @@
+#!/usr/bin/env python3
+"""Plays the design's scenarios on a simulated Debug build of Essentials and checks what it does.
+
+It launches the Debug build with `--simulate` (stand-ins for Úschovna, the Compressor, BetterTab's
+engine and the old apps; settings of its own, started fresh), drives it through Debug control
+(`scripts/debug-control.swift`, addressed to that one copy by its pid) and reads back `state`: the
+model's state, what each surface shows and where every window is. So it covers what the model's
+scenarios can't: the windows hanging from the real menu-bar item, the zone's targets found through
+the windows' own geometry, drops, the keyboard, and quitting.
+
+    scripts/model/live-check.py                      every scenario
+    scripts/model/live-check.py chain_ring finder    only the named ones
+    scripts/model/live-check.py --app <Essentials.app> …   another build than build/DerivedData.noindex's Debug
+
+What to know before running it:
+- It sends nothing: every copy it launches has `--simulate`, and it never runs one without.
+- The clipboard, the browser and Finder are only written down (`--simulate-desktop`), except in the
+  last scenario, which needs Quit to really quit and lets nothing finish.
+- Its windows are real: for about two minutes surfaces come and go under the menu bar, and for a
+  couple of seconds (the `keyboard_focus` scenario) one of them takes the keyboard. Clicks elsewhere
+  don't disturb it (`--ignore-outside-clicks`). A file drag near the menu bar would open its zone too.
+- It stops only the copies it started, by pid, and removes the files it made (build/live-check).
+- A real drag can only be made by hand: this plays the model's side of one.
+"""
+import json, os, pathlib, shutil, subprocess, sys, time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+WORK = ROOT / "build" / "live-check"
+FILES = WORK / "files"
+STATE = WORK / "state.json"
+DC = str(WORK / "debug-control")
+
+arguments = sys.argv[1:]
+APP = str(ROOT / "build" / "DerivedData.noindex" / "Build" / "Products" / "Debug" / "Essentials.app")
+if arguments[:1] == ["--app"] and len(arguments) >= 2:
+    APP = str(pathlib.Path(arguments[1]).resolve())
+    arguments = arguments[2:]
+ONLY = set(arguments)
+BINARY = APP + "/Contents/MacOS/Essentials"
+if not os.path.exists(BINARY):
+    raise SystemExit(f"No Debug build at {APP}: build the Essentials scheme first.")
+
+pid = None
+failures = []
+checks = 0
+current = ""
+
+def prepare():
+    """A folder of its own, the command sender built once, and the prototype's sample files."""
+    shutil.rmtree(WORK, ignore_errors=True)
+    WORK.mkdir(parents=True)
+    subprocess.run(["xcrun", "swiftc", "-O", str(ROOT / "scripts" / "debug-control.swift"), "-o", DC], check=True)
+    return make_files()
+
+def make_files():
+    """The big ones are sparse: they have their size but take no room, and nothing reads them."""
+    (FILES / "Raw footage").mkdir(parents=True)
+    def sparse(name, size):
+        p = FILES / name
+        with open(p, "wb") as f:
+            f.truncate(size)
+        return str(p)
+    f = {}
+    f["report"] = sparse("report.mov", 2_400_000_000)
+    f["recording"] = sparse("Screen Recording 2026-10-03 at 14.12.mov", 480_000_000)
+    f["photos"] = [sparse(f"IMG_{2041+i}.heic", s) for i, s in enumerate([3_100_000, 2_800_000, 3_400_000, 2_900_000, 3_300_000, 3_100_000])]
+    f["invoice"] = sparse("invoice-september.pdf", 212_000)
+    f["wedding"] = sparse("wedding-4k-master.mov", 45_000_000_000)
+    (FILES / "Raw footage" / "A001.mov").write_bytes(b"A" * 300_000)
+    f["folder"] = str(FILES / "Raw footage")
+    return f
+
+def launch(*extra):
+    """Starts a simulated copy in the background and waits until it answers. Always with
+    `--simulate`: without it the build would be the real app, with the real Úschovna behind it."""
+    global pid
+    speed = [] if "--simulate-compress" in extra else ["--simulate-compress", "400"]
+    args = ["--simulate", "300", *speed, "--simulate-fresh",
+            "--ignore-outside-clicks", *extra, "-AppleLocale", "en_US", "-AppleLanguages", "(en)"]
+    before = set(pids())
+    subprocess.run(["open", "-n", "-g", APP, "--args", *args], check=True)
+    for _ in range(100):
+        new = [p for p in pids() if p not in before]
+        if new:
+            pid = new[0]
+            break
+        time.sleep(0.1)
+    else:
+        raise SystemExit("the app didn't start")
+    # Until it answers, and macOS has slid its item into the menu bar: surfaces wait for that too.
+    wait(lambda s: s.get("anchor") is not None, "the app answers, with its item in the menu bar", 15)
+
+def pids():
+    """The simulated copies of this build that are running."""
+    out = subprocess.run(["pgrep", "-f", BINARY + " --simulate"], capture_output=True, text=True).stdout.split()
+    return [int(p) for p in out]
+
+def quit_app():
+    """Stops the copy this script started, and no other."""
+    global pid
+    if pid is not None:
+        subprocess.run(["kill", str(pid)])
+        for _ in range(50):
+            if pid not in pids(): break
+            time.sleep(0.1)
+        pid = None
+
+def dc(*args):
+    """Sends one Debug control command to this script's copy of the app."""
+    subprocess.run([DC, "--pid", str(pid), *[str(a) for a in args]], check=True)
+
+def state():
+    """The app's state, as `state <file>` writes it."""
+    try: os.remove(STATE)
+    except FileNotFoundError: pass
+    # Asked again every half second: a copy that has only just launched isn't listening yet.
+    for attempt in range(40):
+        dc("state", STATE)
+        for _ in range(25):
+            try:
+                with open(STATE) as f: return json.load(f)
+            except (FileNotFoundError, json.JSONDecodeError):
+                time.sleep(0.02)
+    raise SystemExit("no state came back")
+
+def wait(cond, what, timeout=12):
+    """Asks for the state until `cond` holds for it; a failure if it never does."""
+    end = time.time() + timeout
+    last = None
+    while time.time() < end:
+        last = state()
+        try:
+            if cond(last): return last
+        except (KeyError, IndexError, TypeError):
+            pass
+        time.sleep(0.05)
+    fail(f"timed out waiting until {what}")
+    return last
+
+def check(cond, what):
+    global checks
+    checks += 1
+    if not cond: fail(what)
+
+def eq(actual, expected, what):
+    global checks
+    checks += 1
+    if actual != expected: fail(f"{what}: expected {expected!r}, got {actual!r}")
+
+def near(a, b, what, tol=0.01):
+    global checks
+    checks += 1
+    if abs(a - b) > tol: fail(f"{what}: expected {b}, got {a}")
+
+def fail(what):
+    failures.append(f"[{current}] {what}")
+    print(f"   FAIL: {what}")
+
+def rect(r): return (r["x"], r["y"], r["width"], r["height"])
+
+INSETS = dict(top=24, leading=36, bottom=48, trailing=36)
+
+def check_window(s, name, surface_height, what):
+    """The window hangs from the icon: the surface's top-left corner at the anchor, 6 under the menu
+    bar, with the shadow's room around it. Only the zone's height is fixed (by `ZoneLayout`); the
+    other surfaces size themselves, so `surface_height` is None for them."""
+    w = s["windows"][name]
+    a = s["anchor"]
+    check(w["visible"], f"{what}: the {name} window is out")
+    fx, fy, fw, fh = rect(w["frame"])
+    if abs(fw - 300) < 0.5:
+        # The placeholder views of an unfinished tree draw no shadow room: nothing to measure.
+        note("the views here are placeholders, so the windows' geometry isn't checked")
+        return
+    near(fw, 300 + INSETS["leading"] + INSETS["trailing"], f"{what}: window width")
+    near(fx, a["left"] - INSETS["leading"], f"{what}: window left")
+    near(fy + fh, a["top"] + INSETS["top"], f"{what}: window top")
+    sx, sy, sw, sh = rect(w["surface"])
+    near(sx, a["left"], f"{what}: surface left")
+    near(sy + sh, a["top"], f"{what}: surface top, 6 under the menu bar")
+    near(sw, 300, f"{what}: surface width")
+    if surface_height is None:
+        check(sh > 30, f"{what}: the {name} has a height: {sh}")
+    else:
+        # A window is a whole number of points tall: the shelf's 199.5 comes out as 200.
+        near(fh, surface_height + INSETS["top"] + INSETS["bottom"], f"{what}: window height", tol=0.5)
+        near(sh, surface_height, f"{what}: surface height", tol=0.5)
+
+notes = set()
+def note(text):
+    if text not in notes:
+        notes.add(text)
+        print(f"   note: {text}")
+
+def zone_is(s, height):
+    """The zone's window has taken a height: with the shadow's room, or for placeholders without."""
+    tall = s["windows"]["zone"]["frame"]["height"]
+    return abs(tall - (height + INSETS["top"] + INSETS["bottom"])) <= 0.5 or abs(tall - height) <= 0.5
+
+def hidden(s, *names):
+    for n in names:
+        check(not s["windows"][n]["visible"], f"the {n} window is hidden")
+
+scenarios = []
+def scenario(fn):
+    scenarios.append(fn)
+    return fn
+
+F = prepare()
+
+@scenario
+def launch_and_place():
+    """At rest: no surface is out, and the place they hang from follows the menu-bar item."""
+    s = state()
+    hidden(s, "zone", "bubble", "panel", "custom")
+    item = s["statusItem"]
+    near(item["width"], 32, "the item is 32 wide")
+    a = s["anchor"]
+    screen = a["screen"]
+    expected_left = min(max(item["x"] - 8, screen["x"] + 8), screen["x"] + screen["width"] - 8 - 300)
+    near(a["left"], expected_left, "surfaces start 8 left of the item, 8 inside the screen")
+    # The item sits inside the menu bar, which on a notched display is taller than the item.
+    check(item["y"] - 6 - 14 <= a["top"] <= item["y"] - 6, f"and 6 under the menu bar: top {a['top']}, item at {item['y']}")
+    ap = s["approach"]
+    near(ap["x"], a["left"] - 80, "the approach area's left")
+    near(ap["width"], 460, "its width")
+    near(ap["y"], a["top"] - 199.5 - 80, "its bottom: the tallest zone and 80 more")
+    eq(s["icon"], "idle", "the icon at rest")
+
+@scenario
+def drag_across_the_zone():
+    """A video dragged near the icon: the zone opens, and every target, gap and corner answers to its point; ⌥ shrinks the zone to adding, and the icon stands for the first target."""
+    dc("drag", F["report"])
+    s = wait(lambda s: s["drag"] and s["drag"]["bytes"] and len(s["drag"]["estimates"]) == 3, "the drag is measured")
+    hidden(s, "zone")
+    eq(s["drag"]["targets"], ["send", "cz:discord", "czs:discord", "cz:instagram", "czs:instagram", "cz:email", "czs:email", "custom"], "what's offered")
+    dc("near")
+    s = wait(lambda s: s["windows"]["zone"]["visible"], "the zone opens")
+    check_window(s, "zone", 199.5, "the shelf")
+    hidden(s, "bubble", "panel", "custom")
+    z = s["zone"]
+    eq(z["title"], "Drop here to send", "the zone's title")
+    eq(z["detail"]["head"] + z["detail"]["tail"], "report.mov · 2.4 GB", "the zone's line")
+    eq(z["shape"], "shelf", "the zone's shape")
+    eq(len(z["frames"]), 8, "the zone's targets")
+    # Move over every target through the window's real geometry.
+    for f in z["frames"]:
+        dc("at", f["x"] + f["width"] / 2, f["y"] + f["height"] / 2)
+        s = state()
+        eq(s["zone"]["over"], f["target"], f"over the middle of {f['target']}")
+        eq(s["icon"], "target", "the icon while over a target")
+        check(s["zone"]["isSpeaking"], "the zone speaks")
+    eq(s["zone"]["title"], "Release to choose settings", "over Custom…")
+    # Corners and gaps.
+    for (x, y, target) in [(1, 1, "send"), (299, 198, "custom"), (100, 120, "cz:discord"), (102.5, 120, "cz:instagram"),
+                           (50, 71, "send"), (50, 75, "czs:discord"), (250, 100, "czs:email"), (250, 103, "cz:email")]:
+        dc("at", x, y)
+        eq(state()["zone"]["over"], target, f"at {x},{y}")
+    dc("at", 50, 120)
+    s = state()
+    eq(s["zone"]["title"], "Release to compress for Discord", "over Discord")
+    eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "report (Discord).mp4 · about 9.6 MB", "Discord's line")
+    # ⌥ down: the zone shrinks to the send area; up: the shelf is back.
+    dc("option")
+    s = wait(lambda s: zone_is(s, 88), "the zone shrinks with ⌥")
+    check_window(s, "zone", 88, "with ⌥")
+    eq(s["zone"]["title"], "Drop here to add", "with ⌥")
+    eq(s["zone"]["over"], None, "nothing under the drag until it moves")
+    dc("at", 150, 44)
+    eq(state()["zone"]["over"], "add", "over the send area with ⌥")
+    dc("unoption")
+    s = wait(lambda s: zone_is(s, 199.5), "the shelf is back")
+    check_window(s, "zone", 199.5, "after ⌥")
+    # Over the icon: the first target.
+    dc("over", "icon")
+    s = state()
+    eq(s["drag"]["over"], "icon", "over the icon")
+    eq(s["zone"]["over"], "send", "the icon stands for sending")
+    eq(s["zone"]["title"], "Release to send", "over the icon")
+    dc("over", "none")
+    eq(state()["icon"], "idle", "the icon once nothing is under the drag")
+    dc("enddrag")
+    s = wait(lambda s: not s["windows"]["zone"]["visible"], "the zone closes with the drag")
+    eq(s["drag"], None, "no drag")
+
+@scenario
+def drop_on_a_tile():
+    """A drop on a preset tile compresses: the row, the ring, the bubble, the clipboard and Recent."""
+    dc("drag", F["report"]); dc("near")
+    s = wait(lambda s: s["zone"] and len(s["drag"]["estimates"]) == 3, "the zone is ready")
+    f = next(f for f in s["zone"]["frames"] if f["target"] == "cz:discord")
+    dc("dropat", f["x"] + f["width"] / 2, f["y"] + f["height"] / 2)
+    s = wait(lambda s: len(s["jobs"]) == 1, "the job starts")
+    eq(s["jobs"][0]["kind"], "compress", "a drop on the tile compresses")
+    hidden(s, "zone")
+    s = wait(lambda s: s["jobs"] and s["jobs"][0]["phase"] == "compressing", "it compresses")
+    check(isinstance(s["icon"], dict) and "progress" in s["icon"] and s["icon"]["progress"][1] == "squeeze", f"the icon's ring: {s['icon']}")
+    check(s["jobs"][0]["status"].startswith("Compressing for Discord"), f"the row: {s['jobs'][0]['status']}")
+    s = wait(lambda s: not s["jobs"] and s["bubble"], "it finishes")
+    b = s["bubble"]["fileCopied"]
+    eq(b["title"], "File copied", "the bubble's title")
+    eq(b["name"]["head"] + b["name"]["tail"], "report (Discord).mp4", "its name")
+    eq(b["size"], "9.6 MB", "its size")
+    eq(b["line"], "From 2.4 GB · next to the original", "its line")
+    check(s["bubbleVisible"], "the bubble is out")
+    check_window(s, "bubble", None, "the bubble")
+    hidden(s, "zone", "panel", "custom")
+    eq(s["icon"], "done", "the icon after the job")
+    files = s["lastClipboard"]["files"]["_0"] if isinstance(s["lastClipboard"]["files"], dict) else s["lastClipboard"]["files"]
+    check(len(files) == 1 and files[0].endswith("/report (Discord).mp4") and os.path.exists(files[0]), f"the clipboard has the file: {files}")
+    eq(s["simulation"]["desktop"]["copiedFiles"], [files], "what went to the clipboard")
+    eq(s["panel"]["recent"]["rows"][0]["meta"], "9.6 MB · Discord · today", "Recent's row")
+    dc("click")
+    s = wait(lambda s: not s["bubble"], "a click closes the bubble")
+    eq(s["simulation"]["desktop"]["shownInFinder"], [files], "and shows the file in Finder")
+    wait(lambda s: s["icon"] == "idle", "the check goes")
+
+@scenario
+def panel():
+    """The panel opens and closes on the icon, goes down to the presets, and a click on a row copies again."""
+    if not state()["panel"]["recent"]["rows"]:
+        # Run on its own: something for Recent first.
+        dc("compress", "discord", F["report"])
+        wait(lambda s: s["panel"]["recent"]["rows"] and not s["jobs"], "a file is compressed")
+    dc("panel")
+    s = wait(lambda s: s["panelOpen"] and s["windows"]["panel"]["visible"], "the panel opens")
+    check_window(s, "panel", None, "the panel")
+    hidden(s, "zone", "bubble", "custom")
+    eq([t["tool"] for t in s["panel"]["tools"]], ["send", "compress", "windows"], "the tools")
+    eq(s["panel"]["tools"][1]["status"], "3 presets  ›", "Compressor's status")
+    eq(s["panel"]["tools"][2]["status"], "⌘§ is on", "BetterTab's status")
+    dc("presets")
+    eq(state()["panel"]["level"], "presets", "the presets level")
+    dc("copy", 0)
+    s = wait(lambda s: s["panel"]["recent"]["rows"][0]["meta"] == "✓ File copied", "the row confirms the copy")
+    s = wait(lambda s: s["panel"]["recent"]["rows"][0]["meta"] != "✓ File copied", "and goes back")
+    dc("panel")
+    s = wait(lambda s: not s["windows"]["panel"]["visible"], "the panel closes")
+    eq(s["panelOpen"], False, "closed")
+
+@scenario
+def send_through_the_zone():
+    """A drop on the send area uploads; with the panel open the finished link is confirmed in its row."""
+    dc("speed", 600, 400)
+    dc("drag", F["report"]); dc("near")
+    s = wait(lambda s: s["zone"] and s["drag"]["bytes"], "the zone is ready")
+    f = next(f for f in s["zone"]["frames"] if f["target"] == "send")
+    dc("at", f["x"] + 10, f["y"] + 10)
+    eq(state()["zone"]["title"], "Release to send", "over the send area")
+    dc("dropat", f["x"] + 10, f["y"] + 10)
+    s = wait(lambda s: s["jobs"] and s["jobs"][0]["phase"] == "uploading", "it uploads")
+    eq(s["jobs"][0]["kind"], "send", "a drop on the send area sends")
+    check(isinstance(s["icon"], dict) and "progress" in s["icon"] and s["icon"]["progress"][1] == "up", f"the icon's ring: {s['icon']}")
+    # The panel while it uploads, then the confirmation in its row.
+    dc("panel")
+    s = wait(lambda s: s["panel"]["activity"], "Activity shows it")
+    row = s["panel"]["activity"][0]
+    check(" of 2.4 GB" in row["status"], f"the row: {row['status']}")
+    s = wait(lambda s: not s["jobs"], "it finishes")
+    eq(s["bubbleVisible"], False, "no bubble while the panel is open")
+    eq(s["panel"]["recent"]["rows"][0]["meta"], "✓ Link copied", "the row confirms it")
+    check(s["lastClipboard"]["link"]["_0"].startswith("https://www.uschovna.cz/zasilka/SIMULATED-") if isinstance(s["lastClipboard"]["link"], dict) else s["lastClipboard"]["link"].startswith("https://www.uschovna.cz/zasilka/SIMULATED-"), f"the link is simulated: {s['lastClipboard']}")
+    eq(s["simulation"]["desktop"]["copiedLinks"], 1, "one link went to the clipboard")
+    dc("open", 0)
+    s = state()
+    eq(len(s["simulation"]["desktop"]["openedLinks"]), 1, "the row's button opens the link")
+    dc("panel")
+    wait(lambda s: not s["panelOpen"], "the panel closes")
+
+@scenario
+def custom_compression():
+    """A drop on Custom… opens the settings; the estimate follows them, the icon cancels, and Compress compresses."""
+    dc("drag", F["recording"]); dc("near")
+    s = wait(lambda s: s["zone"], "the zone is ready")
+    f = next(f for f in s["zone"]["frames"] if f["target"] == "custom")
+    dc("dropat", f["x"] + f["width"] / 2, f["y"] + f["height"] / 2)
+    s = wait(lambda s: s["windows"]["custom"]["visible"], "Custom compression opens")
+    check_window(s, "custom", None, "Custom compression")
+    hidden(s, "zone", "bubble", "panel")
+    eq(s["jobs"], [], "nothing compresses yet")
+    c = s["custom"]
+    eq(c["name"]["head"] + c["name"]["tail"] + c["size"], "Screen Recording 2026-10-03 at 14.12.mov · 480 MB", "its header")
+    s = wait(lambda s: s["custom"]["estimate"] == "About 86.3 MB", "the estimate, once the file is read")
+    eq(s["custom"]["saving"], "−82 %", "the saving")
+    dc("set", "resolution", "720"); dc("set", "quality", "2"); dc("set", "codec", "hevc")
+    s = wait(lambda s: s["custom"]["estimate"] == "About 19.9 MB", "the estimate follows the settings")
+    dc("set", "thensend", "on")
+    eq(state()["custom"]["actionLabel"], "Compress & Send", "the button with Then send")
+    dc("set", "thensend", "off")
+    # The icon cancels it; nothing is made.
+    dc("panel")
+    s = wait(lambda s: not s["windows"]["custom"]["visible"], "a click on the icon cancels it")
+    eq(s["panelOpen"], False, "and opens no panel")
+    eq(s["jobs"], [], "nothing was made")
+    # Again, and Compress.
+    dc("custom", F["recording"])
+    s = wait(lambda s: s["windows"]["custom"]["visible"] and s["custom"]["estimate"] == "About 19.9 MB", "the settings are remembered")
+    dc("go")
+    s = wait(lambda s: s["jobs"], "it compresses")
+    hidden(s, "custom")
+    s = wait(lambda s: not s["jobs"] and s["bubble"], "it finishes")
+    eq(s["bubble"]["fileCopied"]["name"]["head"] + s["bubble"]["fileCopied"]["name"]["tail"], "Screen Recording 2026-10-03 at 14.12 (Custom).mp4", "the result's name")
+    eq(s["panel"]["recent"]["rows"][0]["meta"], "19.9 MB · Custom · today", "Recent's row")
+    dc("set", "resolution", "1080"); dc("set", "quality", "3"); dc("set", "codec", "h264")
+    wait(lambda s: not s["bubble"], "the bubble goes by itself")
+
+@scenario
+def chain_ring():
+    """Compress, then send: one ring across both steps, never backwards, its centre changing once."""
+    dc("speed", 20, 300)
+    dc("chain", "email", F["recording"])
+    seen = []
+    marks = []
+    end = time.time() + 30
+    started = False
+    while time.time() < end:
+        s = state()
+        if s["jobs"]: started = True
+        if started and not s["jobs"]: break
+        if isinstance(s["icon"], dict) and "progress" in s["icon"]:
+            seen.append(s["icon"]["progress"][0]); marks.append(s["icon"]["progress"][1])
+        time.sleep(0.03)
+    check(len(seen) >= 8, f"the ring was seen: {len(seen)} samples")
+    check(all(b >= a - 1e-9 for a, b in zip(seen, seen[1:])), f"the ring never runs backwards: {seen}")
+    check("squeeze" in marks and "up" in marks and marks.index("up") > 0 and "squeeze" not in marks[marks.index("up"):], f"the centre changes once: {marks}")
+    s = wait(lambda s: s["bubble"] and "linkCopied" in s["bubble"], "the link is copied")
+    eq(s["bubble"]["linkCopied"]["name"]["head"] + s["bubble"]["linkCopied"]["name"]["tail"], "Screen Recording 2026-10-03 at 14.12 (Email).mp4", "the link's name")
+    dc("speed", 600, 400)
+    wait(lambda s: not s["bubble"] and s["icon"] == "idle", "everything settles")
+
+@scenario
+def photos_and_folder():
+    """Photos get their own hints, a folder is only offered sending, and over 30 GB the send area refuses."""
+    dc("drag", *F["photos"]); dc("near")
+    s = wait(lambda s: s["zone"] and s["drag"]["bytes"] and len(s["drag"]["estimates"]) == 3, "the zone is ready")
+    eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "6 files · 18.6 MB", "six photos")
+    eq([t["hint"] for t in s["zone"]["tiles"]], ["Up to 10 MB", "1080 px", "Up to 25 MB"], "the photo hints")
+    dc("enddrag")
+    dc("drag", F["folder"]); dc("near")
+    s = wait(lambda s: s["zone"], "the zone opens for a folder")
+    check_window(s, "zone", 88, "a folder's zone")
+    eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "Raw footage.zip", "a folder shows no size")
+    eq(s["drag"]["targets"], ["send"], "a folder is only offered sending")
+    dc("at", 290, 80)
+    eq(state()["zone"]["over"], "send", "anywhere on it is the send area")
+    dc("enddrag")
+    dc("drag", F["wedding"]); dc("near")
+    s = wait(lambda s: s["zone"] and s["drag"]["bytes"], "the zone opens for a huge video")
+    eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "45 GB, over the 30 GB limit", "over the limit")
+    check(s["zone"]["isWarning"], "in orange")
+    dc("dropat", 150, 30)
+    s = wait(lambda s: s["bubble"] and "tooBig" in s["bubble"], "the drop is refused")
+    eq(s["bubble"]["tooBig"]["title"], "45 GB is too big", "the bubble")
+    eq(s["jobs"], [], "nothing uploads")
+    wait(lambda s: not s["bubble"], "the bubble goes after 5 s", 8)
+
+@scenario
+def tools_off():
+    """Switching tools off takes their targets out of the zone, down to no zone at all."""
+    dc("panel"); dc("tool", "send", "off"); dc("panel")
+    dc("drag", F["report"]); dc("near")
+    s = wait(lambda s: s["zone"] and len(s["drag"]["estimates"]) == 3, "the zone opens without quickUschovna")
+    check_window(s, "zone", 155, "Compressor alone")
+    eq(s["zone"]["shape"], "compressOnly", "its shape")
+    eq(s["zone"]["title"], "Drop on a preset to compress", "its header")
+    eq(s["drag"]["targets"], ["cz:discord", "cz:instagram", "cz:email", "custom"], "what's offered")
+    dc("at", 150, 20)
+    eq(state()["zone"]["over"], "cz:instagram", "the header belongs to the nearest tile")
+    dc("over", "icon")
+    eq(state()["zone"]["title"], "Release to compress for Discord", "the icon is the first preset")
+    dc("enddrag")
+    dc("drag", F["folder"]); dc("near")
+    s = state()
+    eq(s["zone"], None, "no zone for a folder without quickUschovna")
+    hidden(s, "zone")
+    dc("enddrag")
+    dc("tool", "compress", "off")
+    dc("drag", F["report"]); dc("near"); dc("over", "icon")
+    s = state()
+    eq(s["zone"], None, "only BetterTab on: no zone")
+    hidden(s, "zone")
+    dc("enddrag")
+    dc("panel")
+    s = wait(lambda s: s["panelOpen"], "the panel opens")
+    eq(s["panel"]["recent"], None, "no Recent with both off")
+    eq([t["status"] for t in s["panel"]["tools"]], ["Off", "Off", "⌘§ is on"], "the tools' statuses")
+    dc("tool", "send", "on"); dc("tool", "compress", "on"); dc("panel")
+    s = wait(lambda s: not s["panelOpen"], "the panel closes")
+    eq(s["simulation"]["desktop"].get("loginItemsOpened"), 0, "nothing opened Login Items")
+
+@scenario
+def finder():
+    """What the two Quick Actions hand over: Compress compresses, Send sends, and no other link does anything."""
+    dc("finder-compress", F["recording"], F["invoice"], "/nowhere/missing.mov")
+    s = wait(lambda s: s["jobs"], "Finder's Compress starts a job")
+    eq(s["jobs"][0]["kind"], "compress", "it compresses")
+    eq(s["jobs"][0]["label"], "Screen Recording 2026-10-03 at 14.12.mov", "only the video")
+    s = wait(lambda s: not s["jobs"], "it finishes")
+    sessions = s["simulation"]["uploadSessions"]
+    dc("openurl", "essentials://send?p=" + F["report"])
+    dc("openurl", "essentials://compress")
+    dc("openurl", "https://example.com/")
+    time.sleep(0.4)
+    s = state()
+    eq(s["jobs"], [], "no other link does anything")
+    eq(s["simulation"]["uploadSessions"], sessions, "and no link sends")
+    dc("finder-send", F["invoice"])
+    s = wait(lambda s: s["simulation"]["uploadSessions"] == sessions + 1, "Finder's Send sends")
+    wait(lambda s: not s["jobs"] and not s["bubble"], "everything settles")
+
+@scenario
+def failure_and_dump():
+    """Úschovna down: the bubble and the badge; `dump` pictures what's out; Try Again finishes it."""
+    dc("service", "down")
+    dc("send", F["invoice"])
+    s = wait(lambda s: s["jobs"] and s["jobs"][0]["phase"] == "failed", "the upload fails")
+    eq(s["icon"], "error", "the icon's badge")
+    eq(s["bubble"]["notAnswering"]["name"]["head"] + s["bubble"]["notAnswering"]["name"]["tail"], "invoice-september.pdf", "the bubble")
+    check_window(s, "bubble", None, "the failure bubble")
+    out = WORK / "dump"
+    shutil.rmtree(out, ignore_errors=True)
+    dc("dump", out)
+    for _ in range(100):
+        if (out / "state.json").exists(): break
+        time.sleep(0.05)
+    check((out / "bubble.png").exists() and (out / "bubble.png").stat().st_size > 500, "the dump has a picture of the bubble")
+    check(not (out / "panel.png").exists(), "and none of what's hidden")
+    eq(json.load(open(out / "state.json"))["pictures"], ["bubble.png"], "the dump says which pictures it wrote")
+    dc("service", "up"); dc("retry")
+    s = wait(lambda s: not s["jobs"], "Try Again finishes it")
+    wait(lambda s: not s["bubble"], "the bubble goes")
+
+first_launch = []
+def first(fn):
+    first_launch.append(fn)
+    return fn
+
+@first
+def old_apps_and_accessibility():
+    """A first launch with both old apps running and no grant: the bubble, Quit Both, then the Accessibility prompt and badge."""
+    s = state()
+    eq(s["askingAboutOldApps"], True, "the first launch asks about the old apps")
+    b = s["bubble"]["oldApps"]
+    eq(b["title"], "quickUschovna and BetterTab are still running", "the bubble's title")
+    eq(b["quitLabel"], "Quit Both", "its button")
+    check(s["bubbleVisible"], "the bubble is out")
+    check_window(s, "bubble", None, "the first-launch bubble")
+    eq([t["status"] for t in s["panel"]["tools"]], ["Paused", "3 presets  ›", "Paused"], "the tools while the old apps run")
+    eq(s["simulation"]["engineRunning"], False, "BetterTab's engine waits")
+    eq(s["simulation"]["promptsShown"], 0, "macOS isn't asked yet")
+    eq(s["icon"], "idle", "no badge yet")
+    # Paused: a video is only offered compressing.
+    dc("drag", F["report"]); dc("near")
+    s = wait(lambda s: s["zone"], "the zone opens")
+    eq(s["zone"]["shape"], "compressOnly", "the zone while quickUschovna is paused")
+    eq(s["bubbleVisible"], False, "the zone takes the bubble's place")
+    dc("enddrag")
+    s = wait(lambda s: s["bubbleVisible"], "the bubble is back")
+    dc("quitold")
+    s = wait(lambda s: not s["simulation"]["oldAppsRunning"], "the old apps quit")
+    eq(sorted(s["simulation"]["quitRequests"]), ["send", "windows"], "both were asked to")
+    eq(s["simulation"]["desktop"]["loginItemsOpened"], 1, "Login Items opened")
+    s = wait(lambda s: s["simulation"]["promptsShown"] == 1, "macOS asks about Accessibility")
+    eq(s["simulation"]["engineRunning"], True, "BetterTab's engine runs")
+    eq(s["icon"], "error", "the badge, while it's missing")
+    eq([t["status"] for t in s["panel"]["tools"]], ["", "3 presets  ›", "Needs Accessibility"], "the tools afterwards")
+    eq(s["bubble"], None, "no bubble left")
+    dc("panel")
+    s = wait(lambda s: s["panelOpen"], "the panel opens")
+    eq(s["icon"], "idle", "the badge goes when the panel opens")
+    dc("accessibility", "on")
+    s = wait(lambda s: s["panel"]["tools"][2]["status"] == "⌘§ is on", "the grant is noticed")
+    dc("panel")
+
+keyboard = []
+def keys(fn):
+    keyboard.append(fn)
+    return fn
+
+@keys
+def keyboard_focus():
+    """The panel and Custom compression take the keyboard: Esc closes them, Return compresses."""
+    dc("panel")
+    s = wait(lambda s: s["windows"]["panel"]["visible"] and s["windows"]["panel"]["key"], "the panel takes the keyboard")
+    dc("key", "esc")
+    s = wait(lambda s: not s["panelOpen"], "Esc closes the panel")
+    dc("custom", F["recording"])
+    s = wait(lambda s: s["windows"]["custom"]["visible"] and s["windows"]["custom"]["key"], "Custom compression takes the keyboard")
+    dc("key", "esc")
+    s = wait(lambda s: s["custom"] is None, "Esc cancels Custom compression")
+    eq(s["jobs"], [], "and nothing is made")
+    dc("custom", F["recording"])
+    wait(lambda s: s["windows"]["custom"]["key"], "Custom compression is open again")
+    dc("key", "return")
+    s = wait(lambda s: s["custom"] is None and (s["jobs"] or s["panel"]["recent"]["rows"]), "Return compresses")
+    wait(lambda s: not s["jobs"], "it finishes")
+    # The bubble's field takes the keyboard only for the first-run email.
+    s = wait(lambda s: s["bubbleVisible"], "the result's bubble is out")
+    eq(s["windows"]["bubble"]["key"], False, "an ordinary bubble doesn't take the keyboard")
+
+quitting = []
+def quits(fn):
+    quitting.append(fn)
+    return fn
+
+@quits
+def quit_while_compressing():
+    """Quit with a compression running: the app cancels it, waits for it to clear up, and goes,
+    leaving nothing half-made. Debug control carries its commands out from the run loop, as a
+    click's action is, so this is the road a real Quit takes."""
+    global pid
+    dc("compress", "discord", F["report"])
+    s = wait(lambda s: s["jobs"] and s["jobs"][0]["phase"] == "compressing", "it compresses")
+    root = pathlib.Path(subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True).stdout.strip()) / "Essentials-simulated-compress"
+    check(root.exists() and any(root.iterdir()), "the compression has its folder while it runs")
+    asked = time.time()
+    dc("quit")
+    s = wait(lambda s: s["panel"]["quitConfirmation"], "Quit asks first")
+    eq(s["panel"]["quitConfirmation"], "report.mov hasn’t finished compressing.", "what it asks")
+    dc("quitnow")
+    gone = False
+    for _ in range(80):
+        if pid not in pids():
+            gone = True
+            break
+        time.sleep(0.1)
+    check(gone, "the app quits")
+    check(time.time() - asked < 7, f"within a few seconds: {time.time() - asked:.1f}")
+    left = [p.name for p in root.iterdir()] if root.exists() else []
+    eq(left, [], "and the cancelled compression left nothing behind")
+    if gone: pid = None
+
+def tidy():
+    """Removes what the run made: its files, and the simulated copies' settings, Recent and
+    placeholder "compressed" files. The simulated settings are the stand-ins' own, never the app's."""
+    shutil.rmtree(WORK, ignore_errors=True)
+    temp = pathlib.Path(subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True).stdout.strip())
+    (temp / "Essentials-simulated-history.json").unlink(missing_ok=True)
+    shutil.rmtree(temp / "Essentials-simulated-compress", ignore_errors=True)
+    subprocess.run(["defaults", "delete", "com.luksanss.Essentials.simulated"], capture_output=True)
+    # `defaults delete` empties the domain but leaves its file.
+    (pathlib.Path.home() / "Library" / "Preferences" / "com.luksanss.Essentials.simulated.plist").unlink(missing_ok=True)
+
+def group(fns, *launch_args, desktop=True, sender=True):
+    """Launches one copy of the app with these arguments and plays the group's scenarios on it.
+    Each scenario stands on its own, so any of them can be run alone. With `sender`, the copy is
+    given a sender's address first: a fresh run has none, and the first send would ask for it."""
+    global current
+    wanted = [fn for fn in fns if not ONLY or fn.__name__ in ONLY]
+    if not wanted: return
+    try:
+        launch(*launch_args, *(["--simulate-desktop"] if desktop else []))
+        current = "setting up"
+        if sender:
+            eq(state()["senderSet"], False, "a fresh simulated run has no sender")
+            dc("email", "name@example.com")
+            wait(lambda s: s["senderSet"], "the sender is set")
+        for fn in wanted:
+            current = fn.__name__
+            print(f"-- {current}")
+            fn()
+    finally:
+        quit_app()
+
+try:
+    group(scenarios, "--no-keyboard")
+    group(first_launch, "--no-keyboard", "--simulate-old-apps", "both", "--simulate-no-accessibility", sender=False)
+    group(keyboard)
+    # Without the written-down desktop, so Quit really quits. Nothing finishes here, so the
+    # clipboard, the browser and Finder aren't touched.
+    group(quitting, "--no-keyboard", "--simulate-compress", "20", desktop=False)
+finally:
+    tidy()
+
+known = {fn.__name__ for fn in scenarios + first_launch + keyboard + quitting}
+if ONLY - known:
+    print("No scenario is called " + ", ".join(sorted(ONLY - known)) + ". They are: " + ", ".join(sorted(known)))
+    sys.exit(2)
+print(f"\n{checks} checks, {len(failures)} failed")
+for f in failures: print("  " + f)
+sys.exit(1 if failures else 0)
