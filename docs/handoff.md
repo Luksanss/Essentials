@@ -93,8 +93,8 @@ the real Úschovna and the maintainer's address), and any real upload.
 3. **The first release is the pipeline's first run.** The workflow is on `dev`, so the merge of
    `dev` into `main` is no longer housekeeping: it publishes `v1.0.<commits>` if step 2 is done,
    and fails without publishing if it isn't. Watch that run; Known gaps lists what nothing has
-   tried yet. Before it, the README needs its Install section (Open Anyway, as quickUschovna's
-   has).
+   tried yet. With it, take the README's "Not released yet" line out: its Install section
+   already points at the latest release.
 4. **One last release of each old app** that unregisters its login item when it finds Essentials,
    so "Quitting also stops them opening at login" becomes true. Today Quit Both opens System
    Settings › Login Items instead.
@@ -199,7 +199,6 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
   an update installed through Sparkle. The steps are the other two apps', which release this way.
 - No Sparkle key yet, and no `release` environment. No CI for the checks; they run locally.
 - The first launch of a release needs Open Anyway: nothing is notarized.
-- The README has no Install section yet.
 - Presets can't be edited. Photo copies lose HDR gain maps, maker notes and XMP.
 - BetterTab's "Can’t find the ⌘⇥ switcher" state is only logged; the design has no place for it.
 - A small video comes out about its own size: the Compressor never makes a file bigger, but

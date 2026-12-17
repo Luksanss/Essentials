@@ -1,16 +1,48 @@
+<img src="design/icon/AppIcon.png" width="128" alt="Essentials' icon: a cube seen from above">
+
 # Essentials
 
-Small everyday macOS tools in one menu-bar app:
+Three small everyday tools behind one menu-bar icon. For macOS 27.
 
-- **Send:** drop files on the menu bar, get an [Úschovna](https://www.uschovna.cz) link on your
-  clipboard. Today it's [quickUschovna](https://github.com/Luksanss/quickUschovna).
-- **Windows:** ⌘§ (the key above Tab) is ⌘⇥ for the windows of the app you're in, and ⌘⇥ shows
-  which apps have more than one window. Today it's [BetterTab](https://github.com/Luksanss/betterTab).
-- **Compress:** drop a video or photos, get a smaller copy that fits Discord, Instagram or an
-  email, ready to paste.
+| Tool | What it does |
+|---|---|
+| **quickUschovna** | Drop files, get an [Úschovna](https://www.uschovna.cz) link on your clipboard. |
+| **Compressor** | Drop a video or photos, get a smaller copy that fits Discord, Instagram or an email. |
+| **BetterTab** | ⌘§, the key above Tab, switches between the front app's windows. ⌘⇥ shows which apps have several. |
 
-One icon, one update, one Launch at Login. For macOS 27.
+**Not released yet.** Until it is, use [quickUschovna](https://github.com/Luksanss/quickUschovna)
+and [BetterTab](https://github.com/Luksanss/betterTab).
 
-**Status:** built, not released yet. Until it ships, use quickUschovna and BetterTab. How it's
-going: [`docs/handoff.md`](docs/handoff.md); what it does: [`docs/spec.md`](docs/spec.md); why it
-exists: [`docs/product.md`](docs/product.md).
+## Install
+
+1. Download the `.dmg` from [the latest release](https://github.com/Luksanss/Essentials/releases/latest)
+   and drag Essentials to Applications.
+2. The first launch is blocked because the app isn't notarized: System Settings → Privacy &
+   Security → Open Anyway.
+3. For BetterTab, switch Essentials on under Accessibility when macOS asks.
+4. Optional, for Finder's right-click menu: right-click a file → Quick Actions › Customize… → tick
+   Send with Úschovna and Compress with Essentials.
+
+To update, click the icon → Check for Updates….
+
+## Use
+
+- **Drop:** drag files towards the menu-bar icon and drop them where the zone says: send, a
+  preset, or Custom… for your own settings.
+- **Finder:** right-click → Quick Actions.
+- **⌘§:** hold ⌘ and press the key above Tab.
+- **The icon:** click it for what's running, your links and files from the last 14 days, and a
+  switch for each tool.
+
+## Good to know
+
+- **Sending is unofficial and can break any day.** Úschovna has no API, so the app uploads the way
+  their website does. Recipients see your email address.
+- **Your original is never changed.** The smaller copy lands next to it and on your clipboard.
+- **It goes online only to send, and when you choose Check for Updates….** No analytics.
+
+## Build
+
+Open `Essentials.xcodeproj`, choose your team for all three targets, and build the Essentials
+scheme. Don't use "Sign to Run Locally": macOS would forget the Accessibility grant on every
+rebuild. How it works and where the work stands: [`docs/`](docs/).
