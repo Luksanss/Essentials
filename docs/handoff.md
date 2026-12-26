@@ -31,9 +31,9 @@ ticket tracker; the next action below is the backlog.
 
 - **`main`** is at `08d0c0f`, the merge that `v1.0.37` was released from. The repository is public,
   at `github.com/Luksanss/Essentials`.
-- **Pull request 2 (`dev` → `main`) still shows as open on GitHub although it's merged:** GitHub
-  answered the merge with a 502 and never finished its own side. Don't merge it for that release
-  again. While it's open, anything pushed to `dev` appears in it.
+- **Pull request 2 (`dev` → `main`) shows as closed, not merged, although `v1.0.37` came from it:**
+  GitHub answered the merge with a 502, wrote the merge commit and never finished its own side, so
+  the maintainer had it closed. The next release gets a new pull request.
 - **`dev`** has the same code as `main` and is pushed to `origin/dev`. There are no other branches
   and no worktrees; the five the build's agents worked in were removed once their commits were on
   `dev`.
