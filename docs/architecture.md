@@ -91,6 +91,15 @@ sending unless quickUschovna is off or paused; the presets and Custom… only wh
 item is a video or an image (`MediaKind.of`, by file type alone) and Compressor is on; with ⌥ held
 only adding.
 
+**A drag from the Dock can't be followed like that.** Finder and other apps put the files on the
+system's drag pasteboard, and its change count says a drag has started. The Dock gives each drag a
+pasteboard of its own (`CFPasteboardUnique-…`), so a file pulled out of the Downloads stack changes
+nothing anyone can see, though its mouse events still come. So when the mouse goes down on one of
+the Dock's windows and moves, an invisible window (`DragCatcher`) waits over the area where the
+zone opens. The drag comes onto it, it reads the files from the drag itself, and it leaves; from
+there `DragMonitor` follows the drag as any other. It's out only while that button is held,
+because it would swallow clicks. The icon does the same for any drag that reaches it unnoticed.
+
 **Before the drop, nothing is opened.** The files aren't the app's to read until they're dropped:
 in Desktop, Documents or Downloads, opening one would raise macOS's permission prompt in the
 middle of the drag. So the zone's estimates come from `CompressService.quickInfo`, which uses the
@@ -198,7 +207,8 @@ Xcode's test runner, and none sends anything.
   one. `state` and `dump` write the model's state as JSON and a PNG of every surface that's out.
 - `scripts/model/live-check.py`: plays the design's scenarios on a simulated copy and checks the
   real windows, their geometry, drops, the keyboard and Quit. It puts real windows under the menu
-  bar for about two minutes and takes the keyboard for a few seconds.
+  bar for about two minutes and takes the keyboard for a few seconds. `drag_from_the_dock` hands
+  the catcher and the icon files on a pasteboard of their own, through their dragging calls.
 - BetterTab's self-test (`--self-test`) presses keys system-wide and needs the Accessibility
   grant, so only the maintainer can run it.
 

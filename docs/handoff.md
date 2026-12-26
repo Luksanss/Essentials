@@ -81,6 +81,8 @@ the real Úschovna and the maintainer's address), and any real upload.
    What only a person at the Mac can check, none of it verified yet:
    - a real mouse drag onto the icon and each target, ⌥ during a drag, the zone on a second
      display and over a full-screen app;
+   - the same drag from the Dock's Downloads stack, which showed no zone in v1.0.35 (reported
+     2026-12-26, fixed on `dev` since; the fix has only been played, never dragged by hand);
    - one real upload, when the maintainer wants one (it sends from their address);
    - ⌘§ and the ⌘⇥ counts, after granting Accessibility to Essentials (a new bundle ID, so
      BetterTab's grant doesn't count); then BetterTab's `--self-test`;
@@ -177,6 +179,16 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
 - **Nothing may be opened before a drop.** In Desktop, Documents or Downloads, opening a dragged
   file raises macOS's permission prompt in the middle of the drag. The zone's estimates therefore
   come from the file's size and Spotlight's metadata only.
+- **A drag from the Dock never touches the system's drag pasteboard.** The Dock writes the files to
+  a one-off `CFPasteboardUnique-…`, so watching `NSPasteboard(name: .drag)`'s change count, as
+  quickUschovna does too, misses every drag out of a Dock stack. Measured on macOS 27: the count
+  stood still through whole drags from the Downloads stack, while global mouse monitors got every
+  down, move and up. Until 2026-12-26 such a drag opened no zone even on the icon, and a drop
+  there went to the first target: it sent.
+- **An empty transparent window lets a drag fall through** unless `ignoresMouseEvents` has been set
+  to `false` outright; the default isn't enough. With it set, the window server finds the window
+  though nothing is drawn. Finding whose window is under the pointer (`CGWindowListCopyWindowInfo`,
+  the owner's pid) needs no permission.
 - **The status item isn't in the menu bar at launch.** Its window starts at `{0,0,48,0}` and
   slides in over about 100 ms; a surface shown before that lands in the screen's corner.
 - **While AppKit waits for `.terminateLater`'s answer, the main queue isn't served** if Quit came

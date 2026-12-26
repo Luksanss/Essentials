@@ -19,7 +19,8 @@ tool is a step slower than its standalone app.
 
 - **The drop zone.** A file drag that comes within 80 pt of the zone's place under the icon (or
   onto the icon) opens it, as in quickUschovna; it fades in over 120 ms and stays until the drag
-  ends. Only file drags, and only when some tool can take them.
+  ends. Only file drags, and only when some tool can take them. A file pulled out of the Dock's
+  Downloads stack opens it the same way.
 - **The icon** takes drops too: the drop goes to the first target, sending, or the first preset
   when quickUschovna is off; with ⌥ it adds.
 - **Finder:** two Quick Actions (§ Finder).

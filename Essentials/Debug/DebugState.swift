@@ -108,6 +108,9 @@ enum DebugState {
                              "surface": rect(window.surfaceFrame), "ignoresMouse": window.ignoresMouseEvents]
         }
         state["windows"] = windows
+        let catcher = control.dragMonitor.catcher.window
+        state["catcher"] = ["visible": catcher.isVisible, "frame": rect(catcher.frame),
+                            "ignoresMouse": catcher.ignoresMouseEvents]
         state["statusItem"] = control.statusItem.itemFrame.map(rect) ?? NSNull()
         if let anchor = control.statusItem.surfaceAnchor {
             state["anchor"] = ["left": anchor.left, "top": anchor.top, "screen": rect(anchor.screen)]

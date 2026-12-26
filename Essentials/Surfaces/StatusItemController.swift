@@ -12,6 +12,8 @@ final class StatusItemController {
     /// Called when the item moves: at launch, as macOS slides it into its place in the menu bar,
     /// and later when the user ⌘-drags it along the bar or the displays change.
     var onMove: (() -> Void)?
+    /// Called when a file drag comes onto the item, before the model hears of it.
+    var onFilesOver: (([URL]) -> Void)?
     /// Kept for as long as the app runs, which is as long as this object lives.
     private var moveObservers: [NSObjectProtocol] = []
     /// Where the surfaces last hung, for when the item can't say.
@@ -26,6 +28,7 @@ final class StatusItemController {
         if let window = button.window {
             // With only BetterTab on there's nothing to drop files on, so the icon refuses them.
             drop.accepts = { [weak model] urls in model?.acceptsDrop(of: urls, adding: FileDrop.isAddingHeld) ?? false }
+            drop.onEnter = { [weak self] urls in self?.onFilesOver?(urls) }
             drop.onHover = { [weak model] over in model?.dragOverIcon(over) }
             drop.onAdding = { [weak model] adding in model?.dragAdding(adding) }
             drop.onDrop = { [weak model] urls, adding, _ in model?.drop(urls, on: nil, adding: adding) }
@@ -75,6 +78,9 @@ final class StatusItemController {
         guard let button = item.button, let window = button.window else { return nil }
         return window.convertToScreen(button.convert(button.bounds, to: nil))
     }
+
+    /// What takes the item's drops, for the Debug tools.
+    var dropDestination: FileDrop { drop }
 
     /// Where a file drag opens the drop zone before it reaches the item: the zone's place, widened
     /// by `SurfaceMetrics.dropZoneApproach` to its sides and below, and the menu bar above it. The
