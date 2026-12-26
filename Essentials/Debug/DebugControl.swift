@@ -18,6 +18,11 @@ import os
 /// (⌥ goes down / up) · `drop` (on whatever it's over; with nothing under it the drag just ends) ·
 /// `dropat <x> <y>` (on the zone at that point) · `enddrag`.
 ///
+/// **A drag from the Dock,** which the app can't see until it comes over one of its windows; these
+/// go through `DragMonitor` and those windows' own dragging calls: `dockdrag` (it starts: the
+/// invisible catcher waits where the zone would open) · `arrive <catcher|icon> <path>…` (it comes
+/// onto that window, its files on a pasteboard of its own) · `dockup` (the mouse button goes up).
+///
 /// **Without a drag:** `send <path>…` · `collect <path>…` (an ⌥-drop) · `sendcollected` ·
 /// `clearcollected` · `compress <preset> <path>…` · `chain <preset> <path>…` (compress, then
 /// send) · `custom <path>…` (a drop on Custom…) · `finder-send <path>…` and
@@ -59,17 +64,19 @@ final class DebugControl {
     let model: AppModel
     let surfaces: SurfacePresenter
     let statusItem: StatusItemController
+    let dragMonitor: DragMonitor
     let simulation: Simulation?
     /// What Launch Services would call: `AppDelegate.application(_:open:)`.
     private let open: ([URL]) -> Void
     private let logger = Logger(subsystem: "com.luksanss.Essentials", category: "debug")
     private var observers: [NSObjectProtocol] = []
 
-    init(model: AppModel, surfaces: SurfacePresenter, statusItem: StatusItemController, simulation: Simulation?,
-         open: @escaping ([URL]) -> Void) {
+    init(model: AppModel, surfaces: SurfacePresenter, statusItem: StatusItemController,
+         dragMonitor: DragMonitor, simulation: Simulation?, open: @escaping ([URL]) -> Void) {
         self.model = model
         self.surfaces = surfaces
         self.statusItem = statusItem
+        self.dragMonitor = dragMonitor
         self.simulation = simulation
         self.open = open
         let names = [Self.notificationName, "\(Self.notificationName).\(ProcessInfo.processInfo.processIdentifier)"]
@@ -118,6 +125,17 @@ final class DebugControl {
             guard let drag = model.drag, let point = windowPoint(args) else { break }
             surfaces.dropOnZone(drag.items, adding: drag.isAdding, at: point)
         case "enddrag": model.endDrag()
+
+        // A drag from the Dock
+        case "dockdrag":
+            dragMonitor.stop()
+            dragMonitor.isButtonDown = { true }
+            dragMonitor.awaitUnseenDrag()
+        case "arrive": arrive(at: args.first ?? "", with: restURLs)
+        case "dockup":
+            dragMonitor.isButtonDown = DragMonitor.isMouseButtonDown
+            dragMonitor.released()
+            dragMonitor.start()
 
         // Without a drag
         case "send": model.send(urls)
@@ -220,6 +238,19 @@ final class DebugControl {
         }
     }
 
+    /// Files on a pasteboard of their own come onto the catcher or the icon.
+    private func arrive(at name: String, with urls: [URL]) {
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.writeObjects(urls as [NSURL])
+        defer { pasteboard.releaseGlobally() }
+        let drag = PlayedDrag(pasteboard)
+        switch name {
+        case "catcher": _ = dragMonitor.catcher.draggingEntered(drag)
+        case "icon": _ = statusItem.dropDestination.draggingEntered(drag)
+        default: logger.error("Nothing takes a drag there: \(name, privacy: .public)")
+        }
+    }
+
     /// A point given from the zone's top-left corner, y downwards, as a point in the zone's
     /// window: through the screen, the way AppKit hands a real drag's location over.
     private func windowPoint(_ args: [String]) -> NSPoint? {
@@ -313,5 +344,28 @@ final class DebugControl {
         default: .failed(name: "report.mov", detail: "Simulated failure")
         }
     }
+}
+
+/// What a window is told about a drag, for a drag that's only played: its files, and nothing else.
+private final class PlayedDrag: NSObject, NSDraggingInfo {
+    let draggingPasteboard: NSPasteboard
+    init(_ pasteboard: NSPasteboard) { draggingPasteboard = pasteboard }
+
+    var draggingDestinationWindow: NSWindow? { nil }
+    var draggingSourceOperationMask: NSDragOperation { .copy }
+    var draggingLocation: NSPoint { .zero }
+    var draggedImageLocation: NSPoint { .zero }
+    var draggedImage: NSImage? { nil }
+    var draggingSource: Any? { nil }
+    var draggingSequenceNumber: Int { 0 }
+    var draggingFormation: NSDraggingFormation = .default
+    var animatesToDestination = false
+    var numberOfValidItemsForDrop = 1
+    var springLoadingHighlight: NSSpringLoadingHighlight { .none }
+    func slideDraggedImage(to screenPoint: NSPoint) {}
+    func resetSpringLoading() {}
+    func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions, for view: NSView?, classes: [AnyClass],
+                                searchOptions: [NSPasteboard.ReadingOptionKey: Any],
+                                using block: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
 }
 #endif

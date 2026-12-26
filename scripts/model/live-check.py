@@ -285,6 +285,49 @@ def drag_across_the_zone():
     eq(s["drag"], None, "no drag")
 
 @scenario
+def drag_from_the_dock():
+    """A file pulled out of the Dock's Downloads stack, which only shows itself to a window it comes over: the invisible catcher sees it where the zone opens, and the icon does too; neither stays out."""
+    s = state()
+    check(not s["catcher"]["visible"], "no catcher without a drag")
+    # Near the icon: the catcher covers exactly the area where any other drag opens the zone.
+    dc("dockdrag")
+    s = wait(lambda s: s["catcher"]["visible"], "the catcher is out")
+    for side in ["x", "y", "width", "height"]:
+        near(s["catcher"]["frame"][side], s["approach"][side], f"it covers the approach area: {side}", tol=1)
+    eq(s["catcher"]["ignoresMouse"], False, "it takes the drag")
+    eq(s["drag"], None, "nothing is known of the drag yet")
+    hidden(s, "zone")
+    dc("arrive", "catcher", F["report"])
+    s = wait(lambda s: zone_is(s, 199.5) and s["windows"]["zone"]["visible"], "the zone opens")
+    check_window(s, "zone", 199.5, "the shelf")
+    eq(s["drag"]["items"], ["report.mov"], "what's dragged")
+    eq(s["drag"]["targets"], ["send", "cz:discord", "czs:discord", "cz:instagram", "czs:instagram", "cz:email", "czs:email", "custom"], "what's offered")
+    wait(lambda s: not s["catcher"]["visible"], "the catcher is out of the zone's way")
+    dc("at", 50, 120)
+    eq(state()["zone"]["over"], "cz:discord", "the tiles answer")
+    dc("dockup")
+    s = wait(lambda s: not s["windows"]["zone"]["visible"], "the zone closes when the button goes up")
+    eq(s["drag"], None, "no drag")
+    # Straight onto the icon.
+    dc("dockdrag")
+    dc("arrive", "icon", F["report"])
+    s = wait(lambda s: zone_is(s, 199.5) and s["windows"]["zone"]["visible"], "the zone opens from the icon")
+    eq(s["drag"]["over"], "icon", "over the icon")
+    dc("dockup")
+    s = wait(lambda s: not s["windows"]["zone"]["visible"] and not s["catcher"]["visible"], "nothing stays out")
+    eq(s["drag"], None, "no drag")
+    # Let go without coming near, and a drop that arrives once the button is up.
+    dc("dockdrag")
+    wait(lambda s: s["catcher"]["visible"], "the catcher is out")
+    dc("dockup")
+    wait(lambda s: not s["catcher"]["visible"], "it goes with the button")
+    dc("arrive", "icon", F["report"])
+    time.sleep(0.5)
+    s = state()
+    eq(s["drag"], None, "a late arrival starts no drag")
+    hidden(s, "zone")
+
+@scenario
 def drop_on_a_tile():
     """A drop on a preset tile compresses: the row, the ring, the bubble, the clipboard and Recent."""
     dc("drag", F["report"]); dc("near")

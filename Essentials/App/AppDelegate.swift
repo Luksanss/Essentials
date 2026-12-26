@@ -49,7 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // simulated one (`../quickUschovna/docs/handoff.md` § Findings).
         if parts.simulation != nil || arguments.contains("--debug-control") {
             debugControl = DebugControl(model: model, surfaces: surfaces, statusItem: statusItem,
-                                        simulation: parts.simulation) { [weak self] urls in
+                                        dragMonitor: dragMonitor, simulation: parts.simulation) { [weak self] urls in
                 guard let self else { return }
                 self.application(NSApp, open: urls)
             }

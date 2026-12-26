@@ -8,6 +8,8 @@ final class FileDrop: NSObject, NSWindowDelegate {
     /// Whether a drag of these files is taken at all. The icon refuses one the zone has nothing
     /// to offer for, so the pointer shows no "copy" badge over it.
     var accepts: (_ urls: [URL]) -> Bool = { _ in true }
+    /// Files came over the target, before `onHover` says so.
+    var onEnter: (_ urls: [URL]) -> Void = { _ in }
     /// The drag came over the target (true) or left it (false).
     var onHover: (Bool) -> Void = { _ in }
     /// Where the drag is, in the window's coordinates, as it comes in and each time it moves.
@@ -39,7 +41,9 @@ final class FileDrop: NSObject, NSWindowDelegate {
     }
 
     @objc func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard !takenFiles(of: sender).isEmpty else { return [] }
+        let urls = takenFiles(of: sender)
+        guard !urls.isEmpty else { return [] }
+        onEnter(urls)
         onHover(true)
         onAdding(Self.isAddingHeld)
         onMove(sender.draggingLocation)
