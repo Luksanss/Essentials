@@ -266,8 +266,7 @@ Each is hidden while its tool is off.
 
 Check for Updates… in the panel, as both apps had it: only when chosen, never by itself; Sparkle's
 windows. While something is running, Install and Relaunch waits until the jobs are done. Debug
-builds only beep, so a dev build never replaces itself with a release. Until the first release
-there's no feed to read, so a Release build's check ends in Sparkle's own error window.
+builds only beep, so a dev build never replaces itself with a release.
 
 ## For everything
 

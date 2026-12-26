@@ -10,9 +10,6 @@ Three small everyday tools behind one menu-bar icon. For macOS 27.
 | **Compressor** | Drop a video or photos, get a smaller copy that fits Discord, Instagram or an email. |
 | **BetterTab** | ⌘§, the key above Tab, switches between the front app's windows. ⌘⇥ shows which apps have several. |
 
-**Not released yet.** Until it is, use [quickUschovna](https://github.com/Luksanss/quickUschovna)
-and [BetterTab](https://github.com/Luksanss/betterTab).
-
 ## Install
 
 1. Download the `.dmg` from [the latest release](https://github.com/Luksanss/Essentials/releases/latest)

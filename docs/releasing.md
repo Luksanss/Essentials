@@ -6,8 +6,8 @@ only the newest of them runs. The workflow is `.github/workflows/release.yml`; i
 update and writes its feed with `scripts/make-appcast.sh`. It's quickUschovna's and BetterTab's
 pipeline, with the stricter of the two wherever they differed. Written 2026-12-17.
 
-**It has never run.** Until the checklist below is done, a push to `main` builds nothing it can
-publish: the run fails at the first missing piece and says which one.
+It has run since 2026-12-17 (`v1.0.35`). If something from the checklist below goes missing, a push
+to `main` publishes nothing: the run fails at the first missing piece and says which one.
 
 ## Before the first release
 
@@ -16,10 +16,10 @@ workflow expects three secrets in the `release` environment: `SIGNING_CERT_P12`,
 `SIGNING_CERT_PASSWORD` and `SPARKLE_ED_PRIVATE_KEY`. § The secrets and § Updates say why each
 step is the way it is.
 
-**Steps 1 to 7 were done on 2026-12-17.** The `release` environment exists and only `main` can
-use it, it holds the three secrets, and the public key is in `Essentials/Info.plist`. What's
-left is step 8. The steps stay here for the day the certificate is renewed or a key is replaced.
-Only the secrets' names can be read back:
+**All of it was done on 2026-12-17.** The `release` environment exists and only `main` can use it,
+it holds the three secrets, and the public key is in `Essentials/Info.plist`. The steps stay here
+for the day the certificate is renewed or a key is replaced. Only the secrets' names can be read
+back:
 `gh secret list --env release --repo Luksanss/Essentials`.
 
 1. **Create the environment.** On GitHub, in Essentials' Settings → Environments → New
@@ -59,6 +59,9 @@ Only the secrets' names can be read back:
    `perf` commits since the last release.
 3. If that version's tag already exists, the run does nothing. To run it again by hand, use
    Actions → Release → Run workflow, on `main`. It refuses any other branch.
+4. If the merge is on `main` and no run starts, start it by hand the same way. On 2026-12-26 GitHub
+   answered the merge with a 502, wrote the merge commit and started nothing. A run that turns up
+   late publishes nothing twice, because of 3.
 
 Releases aren't notarized: that takes a Developer ID certificate, and the releases are signed with
 an Apple Development one. So on first launch users click Open Anyway in System Settings → Privacy
