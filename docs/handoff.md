@@ -28,9 +28,9 @@ ticket tracker; the next action below is the backlog.
 
 ## Working copy state
 
-- **`main`** gets `v1.5.0` by merging `dev` through a pull request. The repository is public, at
-  `github.com/Luksanss/Essentials`. The maintainer asked the agent to merge this one.
-- **`dev`** is pushed to `origin/dev`. There are no other branches and no worktrees.
+- **`main`** is at `8ddd083`, the merge of pull request 4 that `v1.5.0` was released from. The
+  repository is public, at `github.com/Luksanss/Essentials`.
+- **`dev`** has the same code as `main` and is pushed to `origin/dev`. There are no other branches and no worktrees.
 - **Builds** are in `build/DerivedData.noindex` (Debug and Release), signed with the maintainer's
   Apple Development certificate. macOS has registered both builds' Quick Actions, so **Finder's
   menu already has "Send with Úschovna" and "Compress with Essentials" from them**; the first
@@ -64,6 +64,10 @@ handoffs:
   fixed: the zone warned about a long MP4 that already fits, a double click on a preset's × deleted
   it, Send as Link didn't say that everything dropped goes, a late thumbnail could show the last
   file, and an old failure could come out with a later panel.
+
+After the release: the run's every step passed, `v1.5.0` is the latest release with its seven notes,
+and the appcast offers 1.5.0 as build 49. Whether Sparkle updated the maintainer's 1.0.41 to it
+isn't known yet.
 
 What was checked for the releases before is in the archived handoff. Not repeated since: the
 release scripts by hand.
