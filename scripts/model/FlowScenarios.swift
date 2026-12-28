@@ -179,7 +179,8 @@ func flowScenarios() -> [Scenario] {
             try expect(FileManager.default.fileExists(atPath: files[0].path), "the result exists")
             try expectEqual(model.lastClipboard, .files(files), "what the model says it copied")
             try expectEqual(model.bubbleContent, .fileCopied(title: "File copied", name: SplitName(head: "report", tail: " (Discord).mp4"),
-                                                             size: "19.2 MB", line: "From 2.4 GB · next to the original"), "the bubble")
+                                                             size: "19.2 MB", line: "−99 % · from 2.4 GB",
+                                                             place: "Show in Finder, next to the original", files: files), "the bubble")
             try expectEqual(model.iconGlyph, .done, "the icon after a job")
             let recent = try require(world.recent.first, "the Recent row")
             try expect(!recent.isLink, "a file's row")
@@ -222,7 +223,8 @@ func flowScenarios() -> [Scenario] {
             try expect(stamps.contains(folder.lastPathComponent), "the folder is named for the drop: \(folder.lastPathComponent)")
             try expect(files.allSatisfy { $0.deletingLastPathComponent() == folder }, "every result is in the one folder")
             try expectEqual(model.bubbleContent, .fileCopied(title: "Files copied", name: SplitName(head: "6 files"), size: "2.1 MB",
-                                                             line: "From 18.6 MB · in “\(folder.lastPathComponent)”"), "the bubble")
+                                                             line: "−89 % · from 18.6 MB",
+                                                             place: "Show in Finder, in “\(folder.lastPathComponent)”", files: files), "the bubble")
             // Several files are one row, named by their folder, with "6 files" in its line.
             let recent = try require(world.recent.first, "the Recent row")
             try expectEqual(world.recent.count, 1, "rows in Recent")
@@ -538,12 +540,12 @@ func flowScenarios() -> [Scenario] {
             try await until("it's refused again") { model.bubble != nil }
             model.clickedOutside()
             try expect(model.bubbleContent == nil, "a click elsewhere closes “too big”")
-            // The tiles and Custom… still take it.
+            // The tiles and Custom… still take it. (It won't fit Discord's limit; Instagram has none.)
             world.compressionTakes(0.1, for: 45_000_000_000)
-            model.drop([Files.wedding], on: .compress(presetID: "discord"), adding: false)
+            model.drop([Files.wedding], on: .compress(presetID: "instagram"), adding: false)
             try await until("the job is queued") { !world.jobs.isEmpty }
             try await world.finish()
-            try expectEqual(world.environment.copiedFiles.last?.map(\.lastPathComponent), ["wedding-4k-master (Discord).mp4"], "the compressed copy")
+            try expectEqual(world.environment.copiedFiles.last?.map(\.lastPathComponent), ["wedding-4k-master (Instagram).mp4"], "the compressed copy")
             // Custom… without a limit can make something too big to send: it's kept, and not sent.
             model.openCustom([Files.wedding])
             model.customSettings.compress.video.resolution = .original

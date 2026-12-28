@@ -23,11 +23,11 @@ struct DropZoneView: View {
             case .shelf:
                 ZoneSendArea(content: content, height: ZoneLayout.mainHeightOnShelf, spacing: 3)
                 ZoneShelf(content: content, hasStrip: true)
-                ZoneCustomTarget(isOver: content.over == .custom)
+                ZoneBottomRows(content: content, hasStrip: true)
             case .compressOnly:
                 ZoneHeader(content: content)
                 ZoneShelf(content: content, hasStrip: false)
-                ZoneCustomTarget(isOver: content.over == .custom)
+                ZoneBottomRows(content: content, hasStrip: false)
             }
         }
         .surfaceChrome(padding: EdgeInsets(all: ZoneLayout.padding), entrance: .fade)
@@ -37,7 +37,7 @@ struct DropZoneView: View {
         .padding(.bottom, height.rounded(.up) - height)
     }
 
-    private var height: CGFloat { ZoneLayout.height(of: content.shape) }
+    private var height: CGFloat { ZoneLayout.height(of: content) }
 }
 
 /// The zone's voice: the mark, what the drop would make, and the line under it. Accent while any
@@ -197,7 +197,7 @@ private struct ZoneTile: View {
                 Text(tile.hint)
                     .surfaceFont(11)
                     .lineLimit(1)
-                    .foregroundStyle(tokens.fg2)
+                    .foregroundStyle(tile.isWarning ? tokens.orange : tokens.fg2)
             }
             .foregroundStyle(tokens.fg)
             .frame(maxWidth: .infinity)
@@ -212,9 +212,102 @@ private struct ZoneTile: View {
     }
 }
 
+/// Under the tiles: the presets after the first three, one line each, and Custom… last, two to a
+/// row. With three presets that's Custom… alone, as in the design.
+private struct ZoneBottomRows: View {
+    let content: ZoneContent
+    let hasStrip: Bool
+
+    var body: some View {
+        let tiles = content.smallTiles
+        VStack(spacing: ZoneLayout.gap) {
+            ForEach(0..<(tiles.count / 2 + 1), id: \.self) { row in
+                HStack(spacing: ZoneLayout.gap) {
+                    ForEach(tiles.dropFirst(row * 2).prefix(2), id: \.presetID) { tile in
+                        ZoneSmallTile(tile: tile, hasStrip: hasStrip, over: content.over)
+                            .frame(width: ZoneLayout.smallTileWidth)
+                    }
+                    if row == tiles.count / 2 {
+                        ZoneCustomTarget(isOver: content.over == .custom, isBeside: tiles.count % 2 == 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A preset beyond the first three: its name and hint in one line, and when quickUschovna is on,
+/// the arrow at its end for "then send".
+private struct ZoneSmallTile: View {
+    let tile: ZoneContent.Tile
+    let hasStrip: Bool
+    let over: DropTarget?
+
+    @Environment(\.surfaceTokens) private var tokens
+
+    private var name: some View {
+        Text(tile.name)
+            .surfaceFont(12, .semibold)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder private var glyphAndName: some View {
+        GlyphLine(.compress, size: 14)
+        name.fixedSize()
+    }
+
+    var body: some View {
+        let isOverBody = over == .compress(presetID: tile.presetID)
+        let isOverStrip = over == .compressThenSend(presetID: tile.presetID)
+        HStack(spacing: 0) {
+            // As much as there's room for: the title says the rest once the drag is over it. The
+            // longest name (`PresetRules.longestName`) has just enough by itself.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    glyphAndName
+                    Text(tile.hint)
+                        .surfaceFont(11)
+                        .fixedSize()
+                        .foregroundStyle(tile.isWarning ? tokens.orange : tokens.fg2)
+                }
+                HStack(spacing: 5) { glyphAndName }
+                name.fixedSize()
+                name
+            }
+            .foregroundStyle(tile.isWarning ? tokens.orange : tokens.fg)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { ZoneTint(isOn: isOverBody) }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(tile.name), \(tile.hint)")
+            if hasStrip {
+                HStack(spacing: 0) {
+                    Rectangle()
+                        .fill(tokens.separator)
+                        .frame(width: ZoneLayout.stripRule)
+                    GlyphLine(.send, size: 12)
+                        .highlightedForeground(isOverStrip ? tokens.fg : tokens.fg2)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(width: ZoneLayout.smallStripWidth - ZoneLayout.border)
+                .background { ZoneTint(isOn: isOverStrip) }
+                .help("Compress, then send")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Compress for \(tile.name), then send")
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: ZoneBorder.radius - ZoneLayout.border, style: .circular))
+        .padding(ZoneLayout.border)
+        .frame(height: ZoneLayout.customHeight)
+        .overlay { ZoneBorder(isAccent: isOverBody || isOverStrip) }
+    }
+}
+
 /// Custom…: one row under the tiles. A drop on it opens the settings; nothing compresses yet.
 private struct ZoneCustomTarget: View {
     let isOver: Bool
+    /// A small tile has the row's other half, so there's room for the name alone.
+    var isBeside = false
 
     @Environment(\.surfaceTokens) private var tokens
 
@@ -223,9 +316,11 @@ private struct ZoneCustomTarget: View {
             GlyphLine(.custom, size: 14)
             Text("Custom…")
                 .surfaceFont(12, .semibold)
-            Text("choose settings after the drop")
-                .surfaceFont(11)
-                .foregroundStyle(tokens.fg2)
+            if !isBeside {
+                Text("choose settings after the drop")
+                    .surfaceFont(11)
+                    .foregroundStyle(tokens.fg2)
+            }
         }
         .lineLimit(1)
         .foregroundStyle(tokens.fg)

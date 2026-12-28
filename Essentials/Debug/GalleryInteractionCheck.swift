@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import CoreImage
 import SwiftUI
 
 /// Clicks through the surfaces' controls and checks that each one reports what it should.
@@ -18,6 +19,8 @@ enum GalleryInteractionCheck {
         panel(&check)
         bubbles(&check)
         custom(&check)
+        dragging(&check)
+        codes(&check)
         let summary = check.failures == 0 ? "All \(check.count) checks passed." : "\(check.failures) of \(check.count) checks FAILED."
         return (check.lines.joined(separator: "\n") + "\n" + summary + "\n", check.failures)
     }
@@ -101,6 +104,39 @@ enum GalleryInteractionCheck {
         check.click("presets level: ‹ Compressor", stage, actions, at: (100, 20), expects: ["showMainPanel"])
         stage.close()
 
+        // The rows are 28 pt apart from 62, and the pointed-at one has its buttons at its right.
+        content.presets = [
+            .init(id: "discord", name: "Discord", hint: "Up to 20 MB", canMoveDown: true),
+            .init(id: "kept-1", name: "Client", hint: "Up to 50 MB", isKept: true, canMoveUp: true),
+        ]
+        stage = Stage(PanelView(content: content, actions: actions).environment(\.showsRowHovered, "kept-1"))
+        check.click("presets level: × on the user’s own", stage, actions, at: (236, 104), expects: ["askToDeletePreset kept-1"])
+        check.click("presets level: ˄", stage, actions, at: (258, 104), expects: ["movePreset kept-1 -1"])
+        check.click("presets level: ˅ on the last one is dimmed", stage, actions, at: (280, 104), expects: [])
+        stage.close()
+        stage = Stage(PanelView(content: content, actions: actions).environment(\.showsRowHovered, "discord"))
+        check.click("presets level: ˅", stage, actions, at: (280, 76), expects: ["movePreset discord 1"])
+        check.click("presets level: a shipped one has no ×", stage, actions, at: (236, 76), expects: [])
+        stage.close()
+        content.presets[1].isAsking = true
+        stage = Stage(PanelView(content: content, actions: actions))
+        check.click("presets level: Cancel", stage, actions, at: (258, 104), expects: ["keepAskedPreset"])
+        check.click("presets level: where the × was, for a double click", stage, actions, at: (236, 104), expects: ["keepAskedPreset"])
+        check.click("presets level: Delete", stage, actions, at: (190, 104), expects: ["deletePreset kept-1"])
+        stage.close()
+
+        content.level = .main
+        stage = Stage(PanelView(content: content, actions: actions).environment(\.showsRowHovered, link.uuidString))
+        check.click("panel: a pointed-at link’s QR button", stage, actions, at: (252, 85.5), expects: ["showCode \(link)"])
+        check.click("panel: and its ↗ beside it", stage, actions, at: (276, 85.5), expects: ["openRecent \(link)"])
+        check.click("panel: and the row itself", stage, actions, at: (200, 85.5), expects: ["copyRecent \(link)"])
+        stage.close()
+        content.level = .code
+        content.code = .init(text: "https://www.uschovna.cz/zasilka/A1B2/", name: SplitName(head: "mix-master-v3.wav"), expires: "Expires Oct 18")
+        stage = Stage(PanelView(content: content, actions: actions))
+        check.click("code level: ‹ Recent", stage, actions, at: (100, 20), expects: ["showMainPanel"])
+        stage.close()
+
         content.level = .main
         content.tools[0].sender?.isEditing = true
         stage = Stage(PanelView(content: content, actions: actions))
@@ -116,6 +152,12 @@ enum GalleryInteractionCheck {
         var stage = Stage(BubbleView(content: .linkCopied(name: SplitName(head: "report.mov"), size: "2.4 GB", expires: "Expires Oct 18"),
                                      actions: actions))
         check.click("bubble: anywhere on “Link copied”", stage, actions, at: (150, 35), expects: ["bubbleClicked"])
+        stage.close()
+
+        stage = Stage(BubbleView(content: .wontFit(title: "talk.mov won’t fit in 20 MB", line: "Even at the lowest quality it’s about 27 MB.", sendLabel: "Send as Link"),
+                                 actions: actions))
+        check.click("bubble: Send as Link", stage, actions, at: (100, 79), expects: ["sendInstead"])
+        check.click("bubble: Not Now, under “won’t fit”", stage, actions, at: (196, 79), expects: ["dontSendInstead"])
         stage.close()
 
         stage = Stage(BubbleView(content: .notAnswering(name: SplitName(head: "report.mov")), actions: actions))
@@ -215,9 +257,71 @@ enum GalleryInteractionCheck {
                          "\(stage.popUps.map(\.selectedIndex))")
         }
 
+        check.click("custom: Keep as Preset", stage, actions, at: (245, 20), expects: ["startNamingPreset"])
         check.click("custom: Cancel", stage, actions, at: (160, 491), expects: ["cancelCustomCompression"])
         check.click("custom: Compress", stage, actions, at: (242, 491), expects: ["startCustomCompression"])
         stage.close()
+
+        var naming = content
+        naming.keeping = .naming(error: nil)
+        let named = Stage(CustomCompressionView(content: naming, actions: actions))
+        check.expect("custom: naming has a text field", named.textFields.count == 1, "\(named.textFields.count) fields")
+        check.expect("custom: naming leaves the height alone", named.surfaceHeight == 515, "height \(named.surfaceHeight)")
+        check.click("custom: Cancel beside the name", named, actions, at: (190, 491), expects: ["stopNamingPreset"])
+        check.click("custom: Keep", named, actions, at: (260, 491), expects: ["keepPreset"])
+        named.close()
+    }
+
+    // MARK: Dragging files out
+
+    /// The bubble and a Recent row hand their files over as a drag, and a press that doesn't move is
+    /// still a click. The drag itself is stopped at the last step: only a real mouse can make one.
+    private static func dragging(_ check: inout Check) {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "essentials-drag-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = ["one (Discord).mp4", "two (Discord).mp4"].map { folder.appending(path: $0) }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in files { try? Data("x".utf8).write(to: file) }
+        let gone = folder.appending(path: "gone (Discord).mp4")
+
+        let actions = RecordingActions()
+        var stage = Stage(BubbleView(content: .fileCopied(title: "Files copied", name: SplitName(head: "3 files"), size: "2 MB", line: "−88 % · from 18 MB",
+                                                          place: "", files: files + [gone]), actions: actions))
+        check.click("bubble: anywhere on “Files copied”", stage, actions, at: (150, 35), expects: ["bubbleClicked"])
+        check.click("bubble: its very edge", stage, actions, at: (3, 60), expects: ["bubbleClicked"])
+        check.drag("bubble: dragging it takes out the files that are there", stage, actions, from: (150, 35), to: (150, 90), expects: files)
+        stage.close()
+        stage = Stage(BubbleView(content: .fileCopied(title: "File copied", name: SplitName(head: "gone"), size: "2 MB", line: "", place: "", files: [gone]),
+                                 actions: actions))
+        check.drag("bubble: nothing to drag once the file is gone", stage, actions, from: (150, 35), to: (150, 90), expects: [])
+        stage.close()
+
+        let row = id(4)
+        let content = PanelContent(level: .main, ready: nil, activity: [],
+                                   recent: .init(rows: [.init(id: row, isLink: false, name: SplitName(head: "2 files"), meta: "2 MB", style: .normal,
+                                                              tooltip: "", files: files)], emptyText: ""),
+                                   tools: [], launchAtLogin: true, quitConfirmation: nil, presets: [])
+        stage = Stage(PanelView(content: content, actions: actions))
+        check.click("panel: a file row that can be dragged still copies", stage, actions, at: (100, 46), expects: ["copyRecent \(row)"])
+        check.click("panel: and its magnifier still shows it", stage, actions, at: (276, 46.5), expects: ["openRecent \(row)"])
+        check.drag("panel: dragging the row takes out its files", stage, actions, from: (100, 46), to: (60, 60), expects: files)
+        stage.close()
+    }
+
+    // MARK: QR codes
+
+    /// The code, as it's drawn on its card, read back by the system's own reader.
+    private static func codes(_ check: inout Check) {
+        for text in ["https://www.uschovna.cz/zasilka/A1B2C3D4E5F6G7H8-Q2W/", "https://www.uschovna.cz/zasilka/" + String(repeating: "AB12-", count: 24)] {
+            for scheme in [ColorScheme.light, .dark] {
+                let renderer = ImageRenderer(content: QRCodeCard(text: text).environment(\.displayScale, 2).environment(\.colorScheme, scheme)
+                    .padding(20).background(scheme == .dark ? Color.black : .gray))
+                renderer.scale = 2
+                let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+                let read = renderer.cgImage.map { detector?.features(in: CIImage(cgImage: $0)).compactMap { ($0 as? CIQRCodeFeature)?.messageString } ?? [] }
+                check.expect("code: \(text.count) characters read back, \(scheme == .dark ? "dark" : "light")", read == [text], "\(read ?? [])")
+            }
+        }
     }
 
     private static func id(_ number: Int) -> UUID {
@@ -239,6 +343,23 @@ private struct Check {
             failures += 1
             lines.append("FAIL  \(name): got \(got())")
         }
+    }
+
+    /// A drag from a point of the surface, and exactly the files it should have started with (none:
+    /// no drag at all). It's played up to where AppKit would take over, and then over.
+    mutating func drag(_ name: String, _ stage: Stage, _ actions: RecordingActions, from: (CGFloat, CGFloat), to: (CGFloat, CGFloat),
+                       expects files: [URL]) {
+        actions.calls = []
+        var started: [URL] = []
+        for source in stage.dragSources {
+            source.begin = { view, items, _ in
+                started += items.compactMap { $0.item as? URL }
+                view.finish()
+            }
+        }
+        stage.drag(from: from, to: to)
+        let calls = files.isEmpty ? [] : ["setDraggingOut true", "setDraggingOut false"]
+        expect(name, started.map(\.path) == files.map(\.path) && actions.calls == calls, "\(started.map(\.lastPathComponent)), \(actions.calls)")
     }
 
     /// A click at a point of the surface, and exactly the calls it should have made.
@@ -280,6 +401,8 @@ private final class Stage {
     }
 
     var textFields: [NSTextField] { descendants(of: host) }
+
+    var dragSources: [FileDragView] { descendants(of: host) }
 
     /// The pop-up buttons' AppKit halves, top to bottom.
     var popUps: [PopUpAnchorView] {
@@ -374,5 +497,18 @@ private final class RecordingActions: SurfaceActions {
     func quitNow() { calls.append("quitNow") }
     func startCustomCompression() { calls.append("startCustomCompression") }
     func cancelCustomCompression() { calls.append("cancelCustomCompression") }
+    var presetNameDraft = ""
+    func sendInstead() { calls.append("sendInstead") }
+    func dontSendInstead() { calls.append("dontSendInstead") }
+    func setDraggingOut(_ dragging: Bool) { calls.append("setDraggingOut \(dragging)") }
+    func setRecentHovered(_ id: UUID, _ hovered: Bool) {}
+    func showCode(_ id: UUID) { calls.append("showCode \(id)") }
+    func movePreset(_ id: String, by offset: Int) { calls.append("movePreset \(id) \(offset)") }
+    func askToDeletePreset(_ id: String) { calls.append("askToDeletePreset \(id)") }
+    func keepAskedPreset() { calls.append("keepAskedPreset") }
+    func deletePreset(_ id: String) { calls.append("deletePreset \(id)") }
+    func startNamingPreset() { calls.append("startNamingPreset") }
+    func keepPreset() { calls.append("keepPreset") }
+    func stopNamingPreset() { calls.append("stopNamingPreset") }
 }
 #endif

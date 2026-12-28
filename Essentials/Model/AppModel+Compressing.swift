@@ -5,15 +5,12 @@ import os
 // on Custom… opens its settings first. The prototype's `compress`, `custGo` and `custCancel`.
 
 extension AppModel {
-    /// The presets on the zone's shelf: the first three of the list (spec sheet § The drop zone).
-    static var shelfPresets: [CompressPreset] { Array(CompressPreset.shipped.prefix(3)) }
-
     // MARK: Presets
 
     /// A drop on a preset's tile, or on its "then send" strip: compresses every item with that
     /// preset, and with `thenSend` sends the results as one link.
     func compress(_ urls: [URL], presetID: String, thenSend: Bool) {
-        guard let preset = CompressPreset.shipped(presetID) else {
+        guard let preset = preset(presetID) else {
             logger.error("No preset called \(presetID, privacy: .public)")
             return
         }
@@ -25,7 +22,7 @@ extension AppModel {
     /// Finder's Quick Actions › Compress with Essentials: the first preset, for those of the items
     /// that exist and are videos or images. Only while the Compressor is on. It never sends.
     func compressFromFinder(_ urls: [URL]) {
-        guard compressOn, let preset = CompressPreset.shipped.first else {
+        guard compressOn, let preset = presets.first else {
             logger.info("Ignored \(urls.count, privacy: .public) item(s) from Finder: the Compressor is off")
             return
         }
@@ -60,7 +57,7 @@ extension AppModel {
                                    compression: compression, thenSend: thenSend)
             if thenSend {
                 // How long the upload will take is guessed from how big the results will be.
-                job.estimatedOutputBytes = await Self.estimates(for: items, settings: ["": compression.settings], service: service)[""]
+                job.estimatedOutputBytes = await Self.estimates(for: items, settings: ["": compression.settings], service: service)[""]?.bytes
                 job.chainSplit = self.chainSplit(compressing: bytes, uploading: job.estimatedOutputBytes ?? bytes)
             }
             guard self.arrived(drop) else { return }
@@ -82,18 +79,27 @@ extension AppModel {
 
     /// About how big the results of compressing `items` would be under each of `settings` (keyed
     /// as given), from what's known without opening the files: each is looked up once
-    /// (`CompressService.quickInfo`), then estimated for every key. Empty if any of them isn't
-    /// something the compressor knows. Off the main actor: Spotlight may take a moment.
+    /// (`CompressService.quickInfo`), then estimated for every key, with the files that won't fit
+    /// a size limit counted. Empty if any of them isn't something the compressor knows. Off the
+    /// main actor: Spotlight may take a moment.
     @concurrent
     nonisolated static func estimates(for items: [URL], settings: [String: CompressSettings],
-                                      service: CompressServiceBox) async -> [String: Int64] {
+                                      service: CompressServiceBox) async -> [String: PresetEstimate] {
         var infos: [MediaInfo] = []
         for item in items {
             guard let info = await service.service.quickInfo(for: item) else { return [:] }
             infos.append(info)
         }
         return settings.mapValues { settings in
-            infos.reduce(0) { $0 + service.service.estimatedBytes(for: $1, settings: settings) }
+            infos.reduce(into: PresetEstimate()) { estimate, info in
+                // It may stay as it is, however long it is: no telling before it's opened.
+                if info.kind == .video, settings.video.mayLeaveAlone(info.url, bytes: info.bytes) {
+                    estimate.add(info.bytes, limit: nil)
+                    return
+                }
+                let limit = info.kind == .video ? settings.video.sizeLimit.bytes : settings.photo.sizeLimit.bytes
+                estimate.add(service.service.estimatedBytes(for: info, settings: settings), limit: limit)
+            }
         }
     }
 
@@ -107,6 +113,8 @@ extension AppModel {
         guard !items.isEmpty, !isQuitting else { return }
         closeForDrop()
         hideBubble()
+        stopNamingPreset()
+        keptPresetName = nil
         let infos = items.map { MediaInfo(url: $0, kind: MediaKind.of($0) ?? .video, bytes: FileMeasure.fileSize(of: $0)) }
         custom = CustomDraft(items: items, infos: infos, date: .now)
         let service = CompressServiceBox(compressService)
@@ -132,6 +140,7 @@ extension AppModel {
     func startCustomCompression() {
         guard let draft = custom else { return }
         custom = nil
+        stopNamingPreset()
         let settings = customSettings
         compress(draft.items,
                  compression: Job.Compression(presetID: CompressPreset.customID, label: CompressPreset.customName,
@@ -142,6 +151,7 @@ extension AppModel {
     /// Cancel, Esc, a click elsewhere or a click on the icon: the settings close and nothing is made.
     func cancelCustomCompression() {
         custom = nil
+        stopNamingPreset()
     }
 }
 

@@ -24,12 +24,11 @@ extension AppModel {
         missingRecordIDs = Set(history.filter(Self.isMissing).map(\.id))
     }
 
-    /// Whether a files row has nothing left to stand for: the file is gone, or for several files
-    /// their folder is, or every one of them has left it. A link is never missing.
+    /// Whether a files row has nothing left to stand for: every file is gone, or the folder they
+    /// were put in is. A link is never missing.
     private static func isMissing(_ record: HistoryRecord) -> Bool {
-        guard case .files(let urls, _, _) = record.content, let location = record.location else { return false }
-        let manager = FileManager.default
-        return !manager.fileExists(atPath: location.path) || !urls.contains { manager.fileExists(atPath: $0.path) }
+        guard case .files(_, let folder, _) = record.content else { return false }
+        return record.presentFiles.isEmpty || folder.map { !FileManager.default.fileExists(atPath: $0.path) } ?? false
     }
 
     /// A click on a Recent row: the link goes on the clipboard again, or the files do.
@@ -38,8 +37,8 @@ extension AppModel {
         switch record.content {
         case .link(let url, _):
             copyToClipboard(link: url)
-        case .files(let urls, _, _):
-            let present = urls.filter { FileManager.default.fileExists(atPath: $0.path) }
+        case .files:
+            let present = record.presentFiles
             guard !present.isEmpty else {
                 // Moved or deleted since the panel opened: the row goes.
                 refreshHistory()

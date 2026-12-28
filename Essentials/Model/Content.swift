@@ -48,8 +48,11 @@ nonisolated struct ZoneContent: Equatable, Sendable {
         var presetID: String
         /// "Discord"
         var name: String
-        /// "Up to 20 MB", or the photo hint while only images are dragged.
+        /// "Up to 20 MB", or the photo hint while only images are dragged. "Won’t fit" when a
+        /// dragged file can't get under the preset's size limit.
         var hint: String
+        /// The hint is orange: "Won’t fit".
+        var isWarning = false
     }
 
     var shape: Shape
@@ -70,6 +73,9 @@ nonisolated struct ZoneContent: Equatable, Sendable {
     var mainTarget: DropTarget?
     /// The first three presets; empty when `shape` is `.sendOnly`.
     var tiles: [Tile]
+    /// The presets after those, up to three the user kept or moved down: one line each, beside
+    /// Custom….
+    var smallTiles: [Tile] = []
     /// The target under the pointer, if any. Over the menu-bar icon it's the first target.
     var over: DropTarget?
 }
@@ -94,14 +100,27 @@ nonisolated enum ZoneLayout {
     static let bodyHeight: CGFloat = 54
     static let bodyHeightAlone: CGFloat = 62
     static let customHeight: CGFloat = 30
+    /// A small tile's "then send" end, at its right, and the hairline before it.
+    static let smallStripWidth: CGFloat = 32
 
-    static func height(of shape: ZoneContent.Shape) -> CGFloat {
-        switch shape {
+    /// How tall the zone is. The small tiles share the bottom rows with Custom…, two to a row, so
+    /// a fourth preset changes nothing and a fifth or sixth adds a row.
+    static func height(of shape: ZoneContent.Shape, smallTiles: Int = 0) -> CGFloat {
+        let rows = CGFloat(smallTiles / 2 + 1)
+        let bottom = rows * customHeight + (rows - 1) * gap
+        return switch shape {
         case .sendOnly: padding + mainHeightAlone + padding
-        case .shelf: padding + mainHeightOnShelf + gap + tileHeight(hasStrip: true) + gap + customHeight + padding
-        case .compressOnly: padding + headerHeight + gap + tileHeight(hasStrip: false) + gap + customHeight + padding
+        case .shelf: padding + mainHeightOnShelf + gap + tileHeight(hasStrip: true) + gap + bottom + padding
+        case .compressOnly: padding + headerHeight + gap + tileHeight(hasStrip: false) + gap + bottom + padding
         }
     }
+
+    static func height(of content: ZoneContent) -> CGFloat {
+        height(of: content.shape, smallTiles: content.smallTiles.count)
+    }
+
+    /// How wide a small tile is, or Custom… beside one.
+    static let smallTileWidth = (SurfaceMetrics.width - 2 * padding - gap) / 2
 
     /// A whole tile, border included: 81.5 with a strip (1.5 + 24 + 0.5 + 54 + 1.5), 65 without.
     static func tileHeight(hasStrip: Bool) -> CGFloat {
@@ -141,7 +160,20 @@ nonisolated enum ZoneLayout {
             }
         }
         y += tileHeight(hasStrip: hasStrip) + gap
-        frames.append((.custom, CGRect(x: padding, y: y, width: width, height: customHeight)))
+        // Two to a row, Custom… last: alone in its row, it has the whole width.
+        for (index, tile) in content.smallTiles.enumerated() {
+            let x = padding + CGFloat(index % 2) * (smallTileWidth + gap)
+            let frame = CGRect(x: x, y: y + CGFloat(index / 2) * (customHeight + gap), width: smallTileWidth, height: customHeight)
+            let end = hasStrip ? smallStripWidth : 0
+            frames.append((.compress(presetID: tile.presetID), CGRect(x: x, y: frame.minY, width: frame.width - end, height: customHeight)))
+            if hasStrip {
+                frames.append((.compressThenSend(presetID: tile.presetID), CGRect(x: frame.maxX - end, y: frame.minY, width: end, height: customHeight)))
+            }
+        }
+        let small = content.smallTiles.count
+        let isBeside = small % 2 == 1
+        frames.append((.custom, CGRect(x: isBeside ? padding + smallTileWidth + gap : padding, y: y + CGFloat(small / 2) * (customHeight + gap),
+                                       width: isBeside ? smallTileWidth : width, height: customHeight)))
         return frames
     }
 
@@ -163,9 +195,10 @@ nonisolated enum ZoneLayout {
 nonisolated enum BubbleContent: Equatable, Sendable {
     /// "Link copied" · name · size · "Expires Oct 18". A click opens the link; ↗ on hover.
     case linkCopied(name: SplitName, size: String, expires: String)
-    /// "File copied" or "Files copied" · name · size · "From 2.4 GB · next to the original". A
-    /// click shows it in Finder; a magnifier on hover.
-    case fileCopied(title: String, name: SplitName, size: String, line: String)
+    /// "File copied" or "Files copied" · name · size · "−99 % · from 2.4 GB". A click shows it in
+    /// Finder; a magnifier on hover. `files` are what it's about: the picture is of the first, and
+    /// they can be dragged out. `place` says where they are, in a tooltip.
+    case fileCopied(title: String, name: SplitName, size: String, line: String, place: String, files: [URL])
     /// "Your email (the sender)", the field, and `hint`: "Press Return to send report.mov." or,
     /// in red, "That doesn’t look like an email address."
     case email(hint: String, isError: Bool)
@@ -176,6 +209,10 @@ nonisolated enum BubbleContent: Equatable, Sendable {
     /// A compression that failed: a red disc, a title and one line. Not in the design, which has
     /// no failure for the Compressor; it borrows "Not answering"'s shape without the button.
     case failed(title: String, line: String)
+    /// "talk.mov won’t fit in 20 MB" · "Even at the lowest quality it’s about 27 MB." · Send as
+    /// Link (`sendLabel`: "Send All 3 as Link" when more was dropped than what won't fit), Not
+    /// Now. Not in the design either.
+    case wontFit(title: String, line: String, sendLabel: String)
     /// "Ready to send" · name · size · "Hold ⌥ as you drop to add more." · Send, Clear
     case readyToSend(name: SplitName, size: String)
     /// First launch, with an old app still running: a title, a sentence, a note, and `quitLabel`
@@ -191,6 +228,8 @@ nonisolated struct PanelContent: Equatable, Sendable {
         case main
         /// One level down from Compressor's row: "‹ Compressor", then the presets.
         case presets
+        /// One level down from a link in Recent: "‹ Recent", then its QR code.
+        case code
     }
 
     /// "Ready to send": what ⌥-drops have collected.
@@ -234,6 +273,17 @@ nonisolated struct PanelContent: Equatable, Sendable {
         var style: Style
         /// "Copy the link again", "Copy the file again", "Copy the files again"
         var tooltip: String
+        /// Compressed files, which can be dragged out of the row. Empty for a link.
+        var files: [URL] = []
+    }
+
+    /// A link's QR code, for a phone's camera.
+    struct Code: Equatable, Sendable {
+        /// The link itself, as the code spells it.
+        var text: String
+        var name: SplitName
+        /// "Expires Oct 18"
+        var expires: String
     }
 
     struct Recent: Equatable, Sendable {
@@ -289,6 +339,12 @@ nonisolated struct PanelContent: Equatable, Sendable {
         var name: String
         /// "Up to 20 MB", or "1080p · 1080 px wide" when videos and photos differ.
         var hint: String
+        /// The user kept it, so it can be deleted.
+        var isKept = false
+        var canMoveUp = false
+        var canMoveDown = false
+        /// The row asks "Delete?".
+        var isAsking = false
     }
 
     var level: Level
@@ -305,6 +361,8 @@ nonisolated struct PanelContent: Equatable, Sendable {
     var quitConfirmation: String?
     /// The presets level's rows.
     var presets: [PresetRow]
+    /// The code level's link.
+    var code: Code?
 }
 
 // MARK: Custom compression
@@ -333,6 +391,18 @@ nonisolated struct CustomContent: Equatable, Sendable {
     var canSend: Bool
     /// "Compress", or "Compress & Send"
     var actionLabel: String
+    /// What the header has at its right: a way to keep the settings, or that they were just kept.
+    enum Keeping: Equatable, Sendable {
+        /// "Keep as Preset"
+        case offered
+        /// The same, dimmed: there's no room for another.
+        case full
+        /// The bottom row is a field for the name, with what's wrong with it, if anything.
+        case naming(error: String?)
+        /// "✓ Kept as Sketches"
+        case kept(name: String)
+    }
+    var keeping: Keeping = .offered
 }
 
 // MARK: What the views report
@@ -356,6 +426,11 @@ protocol SurfaceActions: AnyObject {
     /// Quit Both / Quit It, and Not Now, in the first-launch bubble.
     func quitOldApps()
     func keepOldApps()
+    /// Send as Link, and Not Now, for a file that won't fit.
+    func sendInstead()
+    func dontSendInstead()
+    /// Files are being dragged out of the bubble or a Recent row (true), or were let go (false).
+    func setDraggingOut(_ dragging: Bool)
 
     // The panel
     func cancelJob(_ id: UUID)
@@ -363,6 +438,10 @@ protocol SurfaceActions: AnyObject {
     func copyRecent(_ id: UUID)
     /// A Recent row's trailing button: opens the link in the browser, or shows the files in Finder.
     func openRecent(_ id: UUID)
+    /// The pointer came onto a Recent row or left it: Space shows the row's files.
+    func setRecentHovered(_ id: UUID, _ hovered: Bool)
+    /// A link row's QR button.
+    func showCode(_ id: UUID)
     func setTool(_ tool: Tool, on: Bool)
     /// A tool row's note action: Quit It, or Open Settings.
     func toolNoteAction(_ tool: Tool)
@@ -372,6 +451,11 @@ protocol SurfaceActions: AnyObject {
     func endEditingEmail()
     func showPresets()
     func showMainPanel()
+    /// The presets level: a row's arrows, its ×, and then Cancel or Delete.
+    func movePreset(_ id: String, by offset: Int)
+    func askToDeletePreset(_ id: String)
+    func keepAskedPreset()
+    func deletePreset(_ id: String)
     func toggleLaunchAtLogin()
     func checkForUpdates()
     /// "Quit Essentials"; then Cancel or Quit under "Quit while working?".
@@ -385,4 +469,9 @@ protocol SurfaceActions: AnyObject {
     func startCustomCompression()
     /// Cancel. Esc and a click elsewhere do the same through the model.
     func cancelCustomCompression()
+    /// "Keep as Preset", the name being typed, Keep (and Return in the field), and Cancel.
+    func startNamingPreset()
+    var presetNameDraft: String { get set }
+    func keepPreset()
+    func stopNamingPreset()
 }

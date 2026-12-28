@@ -13,9 +13,12 @@ final class MacEnvironment: AppEnvironment {
     private let changesSystemSettings: Bool
     /// Launch at Login as a simulated run shows it.
     private var pretendLaunchAtLogin = true
+    /// Quick Look. Nil in the model's tests, which use this class for its clipboard alone.
+    private let preview: (any FilePreviewing)?
 
-    init(pasteboard: NSPasteboard = .general, changesSystemSettings: Bool = true) {
+    init(pasteboard: NSPasteboard = .general, changesSystemSettings: Bool = true, preview: (any FilePreviewing)? = nil) {
         self.pasteboard = pasteboard
+        self.preview = preview
         self.changesSystemSettings = changesSystemSettings
     }
 
@@ -37,6 +40,21 @@ final class MacEnvironment: AppEnvironment {
 
     func showInFinder(_ urls: [URL]) {
         NSWorkspace.shared.activateFileViewerSelecting(urls)
+    }
+
+    func openPreview(of urls: [URL]) {
+        preview?.open(urls)
+    }
+
+    func closePreview() {
+        preview?.close()
+    }
+
+    var isPreviewOpen: Bool { preview?.isOpen ?? false }
+
+    /// Only on a trackpad that can, with a finger on it, which there is during a drag.
+    func tick() {
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
     }
 
     var isLaunchAtLoginOn: Bool { changesSystemSettings ? LaunchAtLogin.isEnabled : pretendLaunchAtLogin }
@@ -65,6 +83,13 @@ final class MacEnvironment: AppEnvironment {
     func quit() {
         NSApp.terminate(nil)
     }
+}
+
+/// Quick Look, as far as the environment is concerned (`FilePreview`).
+protocol FilePreviewing: AnyObject {
+    func open(_ urls: [URL])
+    func close()
+    var isOpen: Bool { get }
 }
 
 /// Finder's two Quick Actions, which follow their tools: with quickUschovna off, Send with Úschovna

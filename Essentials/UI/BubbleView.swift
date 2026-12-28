@@ -6,7 +6,7 @@ extension EnvironmentValues {
 }
 
 /// The bubble under the icon (spec sheet § Bubbles), including its chrome and shadow room: a
-/// 28 pt disc and up to four lines, in one of eight versions. A click anywhere on it goes to
+/// 28 pt disc (for files, a picture of the first) and up to four lines. A click anywhere on it goes to
 /// `actions.bubbleClicked()`, except on its buttons and in the email field, and the pointer
 /// coming and going is reported, because a "copied" bubble stays while it's hovered.
 struct BubbleView: View {
@@ -29,7 +29,11 @@ struct BubbleView: View {
                 isHovered = hovered
                 actions.setBubbleHovered(hovered)
             }
-            .onTapGesture { actions.bubbleClicked() }
+            .onTapGesture {
+                // A bubble with files takes its own clicks: a press there may become a drag.
+                if case .fileCopied = content { return }
+                actions.bubbleClicked()
+            }
             .surfaceWindow(entrance: .slideIn)
     }
 
@@ -41,10 +45,9 @@ struct BubbleView: View {
                          line: expires.hasPrefix("Expires") ? expires : "Expires \(expires)",
                          hoverIcon: .openArrow, hoverHelp: "Open in browser", isHovered: hovered,
                          open: actions.bubbleClicked)
-        case .fileCopied(let title, let name, let size, let line):
-            CopiedBubble(title: title, name: name, size: size, line: line,
-                         hoverIcon: .magnifier, hoverHelp: "Show in Finder", isHovered: hovered,
-                         open: actions.bubbleClicked)
+        case .fileCopied(let title, let name, let size, let line, let place, let files):
+            FilesBubble(title: title, name: name, size: size, line: line, place: place, files: files,
+                        isHovered: hovered, actions: actions)
         case .email(let hint, let isError):
             EmailBubble(hint: hint, isError: isError, actions: actions)
         case .tooBig(let title):
@@ -54,6 +57,14 @@ struct BubbleView: View {
             NotAnsweringBubble(name: name, retry: actions.retry)
         case .failed(let title, let line):
             NoticeBubble(color: SurfaceTokens.errorBadge, title: title, line: line)
+        case .wontFit(let title, let line, let sendLabel):
+            NoticeBubble(color: SurfaceTokens.errorBadge, title: title, line: line) {
+                HStack(spacing: 8) {
+                    SurfaceButton(title: sendLabel, action: actions.sendInstead)
+                    SurfaceButton(title: "Not Now", isProminent: false, action: actions.dontSendInstead)
+                }
+                .padding(.top, 8)
+            }
         case .readyToSend(let name, let size):
             ReadyBubble(name: name, size: size, send: actions.sendCollected, clear: actions.clearCollected)
         case .oldApps(let title, let body, let note, let quitLabel):
@@ -109,8 +120,51 @@ private struct MarkDisc: View {
     }
 }
 
-/// "Link copied" and "File copied": what was made, and a line about it. A click opens the link or
-/// shows the file in Finder, so ↗ or a magnifier shows while the pointer is over the bubble.
+/// "File copied": a picture of what was made in the disc's place, its name and size, and how much
+/// smaller it is. A click shows it in Finder, which the magnifier on the picture says under the
+/// pointer, and it can be dragged from here to wherever it's going. Differs from the design, whose
+/// bubble has the check.
+private struct FilesBubble: View {
+    let title: String
+    let name: SplitName
+    let size: String
+    let line: String
+    let place: String
+    let files: [URL]
+    let isHovered: Bool
+    let actions: any SurfaceActions
+
+    @Environment(\.surfaceTokens) private var tokens
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 11) {
+            FileThumbnail(files: files, showsMagnifier: isHovered)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .surfaceFont(13, .semibold)
+                    .foregroundStyle(tokens.fg)
+                SplitNameText(name: name, suffix: sizeSuffix(size))
+                    .surfaceFont(12)
+                Text(line)
+                    .surfaceFont(12)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(tokens.fg2)
+        .overlay {
+            // Over the whole bubble, its padding too.
+            FileDragSource(files: files, help: "\(place). Drag to use it somewhere else.", click: actions.bubbleClicked, dragging: actions.setDraggingOut)
+                .padding(EdgeInsets(top: -12, leading: -14, bottom: -12, trailing: -14))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text("Show in Finder"), actions.bubbleClicked)
+    }
+}
+
+/// "Link copied": what was sent, and until when. A click opens the link, so ↗ shows while the
+/// pointer is over the bubble.
 private struct CopiedBubble: View {
     let title: String
     let name: SplitName
@@ -171,7 +225,7 @@ private struct EmailBubble: View {
             Text("Your email (the sender)")
                 .surfaceFont(13, .semibold)
                 .foregroundStyle(tokens.fg)
-            EmailField(text: Binding(get: { actions.emailDraft }, set: { actions.emailDraft = $0 }),
+            SurfaceField(label: "Sender email", text: Binding(get: { actions.emailDraft }, set: { actions.emailDraft = $0 }),
                        placeholder: "name@example.com",
                        fontSize: 13, height: 26, cornerRadius: 7, horizontalPadding: 8,
                        onSubmit: actions.submitBubbleEmail)
@@ -182,11 +236,13 @@ private struct EmailBubble: View {
     }
 }
 
-/// A disc, a title and one line: too big (orange), or a compression that failed (red).
-private struct NoticeBubble: View {
+/// A disc, a title and a line, and under them whatever there is to do about it: too big (orange),
+/// or a compression that failed (red).
+private struct NoticeBubble<Buttons: View>: View {
     let color: Color
     let title: String
     let line: String
+    @ViewBuilder var buttons: Buttons
 
     @Environment(\.surfaceTokens) private var tokens
 
@@ -202,8 +258,15 @@ private struct NoticeBubble: View {
             Text(line)
                 .surfaceParagraph(12)
                 .foregroundStyle(tokens.fg2)
+            buttons
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: Buttons.self == EmptyView.self ? .combine : .contain)
+    }
+}
+
+extension NoticeBubble where Buttons == EmptyView {
+    init(color: Color, title: String, line: String) {
+        self.init(color: color, title: title, line: line) {}
     }
 }
 

@@ -34,8 +34,11 @@ extension AppModel {
     private func startCompressWorker() {
         guard compressWorker == nil, let job = runningCompressJob, let compression = job.compression else { return }
         let id = job.id
+        // A preset leaves a video that already fits as it is; Custom…'s settings were chosen for
+        // these files, so there it's done as asked.
         let request = CompressRequest(items: job.items, settings: compression.settings,
-                                      label: compression.label, date: compression.date)
+                                      label: compression.label, date: compression.date,
+                                      keepsWhatFits: compression.presetID != CompressPreset.customID)
         compressWorkerJobID = id
         compressWorker = Task {
             await self.runCompression(of: id, request: request)
@@ -130,7 +133,8 @@ extension AppModel {
         let record = HistoryRecord(id: UUID(), label: result.folder?.lastPathComponent ?? Self.outputLabel(of: result),
                                    bytes: result.bytes, date: .now,
                                    content: .files(urls: urls, folder: result.folder,
-                                                   presetID: job.compression?.presetID ?? CompressPreset.customID))
+                                                   presetID: job.compression?.presetID ?? CompressPreset.customID),
+                                   presetName: job.compression?.label)
         addToHistory(record)
         if job.kind == .chain {
             // Too big to send after all, which only Custom… without a size limit can manage: the
@@ -144,7 +148,7 @@ extension AppModel {
                 flashCopied(record.id, for: timings.copiedRowAfterJob)
             } else {
                 showBubble(.filesCopied(label: Self.outputLabel(of: result), bytes: result.bytes,
-                                        originalBytes: result.originalBytes, files: urls, folder: result.folder),
+                                        originalBytes: result.originalBytes, files: urls, folder: result.folder, kept: result.keptCount),
                            for: timings.copiedBubble)
             }
         }
@@ -170,12 +174,16 @@ extension AppModel {
         // The failure names the file, so only its kind goes in the log for everyone to read.
         logger.error("Compression failed: \(Self.kind(of: error), privacy: .public) \(String(describing: error), privacy: .private)")
         let (title, line) = Self.failureWords(for: error, label: job.label)
+        var failed = Bubble.failed(title: title, line: line)
+        if case .wontFit = error as? CompressFailure, job.bytes <= Limits.freePackageBytes {
+            failed = .wontFit(title: title, line: line, items: job.items)
+        }
         if isPanelOpen {
             // No bubble while the panel is open, and the row is gone: the reason waits for the
             // panel to close (`closePanel`).
-            missedFailure = .failed(title: title, line: line)
+            missedFailure = failed
         } else {
-            showBubble(.failed(title: title, line: line), for: timings.failedBubble)
+            showFailure(failed)
         }
         if jobs.isEmpty { isConfirmingQuit = false }
         updateActivity()

@@ -14,6 +14,15 @@ protocol AppEnvironment: AnyObject {
     /// in the new folder they were put in, which opens.
     func showInFinder(_ urls: [URL])
 
+    /// Shows files in Quick Look, or shows these instead of the ones it has.
+    func openPreview(of urls: [URL])
+    func closePreview()
+    /// Quick Look is out. It can also be closed by its own button.
+    var isPreviewOpen: Bool { get }
+
+    /// The trackpad's tick, as under Finder's own guides: the drag is over another target.
+    func tick()
+
     var isLaunchAtLoginOn: Bool { get }
     func toggleLaunchAtLogin()
 

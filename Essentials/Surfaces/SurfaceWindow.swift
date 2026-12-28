@@ -1,4 +1,5 @@
 import AppKit
+import QuickLookUI
 import SwiftUI
 
 /// A borderless, transparent panel for a surface that hangs from the menu-bar icon: the drop zone,
@@ -56,6 +57,22 @@ final class SurfaceWindow: NSPanel {
     func updateMouseHandling(at location: NSPoint = NSEvent.mouseLocation) {
         let ignores = !surfaceFrame.contains(location)
         if ignoresMouseEvents != ignores { ignoresMouseEvents = ignores }
+    }
+
+    // Quick Look asks the key window's responders who fills it; for a row of Recent that's the
+    // panel's window, on behalf of `FilePreview`. AppKit declares these without saying
+    // they're for the main thread, where it calls them.
+
+    nonisolated override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool {
+        MainActor.assumeIsolated { FilePreview.shared.isWanted }
+    }
+
+    nonisolated override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated { FilePreview.shared.fill(panel) }
+    }
+
+    nonisolated override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated { FilePreview.shared.leave(panel) }
     }
 
     /// Key presses end up here when no control in the surface took them: a popup button that's

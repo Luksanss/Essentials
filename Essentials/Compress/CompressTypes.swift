@@ -174,11 +174,34 @@ nonisolated struct CustomSettings: Codable, Equatable, Sendable {
     var thenSend = false
 }
 
+// MARK: Videos that already fit
+
+nonisolated extension VideoSettings {
+    /// Whether these settings could leave any video alone (`AlreadyFits`). They need a size limit
+    /// to be under, which is what makes a file good enough: Instagram's preset has none, and there
+    /// the bitrate is the point. And they mustn't ask for something an original doesn't have:
+    /// another codec, changed sound, or a quality below the usual, which is asking for a smaller
+    /// file.
+    var canLeaveAlone: Bool {
+        sizeLimit.bytes != nil && codec == .h264 && audio == .keep && quality >= 3
+    }
+
+    /// What can be told of a file without opening it: an MP4 by its name, no bigger than the
+    /// limit. The zone goes by this, so it doesn't warn about a video that may well be fine as it
+    /// is; `AlreadyFits.check` has the whole answer after the drop.
+    func mayLeaveAlone(_ url: URL, bytes: Int64) -> Bool {
+        guard canLeaveAlone, let limit = sizeLimit.bytes, bytes > 0, bytes <= limit else { return false }
+        return UTType(filenameExtension: url.pathExtension) == .mpeg4Movie
+    }
+}
+
 // MARK: Presets
 
-/// A named set of settings with a drop target of its own on the zone's shelf.
+/// A named set of settings with a drop target of its own in the zone: one of the three Essentials
+/// ships with, or one the user kept from Custom… (`KeptPreset`).
 nonisolated struct CompressPreset: Identifiable, Equatable, Sendable {
-    /// "discord", "instagram", "email"; "custom" is `CompressPreset.customID`.
+    /// "discord", "instagram", "email", or an ID of its own for one the user kept; "custom" is
+    /// `CompressPreset.customID`.
     let id: String
     /// "Discord". Also what goes in a result's name: "report (Discord).mp4".
     let name: String
@@ -192,9 +215,8 @@ nonisolated struct CompressPreset: Identifiable, Equatable, Sendable {
     static let customID = "custom"
     static let customName = "Custom"
 
-    /// The presets Essentials ships with, in the shelf's order. The shelf holds the first three,
-    /// and Finder's Compress with Essentials uses the first. Editing them isn't designed yet
-    /// (`docs/design-brief-compress-v1.md`).
+    /// The presets Essentials ships with, in the order they start in. They can be moved but not
+    /// changed or deleted, so a new version can follow a service's new limit.
     static let shipped: [CompressPreset] = [
         // Discord's limit for free accounts, 20 MB since August 2026. 30 fps and 1080p at most, so
         // the bitrate goes to detail.
@@ -225,9 +247,70 @@ nonisolated struct CompressPreset: Identifiable, Equatable, Sendable {
         shipped.first { $0.id == id }
     }
 
-    /// "Discord" for "discord", "Custom" for `customID`.
+    /// "Discord" for "discord", "Custom" for `customID` and for a preset that isn't known here:
+    /// one the user kept and has deleted since.
     static func name(for id: String) -> String {
-        id == customID ? customName : (shipped(id)?.name ?? id)
+        shipped(id)?.name ?? customName
+    }
+
+    /// The user kept it from Custom…, so it can be deleted.
+    var isKept: Bool { Self.shipped(id) == nil }
+}
+
+/// Settings the user kept from Custom… under a name of their own ("Keep as Preset").
+nonisolated struct KeptPreset: Codable, Equatable, Sendable {
+    /// "kept-" and a UUID: never one of the shipped presets' IDs, now or later.
+    var id: String
+    var name: String
+    var settings: CompressSettings
+
+    init(id: String = "kept-\(UUID().uuidString)", name: String, settings: CompressSettings) {
+        self.id = id
+        self.name = name
+        self.settings = settings
+    }
+
+    /// As the zone and the panel show it, with hints that say the most telling thing about the
+    /// settings: the size limit, else how big the picture may be, else the format.
+    var preset: CompressPreset {
+        let video = settings.video, photo = settings.photo
+        let videoHint = video.sizeLimit != .none ? video.sizeLimit.label
+            : video.resolution != .original ? video.resolution.label : video.codec.label
+        let photoHint = photo.longestSide != .original ? photo.longestSide.label : photo.format.label
+        return CompressPreset(id: id, name: name, videoHint: videoHint, photoHint: photoHint, settings: settings)
+    }
+}
+
+/// What the presets' names may be, and what the list holds.
+nonisolated enum PresetRules {
+    /// The most presets there can be: as many as the zone has room for, so every preset can be
+    /// dropped on.
+    static let most = 6
+    /// The big tiles: the first presets of the list.
+    static let bigTiles = 3
+    /// The longest name that's never cut inside a result's name (`Format.splitName` keeps
+    /// " (name).mp4" whole up to here).
+    static let longestName = 14
+
+    /// The name as it would be kept: without spaces at its ends or doubled inside.
+    static func tidy(_ name: String) -> String {
+        name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// Why a name can't be used, or nil if it can. It becomes part of file names, in parentheses,
+    /// which rules out a few characters.
+    static func problem(with name: String, among presets: [CompressPreset]) -> String? {
+        let name = tidy(name)
+        if name.isEmpty { return "Give it a name." }
+        if name.count > longestName { return "Up to \(longestName) characters." }
+        if name.contains(where: { "/:()\\".contains($0) || $0.unicodeScalars.contains { $0.properties.generalCategory == .control } }) {
+            return "It goes in file names, so no / : \\ ( or )."
+        }
+        let taken = presets.map(\.name) + [CompressPreset.customName]
+        if let same = taken.first(where: { $0.localizedCaseInsensitiveCompare(name) == .orderedSame }) {
+            return "There’s already a “\(same)”."
+        }
+        return nil
     }
 }
 
@@ -311,6 +394,10 @@ nonisolated struct CompressRequest: Sendable {
     var label: String
     /// When the files were dropped, for the folder several results go into.
     var date: Date
+    /// A video that's already what the settings would make of it is left alone, and the original
+    /// itself is its result (`AlreadyFits`). For the presets; Custom…'s settings were picked for
+    /// the files at hand, so there everything is compressed.
+    var keepsWhatFits = false
 }
 
 /// What a running compression reports, on the main actor.
@@ -326,15 +413,20 @@ nonisolated struct CompressedFile: Equatable, Sendable {
     var url: URL
     var bytes: Int64
     var originalBytes: Int64
+    /// Nothing was made: it already fit, and this is the original, where it was. It's the user's
+    /// file, so nothing here may ever move it or remove it.
+    var isOriginal = false
 }
 
 /// What a finished request made.
 nonisolated struct CompressResult: Equatable, Sendable {
     /// In the order of the request's items.
     var files: [CompressedFile]
-    /// The new folder the files are in, when there were several; nil for one file, which is next
+    /// The new folder the files are in, when several were made; nil for one file, which is next
     /// to its original.
     var folder: URL?
+    /// How many of the files are originals that already fit.
+    var keptCount: Int { files.count { $0.isOriginal } }
 
     var bytes: Int64 { files.reduce(0) { $0 + $1.bytes } }
     var originalBytes: Int64 { files.reduce(0) { $0 + $1.originalBytes } }

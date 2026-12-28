@@ -146,8 +146,8 @@ func names(in folder: URL) -> [String] {
 }
 
 func run(_ items: [URL], _ settings: CompressSettings, label: String = CompressPreset.customName, date: Date = Date(),
-         log: EventLog = EventLog(), with service: MediaCompressor? = nil) async -> Result<CompressResult, any Error> {
-    let session = (service ?? compressor).makeSession(for: CompressRequest(items: items, settings: settings, label: label, date: date))
+         keepsWhatFits: Bool = false, log: EventLog = EventLog(), with service: MediaCompressor? = nil) async -> Result<CompressResult, any Error> {
+    let session = (service ?? compressor).makeSession(for: CompressRequest(items: items, settings: settings, label: label, date: date, keepsWhatFits: keepsWhatFits))
     do {
         return .success(try await session.run { log.record($0) })
     } catch {
@@ -227,6 +227,16 @@ let videoFixtures = [
     VideoFixture(name: "two-tracks.mov", width: 640, height: 360, seconds: 2, hasSecondAudioTrack: true, bitsPerSecond: 3_000_000),
     VideoFixture(name: "odd.mov", width: 641, height: 361, seconds: 1, codec: .proRes422, bitsPerSecond: 0),
     VideoFixture(name: "small.mp4", width: 640, height: 360, seconds: 3, bitsPerSecond: 3_000_000),
+    // What already fits Discord, and one of each thing that keeps a video from it.
+    VideoFixture(name: "fits.mp4", width: 1920, height: 1080, seconds: 2, bitsPerSecond: 6_000_000),
+    VideoFixture(name: "fits-silent.mp4", width: 720, height: 1280, framesPerSecond: 24, seconds: 1, audioChannels: 0, bitsPerSecond: 3_000_000),
+    VideoFixture(name: "not-fast.mp4", width: 640, height: 360, framesPerSecond: 60, seconds: 1, bitsPerSecond: 3_000_000),
+    VideoFixture(name: "not-1440.mp4", width: 2560, height: 1440, seconds: 1, bitsPerSecond: 8_000_000),
+    VideoFixture(name: "not-hevc.mp4", width: 640, height: 360, seconds: 1, codec: .hevc, bitsPerSecond: 2_000_000),
+    VideoFixture(name: "not-turned.mp4", width: 640, height: 360, seconds: 1, rotation: 90, bitsPerSecond: 2_000_000),
+    VideoFixture(name: "not-two-sounds.mp4", width: 640, height: 360, seconds: 1, hasSecondAudioTrack: true, bitsPerSecond: 2_000_000),
+    VideoFixture(name: "not-placeless.mp4", width: 640, height: 360, seconds: 1, hasCaptureMetadata: true, bitsPerSecond: 2_000_000),
+    VideoFixture(name: "not-mp4.mov", width: 640, height: 360, seconds: 1, bitsPerSecond: 2_000_000),
     VideoFixture(name: "blink.mov", width: 1280, height: 720, seconds: 0.2, bitsPerSecond: 8_000_000),
     VideoFixture(name: "still.mov", width: 1280, height: 720, seconds: 0.03, bitsPerSecond: 8_000_000),
 ]
@@ -464,6 +474,94 @@ scenarios.append(("presets on photos", {
     let jpeg = try await compressOne(files[1], email.settings, label: email.name)
     try expect(jpeg.url.lastPathComponent == "phone (Email) 2.jpg", "the HEIC's result has the name, so the JPEG's gets a 2: \(jpeg.url.lastPathComponent)")
     try expect(jpeg.bytes < jpeg.originalBytes, "Email made the JPEG bigger")
+}))
+
+scenarios.append(("a video that already fits is left alone", {
+    let discord = try preset("discord").settings
+    let fitting = ["fits.mp4", "fits-silent.mp4"]
+    let others = ["not-fast.mp4", "not-1440.mp4", "not-hevc.mp4", "not-turned.mp4", "not-two-sounds.mp4", "not-placeless.mp4", "not-mp4.mov"]
+    let files = try stage("fits", fitting + others)
+    let folder = files[0].deletingLastPathComponent()
+    func fits(_ url: URL, _ settings: VideoSettings = discord.video, bytes: Int64? = nil) async -> Bool {
+        await AlreadyFits.check(url, bytes: bytes ?? Inspect.fileSize(url), settings: settings)
+    }
+    for url in files {
+        try expect(await fits(url) == fitting.contains(url.lastPathComponent), "\(url.lastPathComponent) was judged wrong")
+    }
+    // The fixture does say where it was shot, so it's the place that kept it out.
+    try expect(try await Inspect.video(files[7]).hasLocation, "the fixture has no location")
+
+    // Files that only look the part: QuickTime under an MP4's name, one cut short, one that isn't
+    // a video, and the older ways to write a place, down to a stray box at the end.
+    func altered(_ name: String, _ change: (inout Data) -> Void) throws -> URL {
+        var data = try Data(contentsOf: files[0])
+        change(&data)
+        let url = folder.appending(path: name)
+        try data.write(to: url)
+        return url
+    }
+    func box(_ type: [UInt8], _ content: String) -> Data {
+        let body = Data(content.utf8)
+        return Data([0, 0, UInt8((body.count + 8) >> 8), UInt8((body.count + 8) & 0xFF)] + type) + body
+    }
+    let renamed = folder.appending(path: "renamed.mp4")
+    try FileManager.default.copyItem(at: files[8], to: renamed)
+    try expect(!(await fits(renamed)), "a QuickTime movie called .mp4 passed for one")
+    try expect(!(await fits(try altered("short.mp4") { $0.removeLast(1000) })), "a file cut short passed")
+    try expect(!(await fits(try altered("text.mp4") { $0 = Data("Not a video, whatever its name says.".utf8) })), "a text file passed")
+    try expect(!(await fits(try altered("empty.mp4") { $0 = Data() })), "an empty file passed")
+    try expect(!(await fits(try altered("xyz.mp4") { $0 += box([0xA9, 0x78, 0x79, 0x7A], "+48.8584+002.2945/") })) , "a ©xyz box passed")
+    try expect(!(await fits(try altered("xmp.mp4") { $0 += box(Array("uuid".utf8), "<exif:GPSLatitude>48,51.5N</exif:GPSLatitude>") })), "GPS in XMP passed")
+    try expect(await fits(try altered("free.mp4") { $0 += box(Array("free".utf8), "nothing to see") }), "a harmless box kept it out")
+
+    // The settings have their say too.
+    try expect(await fits(files[0], bytes: 20_000_000), "exactly the limit is still within it")
+    try expect(!(await fits(files[0], bytes: 20_000_001)), "a byte over the limit passed")
+    for (what, change) in [("no size limit", { $0.sizeLimit = .none }), ("HEVC", { $0.codec = .hevc }), ("mono", { $0.audio = .mono }), ("no sound", { $0.audio = .remove }),
+                           ("a lower quality", { $0.quality = 2 }), ("720p", { $0.resolution = .p720 }), ("24 fps", { $0.frameRate = .fps24 })] as [(String, (inout VideoSettings) -> Void)] {
+        var settings = discord.video
+        change(&settings)
+        try expect(!(await fits(files[0], settings)), "\(what) should have it compressed")
+    }
+    var free = discord.video
+    free.resolution = .original
+    free.frameRate = .original
+    for url in files[2...3] { try expect(await fits(url, free), "without caps, \(url.lastPathComponent) fits as it is") }
+
+    // A run: the original is the result, and nothing is made.
+    let before = names(in: folder), hash = try Inspect.sha256(files[0])
+    var log = EventLog()
+    var result = try await run([files[0]], discord, label: "Discord", keepsWhatFits: true, log: log).get()
+    try expect(result == CompressResult(files: [CompressedFile(url: files[0], bytes: Inspect.fileSize(files[0]), originalBytes: Inspect.fileSize(files[0]), isOriginal: true)], folder: nil), "\(result)")
+    try expect(result.keptCount == 1 && log.events == [.progress(1)], "\(log.events)")
+    try expect(names(in: folder) == before, "a run with nothing to do made \(names(in: folder))")
+    // Custom… compresses it all the same, and so does a preset that has no size limit.
+    result = try await run([files[0]], discord, label: "Custom").get()
+    try expect(result.keptCount == 0 && result.files[0].url.lastPathComponent == "fits (Custom).mp4", "\(result)")
+    result = try await run([files[0]], try preset("instagram").settings, label: "Instagram", keepsWhatFits: true).get()
+    try expect(result.keptCount == 0 && result.files[0].url.lastPathComponent == "fits (Instagram).mp4", "\(result)")
+
+    // Among others: the originals stay where they are, one made file lands next to its own
+    // original, and two get a folder. In the order they were dropped.
+    log = EventLog()
+    result = try await run([files[0], files[4], files[1]], discord, label: "Discord", keepsWhatFits: true, log: log).get()
+    try expect(result.files.map(\.url.lastPathComponent) == ["fits.mp4", "not-hevc (Discord).mp4", "fits-silent.mp4"], "\(result)")
+    try expect(result.folder == nil && result.files.map(\.isOriginal) == [true, false, true], "\(result)")
+    try expectOrderly(log, names: ["not-hevc.mp4"])
+    let date = Date()
+    result = try await run([files[4], files[0], files[8]], discord, label: "Discord", date: date, keepsWhatFits: true).get()
+    let dated = try require(result.folder, "a folder for two results")
+    try expect(names(in: dated) == ["not-hevc (Discord).mp4", "not-mp4 (Discord).mp4"], "the folder has \(names(in: dated))")
+    try expect(result.files[1].url == files[0] && result.files[1].isOriginal, "\(result)")
+
+    // A run that fails takes back what it made, and never an original.
+    let broken = folder.appending(path: "broken.mov")
+    try Data("Not a video.".utf8).write(to: broken)
+    let settled = names(in: folder)
+    let failure = await run([files[0], files[4], files[1], broken], discord, label: "Discord", keepsWhatFits: true)
+    guard case .failure(CompressFailure.unreadable(name: "broken.mov")) = failure else { throw Failure(description: "expected .unreadable, got \(failure)") }
+    try expect(names(in: folder) == settled, "after the failure the folder has \(names(in: folder)), not \(settled)")
+    try expect(try Inspect.sha256(files[0]) == hash, "the original changed")
 }))
 
 scenarios.append(("Custom: codecs and resolutions", {

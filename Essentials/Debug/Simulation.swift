@@ -20,6 +20,7 @@ import Foundation
 /// - `--simulate-fresh`: the simulated settings and Recent start empty, as on a first launch.
 /// - `--simulate-desktop`: the clipboard, the browser and Finder are only written down (`state`
 ///   shows what would have gone to them), so a scripted run doesn't disturb the Mac it runs on.
+/// - `--real-quick-look`: with `--simulate-desktop`, Space in Recent opens the real Quick Look.
 final class Simulation {
     let upload: SimulatedUploadService
     /// Nil with `--real-compress`.
@@ -64,12 +65,13 @@ final class Simulation {
             upload: upload, compress: compress,
             engine: SimulatedWindowsEngine(isTrusted: !arguments.contains("--simulate-no-accessibility")),
             oldApps: SimulatedOldApps(running: running),
-            recording: arguments.contains("--simulate-desktop") ? RecordingEnvironment() : nil)
+            recording: arguments.contains("--simulate-desktop") 
+                ? RecordingEnvironment(preview: arguments.contains("--real-quick-look") ? FilePreview.shared : nil) : nil)
         return AppParts(
             uploadService: upload, compressService: compress ?? MediaCompressor(), windowsEngine: simulation.engine,
             oldApps: simulation.oldApps, store: SettingsStore(defaults: defaults, historyURL: historyURL),
             // A simulated run never changes which Quick Actions Finder shows, or what opens at login.
-            environment: simulation.recording ?? MacEnvironment(changesSystemSettings: false),
+            environment: simulation.recording ?? MacEnvironment(changesSystemSettings: false, preview: FilePreview.shared),
             simulation: simulation)
     }
 

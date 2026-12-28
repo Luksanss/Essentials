@@ -46,7 +46,9 @@ final class SimulatedCompressService: CompressService {
 
     /// The prototype's `custOut`, over whatever settings are given: a bitrate from the resolution,
     /// the quality step, the codec and the frame rate, capped by the original's size and by 96 %
-    /// of a size limit; for a photo, a typical size for its longest side.
+    /// of a size limit; for a photo, a typical size for its longest side. A video too long for its
+    /// limit comes out over it, at the least a video can be: 150 kbit/s, which the prototype
+    /// doesn't have. (Of the design's samples that's only the 45 GB one.)
     nonisolated func estimatedBytes(for info: MediaInfo, settings: CompressSettings) -> Int64 {
         let qualityFactor = [0.5, 0.7, 1, 1.35, 1.8]
         let original = Double(info.bytes)
@@ -74,7 +76,10 @@ final class SimulatedCompressService: CompressService {
             let bitrate = megabits * 1_000_000 * qualityFactor[min(max(video.quality, 1), 5) - 1]
                 * (video.codec == .hevc ? 0.6 : 1) * frames + audio
             var bytes = min(original, duration * bitrate / 8)
-            if let limit = video.sizeLimit.bytes { bytes = min(bytes, Double(limit) * 0.96) }
+            if let limit = video.sizeLimit.bytes {
+                let least = duration * 150_000 / 8
+                bytes = least > Double(limit) ? least : min(bytes, Double(limit) * 0.96)
+            }
             return Int64(bytes)
         case .image:
             let photo = settings.photo
@@ -93,6 +98,13 @@ final class SimulatedCompressService: CompressService {
             if let limit = photo.sizeLimit.bytes { bytes = min(bytes, Double(limit) * 0.96) }
             return Int64(bytes)
         }
+    }
+
+    /// Whether a video already fits: here, any MP4 under the limit. The real compressor looks
+    /// inside the file too (`AlreadyFits`).
+    func alreadyFits(_ url: URL, bytes: Int64, settings: VideoSettings) -> Bool {
+        guard url.pathExtension.lowercased() == "mp4", let limit = settings.sizeLimit.bytes else { return false }
+        return bytes <= limit && settings.codec == .h264 && settings.quality >= 3
     }
 
     func makeSession(for request: CompressRequest) -> CompressSession {
@@ -134,9 +146,12 @@ private final class SimulatedCompressSession: CompressSession {
     /// under the result's real name, in a dated folder when there are several.
     private func compress(_ onEvent: @escaping @MainActor (CompressEvent) -> Void) async throws -> CompressResult {
         let sizes = request.items.map { FileMeasure.fileSize(of: $0) }
-        let total = Double(max(sizes.reduce(0, +), 1))
+        let kept = zip(request.items, sizes).map {
+            request.keepsWhatFits && service.alreadyFits($0, bytes: $1, settings: request.settings.video)
+        }
+        let total = Double(max(zip(sizes, kept).reduce(0) { $0 + ($1.1 ? 0 : $1.0) }, 1))
         let stepSeconds = Double(service.step.components.attoseconds) / 1e18 + Double(service.step.components.seconds)
-        let several = request.items.count > 1
+        let several = kept.count { !$0 } > 1
         let folder = several
             ? directory.appending(path: OutputNaming.folderName(for: request.date), directoryHint: .isDirectory)
             : nil
@@ -146,10 +161,18 @@ private final class SimulatedCompressSession: CompressSession {
         var names: Set<String> = []
         var done = 0.0
         for (index, item) in request.items.enumerated() {
+            guard !kept[index] else {
+                files.append(CompressedFile(url: item, bytes: sizes[index], originalBytes: sizes[index], isOriginal: true))
+                continue
+            }
             onEvent(.reading(name: item.lastPathComponent))
-            if index == 0 { try await Task.sleep(for: service.readingTime) }
+            if done == 0 { try await Task.sleep(for: service.readingTime) }
             guard let info = await service.probe(item) else {
                 throw CompressFailure.unreadable(name: item.lastPathComponent)
+            }
+            let size = service.estimatedBytes(for: info, settings: request.settings)
+            if info.kind == .video, let limit = request.settings.video.sizeLimit.bytes, size > limit {
+                throw CompressFailure.wontFit(name: item.lastPathComponent, limitBytes: limit, bestBytes: size)
             }
             let end = done + Double(sizes[index])
             repeat {
@@ -164,8 +187,7 @@ private final class SimulatedCompressSession: CompressSession {
             names.insert(name.lowercased())
             let output = (folder ?? directory).appending(path: name)
             try Data("Essentials simulated \(request.label) copy of \(item.lastPathComponent)\n".utf8).write(to: output)
-            files.append(CompressedFile(url: output, bytes: service.estimatedBytes(for: info, settings: request.settings),
-                                        originalBytes: sizes[index]))
+            files.append(CompressedFile(url: output, bytes: size, originalBytes: sizes[index]))
         }
         if let failure { throw failure }
         return CompressResult(files: files, folder: folder)

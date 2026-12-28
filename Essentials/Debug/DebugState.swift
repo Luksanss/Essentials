@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import os
+import QuickLookUI
 
 /// The app's state as JSON, and pictures of its surfaces: what `DebugControl`'s `state` and `dump`
 /// write, so a scripted run can check what the model did and where the windows are.
@@ -76,7 +77,7 @@ enum DebugState {
         state["bubbleHovered"] = model.isBubbleHovered
         if let zone = model.zoneContent {
             var content = json(zone) as? [String: Any] ?? [:]
-            content["height"] = ZoneLayout.height(of: zone.shape)
+            content["height"] = ZoneLayout.height(of: zone)
             content["over"] = zone.over.map(name(of:)) ?? NSNull()
             content["mainTarget"] = zone.mainTarget.map(name(of:)) ?? NSNull()
             content["frames"] = ZoneLayout.frames(for: zone).map { entry -> [String: Any] in
@@ -89,10 +90,19 @@ enum DebugState {
         }
         state["drag"] = model.drag.map { drag -> [String: Any] in
             ["items": drag.items.map(\.lastPathComponent), "adding": drag.isAdding, "zoneOpen": drag.isZoneOpen,
-             "bytes": drag.bytes ?? NSNull(), "estimates": drag.estimates,
+             "bytes": drag.bytes ?? NSNull(), "estimates": json(drag.estimates),
              "targets": model.targets(for: drag).map(name(of:)),
              "over": model.isDragOverIcon ? "icon" : drag.over.map(name(of:)) ?? "none"]
         } ?? NSNull()
+        state["draggingOut"] = model.isDraggingOut
+        state["presets"] = model.presets.map { ["id": $0.id, "name": $0.name, "kept": $0.isKept] as [String: Any] }
+        var preview: [String: Any] = ["open": model.environment.isPreviewOpen, "files": model.previewedFiles.map(\.path)]
+        if FilePreview.shared.isOpen, let panel = QLPreviewPanel.shared() {
+            preview["window"] = ["frame": rect(panel.frame), "key": panel.isKeyWindow, "level": panel.level.rawValue,
+                                 "items": panel.dataSource?.numberOfPreviewItems(in: panel) ?? 0,
+                                 "shows": (panel.currentPreviewItem?.previewItemURL).flatMap { $0 }?.path ?? NSNull()] as [String: Any]
+        }
+        state["preview"] = preview
         state["panelOpen"] = model.isPanelOpen
         state["panel"] = json(model.panelContent)
         state["custom"] = model.customContent.map(json) ?? NSNull()
@@ -132,6 +142,7 @@ enum DebugState {
                     "copiedLinks": recording.copiedLinks.count, "copiedFiles": recording.copiedFiles.map { $0.map(\.path) },
                     "openedLinks": recording.openedLinks.map(\.absoluteString),
                     "shownInFinder": recording.shownInFinder.map { $0.map(\.path) },
+                    "previews": recording.previews.map { $0.map(\.path) }, "ticks": recording.tickCount,
                     "loginItemsOpened": recording.loginItemsOpenedCount, "beeps": recording.beepCount, "quits": recording.quitCount,
                 ] as [String: Any]
             }

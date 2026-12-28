@@ -1,9 +1,15 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Draws the row with this ID (a Recent row's or a preset's) as if the pointer were over it.
+    /// For the Debug gallery.
+    @Entry var showsRowHovered: String?
+}
+
 /// The panel a click on the icon opens (spec sheet § The panel), including its chrome and shadow
 /// room. One surface, top to bottom, each section only when it has something: Ready to send,
 /// Activity, Recent, Tools, then Launch at Login, Check for Updates… and Quit. Compressor's
-/// presets are one level down, in the same surface.
+/// presets are one level down, in the same surface, and so is a link's QR code.
 struct PanelView: View {
     let content: PanelContent
     let actions: any SurfaceActions
@@ -20,6 +26,7 @@ struct PanelView: View {
             switch content.level {
             case .main: main
             case .presets: presets
+            case .code: code
             }
         }
         .foregroundStyle(tokens.fg)
@@ -73,44 +80,112 @@ struct PanelView: View {
         }
     }
 
-    /// One level down from Compressor's row: back, then the presets as they are. Making and
-    /// editing them isn't designed yet (`docs/design-brief-compress-v1.md`).
-    @ViewBuilder private var presets: some View {
+    /// The way back from a level below: "‹ Compressor", "‹ Recent".
+    private func backRow(_ title: String) -> some View {
         HoverRow(action: actions.showMainPanel) {
             HStack(spacing: 6) {
                 SurfaceIcon(.back)
                     .fill(tokens.fg)
                     .frame(width: 7, height: 11)
-                Text("Compressor")
+                Text(title)
                     .surfaceFont(13, .semibold)
             }
             .padding(.horizontal, 10)
         }
-        .accessibilityLabel("Back to Compressor")
+        .accessibilityLabel("Back to \(title)")
+    }
+
+    /// One level down from Compressor's row: back, then the presets, which can be put in order,
+    /// and the user's own deleted. The design has them as they are.
+    @ViewBuilder private var presets: some View {
+        backRow("Compressor")
         SurfaceSeparator()
         SectionTitle("Presets")
         ForEach(content.presets) { preset in
-            HStack(spacing: 8) {
-                GlyphLine(.compress, size: 14)
-                    .foregroundStyle(tokens.fg3)
-                Text(preset.name)
-                    .surfaceFont(13)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(preset.hint)
-                    .surfaceFont(12)
-                    .lineLimit(1)
-                    .foregroundStyle(tokens.fg2)
-            }
-            .padding(.horizontal, 10)
-            .frame(height: 28)
-            .accessibilityElement(children: .combine)
+            PresetRowView(row: preset, actions: actions)
         }
-        Text("Finder’s Compress with Essentials uses the first preset.")
+        Text("The first three are the drop zone’s big tiles, and Finder’s Compress with Essentials uses the first. To add your own, drop something on Custom… and use Keep as Preset there.")
             .surfaceParagraph(11, lineHeight: 15)
             .foregroundStyle(tokens.fg2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(EdgeInsets(top: 4, leading: 10, bottom: 6, trailing: 10))
+    }
+
+    /// One level down from a link in Recent: back, then its QR code for a phone's camera. Not in
+    /// the design.
+    @ViewBuilder private var code: some View {
+        backRow("Recent")
+        SurfaceSeparator()
+        if let code = content.code {
+            VStack(spacing: 10) {
+                QRCodeCard(text: code.text)
+                VStack(spacing: 2) {
+                    SplitNameText(name: code.name)
+                        .surfaceFont(13)
+                        .help(code.name.full)
+                    Text("\(code.expires) · point a phone’s camera at it")
+                        .surfaceFont(11)
+                        .foregroundStyle(tokens.fg2)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(EdgeInsets(top: 8, leading: 10, bottom: 10, trailing: 10))
+        }
+    }
+}
+
+// MARK: - Presets
+
+/// One preset: its name and hint, and under the pointer, in the hint's place, the arrows that move
+/// it and for the user's own a × that asks before it deletes.
+private struct PresetRowView: View {
+    let row: PanelContent.PresetRow
+    let actions: any SurfaceActions
+
+    @Environment(\.surfaceTokens) private var tokens
+    @Environment(\.showsRowHovered) private var showsHovered
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            GlyphLine(.compress, size: 14)
+                .foregroundStyle(tokens.fg3)
+            Text(row.name)
+                .surfaceFont(13)
+                .lineLimit(1)
+                .fixedSize()
+            Spacer(minLength: 0)
+            if row.isAsking {
+                // Cancel is where the × was, so a double click on that can't delete anything.
+                SurfaceButton(title: "Delete", height: 22) { actions.deletePreset(row.id) }
+                SurfaceButton(title: "Cancel", isProminent: false, height: 22, action: actions.keepAskedPreset)
+            } else if isHovered || showsHovered == row.id {
+                HStack(spacing: 2) {
+                    if row.isKept {
+                        IconButton(icon: .cross, iconSize: 8, help: "Delete “\(row.name)”", side: 20) { actions.askToDeletePreset(row.id) }
+                    }
+                    IconButton(icon: .moveUp, iconSize: 12, help: "Move up", side: 20, isDimmed: !row.canMoveUp) { actions.movePreset(row.id, by: -1) }
+                    IconButton(icon: .moveDown, iconSize: 12, help: "Move down", side: 20, isDimmed: !row.canMoveDown) { actions.movePreset(row.id, by: 1) }
+                }
+                .padding(.trailing, -4)
+            } else {
+                Text(row.hint)
+                    .surfaceFont(12)
+                    .lineLimit(1)
+                    .foregroundStyle(tokens.fg2)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 28)
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .accessibilityElement(children: row.isAsking ? .contain : .ignore)
+        .accessibilityLabel("\(row.name), \(row.hint)")
+        .accessibilityActions {
+            if row.canMoveUp { Button("Move up") { actions.movePreset(row.id, by: -1) } }
+            if row.canMoveDown { Button("Move down") { actions.movePreset(row.id, by: 1) } }
+            if row.isKept { Button("Delete") { actions.askToDeletePreset(row.id) } }
+        }
     }
 }
 
@@ -240,23 +315,31 @@ private struct RecentList: View {
     private var rows: some View {
         VStack(spacing: 0) {
             ForEach(recent.rows) { row in
-                RecentRowView(row: row, copy: { actions.copyRecent(row.id) }, open: { actions.openRecent(row.id) })
+                RecentRowView(row: row, actions: actions)
             }
         }
     }
 }
 
 /// A link or compressed files: a click copies it again, and the button at its end opens the link
-/// in the browser (↗) or shows the files in Finder (a magnifier).
+/// in the browser (↗) or shows the files in Finder (a magnifier). Under the pointer a link also has
+/// its QR code, files can be dragged out, and Space shows them in Quick Look. (Those three aren't
+/// in the design.)
 private struct RecentRowView: View {
     static let height: CGFloat = 39
 
     let row: PanelContent.RecentRow
-    let copy: () -> Void
-    let open: () -> Void
+    let actions: any SurfaceActions
 
     @Environment(\.surfaceTokens) private var tokens
-    @State private var isHovered = false
+    @Environment(\.showsRowHovered) private var showsHovered
+    @State private var isPointedAt = false
+
+    private var isHovered: Bool { isPointedAt || showsHovered == row.id.uuidString }
+    /// The trailing buttons' width: one, or for a link under the pointer two.
+    private var buttonsWidth: CGFloat { row.isLink && isHovered ? 48 : 24 }
+
+    private func copy() { actions.copyRecent(row.id) }
 
     var body: some View {
         ZStack(alignment: .trailing) {
@@ -275,8 +358,8 @@ private struct RecentRowView: View {
                             .foregroundStyle(metaColor)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    // The trailing button's place: it lies over the row, so it takes its own clicks.
-                    Color.clear.frame(width: 24, height: 24)
+                    // The trailing buttons' place: they lie over the row, so they take their own clicks.
+                    Color.clear.frame(width: buttonsWidth, height: 24)
                 }
                 .padding(EdgeInsets(top: 5, leading: 10, bottom: 5, trailing: 6))
                 .frame(height: Self.height)
@@ -285,11 +368,26 @@ private struct RecentRowView: View {
             .buttonStyle(BareButtonStyle())
             .help(row.tooltip)
             .accessibilityHint(row.tooltip)
-            IconButton(icon: row.isLink ? .openArrow : .magnifier, iconSize: row.isLink ? 11 : 12,
-                       help: row.isLink ? "Open in browser" : "Show in Finder", action: open)
-                .padding(.trailing, 6)
+            .accessibilityActions {
+                if row.isLink { Button("Show QR code") { actions.showCode(row.id) } }
+            }
+            if !row.files.isEmpty {
+                FileDragSource(files: row.files, help: "\(row.name.full)\n\(row.tooltip), or drag it out. Space shows it.",
+                               click: copy, dragging: actions.setDraggingOut)
+            }
+            HStack(spacing: 0) {
+                if row.isLink, isHovered {
+                    IconButton(icon: .code, iconSize: 12, help: "Show QR code") { actions.showCode(row.id) }
+                }
+                IconButton(icon: row.isLink ? .openArrow : .magnifier, iconSize: row.isLink ? 11 : 12,
+                           help: row.isLink ? "Open in browser" : "Show in Finder") { actions.openRecent(row.id) }
+            }
+            .padding(.trailing, 6)
         }
-        .onHover { isHovered = $0 }
+        .onHover { hovered in
+            isPointedAt = hovered
+            actions.setRecentHovered(row.id, hovered)
+        }
     }
 
     private var metaColor: Color {
@@ -302,10 +400,13 @@ private struct RecentRowView: View {
 }
 
 /// The 24 pt button at the end of a Recent row: `--fg3`, and under the pointer `--fg` on `--fill`.
+/// A preset's are the same at 20 pt; dimmed, there's nowhere to move it.
 private struct IconButton: View {
     let icon: SurfaceIcon.Kind
     let iconSize: CGFloat
     let help: String
+    var side: CGFloat = 24
+    var isDimmed = false
     let action: () -> Void
 
     @Environment(\.surfaceTokens) private var tokens
@@ -316,10 +417,12 @@ private struct IconButton: View {
             SurfaceIcon(icon)
                 .fill(isHovered ? tokens.fg : tokens.fg3)
                 .frame(width: iconSize, height: iconSize)
-                .frame(width: 24, height: 24)
-                .background(isHovered ? tokens.fill : .clear, in: RoundedRectangle(cornerRadius: 6, style: .circular))
+                .frame(width: side, height: side)
+                .background(isHovered && !isDimmed ? tokens.fill : .clear, in: RoundedRectangle(cornerRadius: 6, style: .circular))
         }
         .buttonStyle(BareButtonStyle())
+        .opacity(isDimmed ? 0.35 : 1)
+        .disabled(isDimmed)
         .onHover { isHovered = $0 }
         .help(help)
         .accessibilityLabel(help)
@@ -497,7 +600,7 @@ private struct SenderLine: View {
                     .fixedSize()
                     .foregroundStyle(tokens.fg2)
                 if sender.isEditing {
-                    EmailField(text: Binding(get: { actions.emailDraft }, set: { actions.emailDraft = $0 }),
+                    SurfaceField(label: "Sender email", text: Binding(get: { actions.emailDraft }, set: { actions.emailDraft = $0 }),
                                fontSize: 12, height: 22, cornerRadius: 5, horizontalPadding: 6,
                                onSubmit: actions.commitPanelEmail, onFocusLost: actions.endEditingEmail)
                 } else {

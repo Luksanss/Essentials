@@ -23,9 +23,9 @@ nonisolated struct DragState: Equatable, Sendable {
     var isZoneOpen = false
     /// The zone target under the pointer, if any.
     var over: DropTarget?
-    /// About how big each preset's results would be, from `CompressService.quickInfo`: worked out
-    /// off the main actor once per drag, so nil until then.
-    var estimates: [String: Int64] = [:]
+    /// What each preset would make of the drag, from `CompressService.quickInfo`: worked out off
+    /// the main actor once per drag, so empty until then.
+    var estimates: [String: PresetEstimate] = [:]
 
     /// Looks only at each item's type and whether it's a folder: metadata, which macOS lets an
     /// app read during a drag.
@@ -43,4 +43,25 @@ nonisolated struct DragState: Equatable, Sendable {
     var isAllImages: Bool { !items.isEmpty && kinds.allSatisfy { $0 == .image } }
     /// The size of everything dragged, once it's known.
     var bytes: Int64? { sizes.map { $0.reduce(0, +) } }
+}
+
+/// What a set of settings would make of some files, as far as can be told without opening them.
+nonisolated struct PresetEstimate: Equatable, Sendable {
+    /// About how big the results would be together.
+    var bytes: Int64 = 0
+    /// How many of the files can't get under the settings' size limit, even at the lowest quality.
+    var misfits = 0
+    /// The size limit they don't fit in, and the smallest the biggest of them could get.
+    var limitBytes: Int64 = 0
+    var bestBytes: Int64 = 0
+
+    /// Adds a file: its estimate, and the size limit it has to get under, if any. An estimate over
+    /// the limit is the compressor's way of saying it can't be met (`CompressService.estimatedBytes`).
+    mutating func add(_ estimate: Int64, limit: Int64?) {
+        bytes += estimate
+        guard let limit, estimate > limit else { return }
+        misfits += 1
+        limitBytes = limit
+        bestBytes = max(bestBytes, estimate)
+    }
 }

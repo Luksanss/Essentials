@@ -11,8 +11,10 @@ extension AppModel {
         guard let draft = custom else { return nil }
         let settings = customSettings
         let estimate = draft.infos.reduce(Int64(0)) { $0 + compressService.estimatedBytes(for: $1, settings: settings.compress) }
+        let keeping: CustomContent.Keeping = isNamingPreset ? .naming(error: presetNameError)
+            : keptPresetName.map { .kept(name: $0) } ?? (hasRoomForPreset ? .offered : .full)
         return CustomPresentation.content(items: draft.items, kinds: draft.infos.map(\.kind), bytes: draft.bytes,
-                                          estimatedBytes: estimate, thenSend: settings.thenSend, canSend: sendOn)
+                                          estimatedBytes: estimate, thenSend: settings.thenSend, canSend: sendOn, keeping: keeping)
     }
 }
 
@@ -22,7 +24,7 @@ enum CustomPresentation {
     /// result goes, and what the button says. `bytes` is the originals' size and `estimatedBytes`
     /// what the results would come to.
     static func content(items: [URL], kinds: [MediaKind], bytes: Int64, estimatedBytes: Int64, thenSend: Bool,
-                        canSend: Bool) -> CustomContent {
+                        canSend: Bool, keeping: CustomContent.Keeping = .offered) -> CustomContent {
         let ratio = bytes > 0 ? Double(estimatedBytes) / Double(bytes) : 1
         return CustomContent(
             name: Format.splitName(Format.packageLabel(for: items), limit: 26),
@@ -37,6 +39,7 @@ enum CustomPresentation {
                 ? "\(items.count) files, into a new folder"
                 : "Next to the original, with “(Custom)” in its name",
             canSend: canSend,
-            actionLabel: thenSend && canSend ? "Compress & Send" : "Compress")
+            actionLabel: thenSend && canSend ? "Compress & Send" : "Compress",
+            keeping: keeping)
     }
 }

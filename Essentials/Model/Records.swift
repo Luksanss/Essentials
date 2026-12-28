@@ -21,6 +21,9 @@ nonisolated struct HistoryRecord: Identifiable, Codable, Equatable, Sendable {
     /// When the link was copied or the files were made.
     let date: Date
     let content: Content
+    /// For files: the preset's name as it was then, which outlives a preset that's deleted. Nil in
+    /// records from before presets could be, whose names are the shipped ones'.
+    var presetName: String?
 
     /// The tool whose row this is: rows of a tool that's off are hidden.
     var tool: Tool {
@@ -41,6 +44,12 @@ nonisolated struct HistoryRecord: Identifiable, Codable, Equatable, Sendable {
             let end = calendar.date(byAdding: .day, value: Limits.retentionDays, to: date) ?? date
             return end > now
         }
+    }
+
+    /// The files that are still there: none for a link. Asks the disk.
+    var presentFiles: [URL] {
+        guard case .files(let urls, _, _) = content else { return [] }
+        return urls.filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     /// What has to exist for a files row to stay: the folder for several files, the file for one.

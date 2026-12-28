@@ -127,11 +127,13 @@ func queueScenarios() -> [Scenario] {
         try await withWorld { world in
             let model = world.model
             world.compressionTakes(0.1, for: 2_400_000_000)
+            model.setTool(.send, on: false)
             world.compress.nextFailure = .wontFit(name: "report.mov", limitBytes: 20_000_000, bestBytes: 31_400_000)
             model.drop([Files.report], on: .compress(presetID: "discord"), adding: false)
             try await until("the job is queued") { !world.jobs.isEmpty }
             try await world.finish()
-            // The job is gone, with a bubble saying why, and nothing is left behind.
+            // The job is gone, with a bubble saying why, and nothing is left behind. (With
+            // quickUschovna on, this one waits for an answer: "a video that won't fit".)
             try expectEqual(model.bubbleContent, .failed(title: "report.mov won’t fit in 20 MB",
                                                          line: "Even at the lowest quality it’s about 31.4 MB."), "the bubble")
             try expect(world.recent.isEmpty && world.environment.copiedFiles.isEmpty, "nothing was made")
@@ -167,6 +169,7 @@ func queueScenarios() -> [Scenario] {
             try expect(model.bubble == nil, "and it doesn't come back a second time")
 
             // A chain whose compression fails sends nothing.
+            model.setTool(.send, on: true)
             world.compress.nextFailure = .failed(name: "report.mov", detail: "The encoder gave up")
             model.drop([Files.report], on: .compressThenSend(presetID: "discord"), adding: false)
             try await until("the job is queued") { !world.jobs.isEmpty }

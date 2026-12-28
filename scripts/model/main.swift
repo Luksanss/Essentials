@@ -15,6 +15,7 @@ try Files.make()
 defer { Files.remove() }
 
 let scenarios = zoneScenarios() + flowScenarios() + queueScenarios() + panelScenarios() + shellScenarios()
+    + resultScenarios() + presetScenarios()
 
 var failed: [String] = []
 var ran = 0

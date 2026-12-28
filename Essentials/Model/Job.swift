@@ -136,7 +136,8 @@ nonisolated struct CollectedItem: Equatable, Sendable {
 
 /// A drop that waits for the first-run email bubble: sending needs the sender's address first.
 nonisolated enum PendingDrop: Equatable, Sendable {
-    case send(items: [URL])
+    /// `alone`: without what's collected (Send as Link).
+    case send(items: [URL], alone: Bool = false)
     /// Compress, then send: the chain starts once the address is in.
     case chain(items: [URL], compression: Job.Compression)
 }

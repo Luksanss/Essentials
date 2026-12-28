@@ -24,17 +24,20 @@ extension AppModel {
         }
     }
 
-    /// Closes the panel, and with it whatever it had open: the presets level, the email field,
-    /// the question about quitting. A compression that failed while it was open says why now.
+    /// Closes the panel, and with it whatever it had open: a level below, the email field, the
+    /// question about quitting, Quick Look. A compression that failed while it was open says why
+    /// now.
     func closePanel() {
         isPanelOpen = false
-        panelLevel = .main
+        showMainPanel()
+        hoveredRecordID = nil
+        if environment.isPreviewOpen { closePreview() }
         isConfirmingQuit = false
         isEditingEmail = false
         emailError = nil
         if let missed = missedFailure {
             missedFailure = nil
-            showBubble(missed, for: timings.failedBubble)
+            showFailure(missed)
         }
     }
 
@@ -45,9 +48,53 @@ extension AppModel {
         emailError = nil
     }
 
-    /// "‹ Compressor": back up.
+    /// A link row's QR button: one level down, to its code.
+    func showCode(_ id: UUID) {
+        guard case .link = history.first(where: { $0.id == id })?.content else { return }
+        codeRecordID = id
+        panelLevel = .code
+        hoveredRecordID = nil
+        isEditingEmail = false
+        emailError = nil
+    }
+
+    /// "‹ Compressor", or "‹ Recent": back up.
     func showMainPanel() {
         panelLevel = .main
+        codeRecordID = nil
+        deletingPresetID = nil
+    }
+
+    // MARK: Quick Look
+
+    /// The pointer came onto a Recent row, or left it.
+    func setRecentHovered(_ id: UUID, _ hovered: Bool) {
+        if hovered {
+            hoveredRecordID = id
+        } else if hoveredRecordID == id {
+            hoveredRecordID = nil
+        }
+    }
+
+    /// Space, in the panel: shows the files of the row under the pointer in Quick Look, or closes
+    /// it, as in Finder. Says whether the key was used; it isn't while the sender is being typed,
+    /// or with nothing to show under the pointer.
+    func previewKeyPressed() -> Bool {
+        guard isPanelOpen, panelLevel == .main, !isEditingEmail else { return false }
+        let files = history.first { $0.id == hoveredRecordID }?.presentFiles ?? []
+        if environment.isPreviewOpen, files.isEmpty || files == previewedFiles {
+            closePreview()
+            return true
+        }
+        guard !files.isEmpty else { return false }
+        previewedFiles = files
+        environment.openPreview(of: files)
+        return true
+    }
+
+    func closePreview() {
+        previewedFiles = []
+        environment.closePreview()
     }
 
     // MARK: The sender, in place

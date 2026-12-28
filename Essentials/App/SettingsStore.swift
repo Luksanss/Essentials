@@ -20,6 +20,7 @@ final class SettingsStore {
     private enum Key {
         static let senderEmail = "senderEmail"
         static let customSettings = "customSettings"
+        static let presets = "presets"
         static let hasAnsweredOldApps = "hasAnsweredOldApps"
         static let hasShownAccessibilityPrompt = "hasShownAccessibilityPrompt"
         static let hasMigrated = "hasMigratedFromQuickUschovna"
@@ -63,6 +64,30 @@ final class SettingsStore {
             guard let data = try? JSONEncoder().encode(newValue) else { return }
             defaults.set(data, forKey: Key.customSettings)
         }
+    }
+
+    /// The presets in the user's order: the shipped ones as this version has them, and the ones
+    /// the user kept. Only the order and the kept ones are saved, so a new version's shipped
+    /// presets come through; one that's new goes to the end.
+    var presets: [CompressPreset] {
+        get {
+            let saved = defaults.data(forKey: Key.presets).flatMap { try? JSONDecoder().decode(SavedPresets.self, from: $0) }
+            guard let saved else { return CompressPreset.shipped }
+            let all = CompressPreset.shipped + saved.kept.compactMap(\.value?.preset)
+            let ordered = saved.order.compactMap { id in all.first { $0.id == id } }
+            return ordered + all.filter { !saved.order.contains($0.id) }
+        }
+        set {
+            let kept = newValue.filter(\.isKept).map { KeptPreset(id: $0.id, name: $0.name, settings: $0.settings) }
+            guard let data = try? JSONEncoder().encode(SavedPresets(order: newValue.map(\.id), kept: kept.map(Lossy.init))) else { return }
+            defaults.set(data, forKey: Key.presets)
+        }
+    }
+
+    private nonisolated struct SavedPresets: Codable {
+        var order: [String]
+        /// One that can't be read is left out; the rest still load.
+        var kept: [Lossy<KeptPreset>]
     }
 
     /// The first-launch bubble about the old apps has been answered, so it never comes back.
@@ -134,7 +159,17 @@ extension UserDefaults: SettingsValues {}
 private nonisolated struct Lossy<Value: Decodable>: Decodable {
     let value: Value?
 
+    init(_ value: Value) {
+        self.value = value
+    }
+
     init(from decoder: Decoder) throws {
         value = try? Value(from: decoder)
+    }
+}
+
+extension Lossy: Encodable where Value: Encodable {
+    nonisolated func encode(to encoder: Encoder) throws {
+        try value?.encode(to: encoder)
     }
 }

@@ -71,6 +71,23 @@ final class AppModel: SurfaceActions {
     var launchAtLogin = false
     /// The Recent row showing "✓ Link copied" or "✓ File copied" for a moment.
     var copiedRecordID: UUID?
+    /// The Recent row under the pointer: the one Space shows in Quick Look.
+    var hoveredRecordID: UUID?
+    /// The link whose QR code the panel shows, one level down.
+    var codeRecordID: UUID?
+    /// The preset whose row asks "Delete?".
+    var deletingPresetID: String?
+    /// A file is being dragged out of the bubble or out of Recent. The app's own zone and icon
+    /// ignore such a drag, and the bubble it came from waits for it.
+    var isDraggingOut = false
+
+    // MARK: The presets
+
+    /// The presets in the user's order (saved): the first three are the zone's big tiles, and the
+    /// first is Finder's.
+    var presets: [CompressPreset] {
+        didSet { if presets != oldValue { store.presets = presets } }
+    }
 
     // MARK: Custom compression
 
@@ -78,8 +95,22 @@ final class AppModel: SurfaceActions {
     var custom: CustomDraft?
     /// Custom…'s settings, remembered between uses (saved).
     var customSettings: CustomSettings {
-        didSet { if customSettings != oldValue { store.customSettings = customSettings } }
+        didSet {
+            guard customSettings != oldValue else { return }
+            store.customSettings = customSettings
+            // "✓ Kept as …" was about the settings as they were.
+            if customSettings.compress != oldValue.compress { keptPresetName = nil }
+        }
     }
+    /// "Keep as Preset" has turned Custom…'s bottom row into a field for the preset's name.
+    var isNamingPreset = false
+    /// The name being typed. Typing clears the error, as in the email fields.
+    var presetNameDraft = "" {
+        didSet { if presetNameDraft != oldValue { presetNameError = nil } }
+    }
+    var presetNameError: String?
+    /// The settings on show were just kept under this name.
+    var keptPresetName: String?
 
     // MARK: The drag
 
@@ -162,6 +193,8 @@ final class AppModel: SurfaceActions {
     /// prototype's "Clipboard" and "Last opened".
     @ObservationIgnored var lastClipboard: ClipboardNote?
     @ObservationIgnored var lastOpened: String?
+    /// What Quick Look was last asked to show.
+    @ObservationIgnored var previewedFiles: [URL] = []
 
     static let invalidEmailMessage = "That doesn’t look like an email address."
 
@@ -178,6 +211,7 @@ final class AppModel: SurfaceActions {
         self.timings = timings
         toolsOn = Set(Tool.allCases.filter(store.isOn))
         customSettings = store.customSettings
+        presets = store.presets
         senderEmail = store.senderEmail ?? ""
         history = store.loadHistory().filter { $0.isValid() }.sorted { $0.date > $1.date }
         launchAtLogin = environment.isLaunchAtLoginOn
@@ -238,6 +272,10 @@ final class AppModel: SurfaceActions {
         isPanelOpen = false
         isConfirmingQuit = false
         isEditingEmail = false
+        if environment.isPreviewOpen { closePreview() }
+        // A drop replaces a failure's bubble, and so also one that was waiting for the panel to
+        // close. Left there, it would come out whenever the panel closes next.
+        missedFailure = nil
         isBubbleHovered = false
     }
 
@@ -250,6 +288,11 @@ final class AppModel: SurfaceActions {
     /// The prototype's check: something, an @, something, a dot, something.
     static func isValidEmail(_ address: String) -> Bool {
         address.wholeMatch(of: /[^\s@]+@[^\s@]+\.[^\s@]+/) != nil
+    }
+
+    /// The preset with this ID, or nil: one that was deleted, or `CompressPreset.customID`.
+    func preset(_ id: String) -> CompressPreset? {
+        presets.first { $0.id == id }
     }
 
     /// The same file however its URL was spelled (a folder's may end in a slash).
@@ -306,7 +349,8 @@ nonisolated enum Bubble: Equatable, Sendable {
     /// "Link copied". Stays about 3 s, longer while hovered; a click opens the link.
     case linkCopied(label: String, bytes: Int64, expires: Date, link: URL)
     /// "File copied" or "Files copied". The same; a click shows the file or the folder in Finder.
-    case filesCopied(label: String, bytes: Int64, originalBytes: Int64, files: [URL], folder: URL?)
+    /// `kept` of the files are originals that already fit: with all of them it's "Already fits".
+    case filesCopied(label: String, bytes: Int64, originalBytes: Int64, files: [URL], folder: URL?, kept: Int = 0)
     /// The first-run sender email field. `label` names what will be sent on Return.
     case email(label: String)
     /// "45 GB is too big". Nothing was uploaded.
@@ -316,6 +360,9 @@ nonisolated enum Bubble: Equatable, Sendable {
     /// A compression that failed, for 5 s. Not in the design, which has no failure for the
     /// Compressor.
     case failed(title: String, line: String)
+    /// One that failed because a file can't get under the size limit, while quickUschovna can
+    /// send the originals instead: with Send as Link, until it's answered.
+    case wontFit(title: String, line: String, items: [URL])
 }
 
 /// A drop between being accepted and becoming a job, while its files are measured.

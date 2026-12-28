@@ -15,7 +15,7 @@ extension AppModel {
         if case .email = bubble {
             switch newBubble {
             case .email, .tooBig: break
-            case .linkCopied, .filesCopied, .notAnswering, .failed: return
+            case .linkCopied, .filesCopied, .notAnswering, .failed, .wontFit: return
             }
         }
         bubble = newBubble
@@ -41,8 +41,37 @@ extension AppModel {
     func keepOnlyLastingBubble() {
         switch bubble {
         case .linkCopied, .filesCopied, .notAnswering, nil: break
-        case .email, .tooBig, .failed: hideBubble()
+        case .email, .tooBig, .failed, .wontFit: hideBubble()
         }
+    }
+
+    /// Shows why a compression failed. "Won't fit" waits for an answer while quickUschovna can
+    /// send the originals instead; with it off there's nothing to offer, so it goes by itself like
+    /// the others.
+    func showFailure(_ failure: Bubble) {
+        if case .wontFit(let title, let line, _) = failure {
+            guard sendOn else {
+                showBubble(.failed(title: title, line: line), for: timings.failedBubble)
+                return
+            }
+            showBubble(failure, for: nil)
+        } else {
+            showBubble(failure, for: timings.failedBubble)
+        }
+    }
+
+    /// Send as Link: the originals go out through quickUschovna as they are, on their own; what
+    /// ⌥-drops have collected stays collected.
+    func sendInstead() {
+        guard case .wontFit(_, _, let items) = bubble else { return }
+        hideBubble()
+        guard sendOn else { return }
+        send(items, alone: true)
+    }
+
+    /// Not Now.
+    func dontSendInstead() {
+        if case .wontFit = bubble { hideBubble() }
     }
 
     /// Closes a timed bubble when its time is up, unless the pointer is over it.
@@ -53,7 +82,7 @@ extension AppModel {
             try? await Task.sleep(until: until, clock: .continuous)
             // A bubble that was hovered or replaced meanwhile has cancelled this timer, or has a
             // later `until` and a timer of its own.
-            guard !Task.isCancelled, !self.isBubbleHovered, let until = self.bubbleUntil, until <= .now else { return }
+            guard !Task.isCancelled, !self.isBubbleHovered, !self.isDraggingOut, let until = self.bubbleUntil, until <= .now else { return }
             self.bubble = nil
             self.bubbleUntil = nil
         }
@@ -68,12 +97,12 @@ extension AppModel {
         case .linkCopied(_, _, _, let link):
             openInBrowser(link)
             hideBubble()
-        case .filesCopied(_, _, _, let files, let folder):
+        case .filesCopied(_, _, _, let files, let folder, _):
             showInFinder(files: files, folder: folder)
             hideBubble()
         case .notAnswering:
             hasUnseenFailure = false
-        case .email, .tooBig, .failed, nil:
+        case .email, .tooBig, .failed, .wontFit, nil:
             break
         }
     }
@@ -83,9 +112,32 @@ extension AppModel {
         isBubbleHovered = hovered
         if hovered {
             bubbleTimer?.cancel()
-        } else if bubbleUntil != nil {
-            bubbleUntil = ContinuousClock.now + .seconds(timings.bubbleLingerAfterHover)
-            scheduleBubbleTimeout()
+        } else {
+            letBubbleLinger()
+        }
+    }
+
+    /// A timed bubble gets another moment, unless a file is still being dragged out of it.
+    private func letBubbleLinger() {
+        guard bubbleUntil != nil, !isDraggingOut else { return }
+        bubbleUntil = ContinuousClock.now + .seconds(timings.bubbleLingerAfterHover)
+        scheduleBubbleTimeout()
+    }
+
+    // MARK: Dragging files out
+
+    /// A drag of what was made has started, from the bubble or a Recent row, or has ended.
+    func setDraggingOut(_ dragging: Bool) {
+        guard isDraggingOut != dragging else { return }
+        isDraggingOut = dragging
+        if dragging {
+            // Whatever noticed the drag first, it isn't one to catch.
+            endDrag()
+        } else {
+            // The pointer let go somewhere else, and nothing says it left the bubble or the row.
+            isBubbleHovered = false
+            hoveredRecordID = nil
+            letBubbleLinger()
         }
     }
 
@@ -93,8 +145,14 @@ extension AppModel {
 
     /// Esc, in whichever surface has the keyboard. The prototype's `escape`.
     func escape() {
-        if custom != nil {
+        if environment.isPreviewOpen {
+            closePreview()
+        } else if isNamingPreset {
+            stopNamingPreset()
+        } else if custom != nil {
             cancelCustomCompression()
+        } else if deletingPresetID != nil {
+            keepAskedPreset()
         } else if isEditingEmail {
             isEditingEmail = false
             emailError = nil
@@ -124,7 +182,7 @@ extension AppModel {
         case .notAnswering:
             hasUnseenFailure = false
             hideBubble()
-        case .email, .tooBig, .failed:
+        case .email, .tooBig, .failed, .wontFit:
             hideBubble()
         }
         if isPanelOpen { closePanel() }
