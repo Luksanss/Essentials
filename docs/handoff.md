@@ -1,13 +1,14 @@
 # Handoff
 
-Written 2026-12-17, at the end of the session that built the app; brought up to date on 2026-12-26
-after the second release. The design (Claude Design's
+Written 2026-12-17, at the end of the session that built the app; brought up to date on 2026-12-28
+after the third release. The design (Claude Design's
 "Essentials v1", direction A · Shelf, with Custom…) was picked on 2026-12-16 and all of it is
 implemented: the three tools, the four surfaces, the two Finder Quick Actions and the
 icon. A later session the same day brought the release pipeline over from the two source apps
 (`docs/releasing.md`), and `v1.0.35`, the first release, went out that day. `v1.0.37` followed on
 2026-12-26: the drop zone now opens for a file dragged from the Dock's Downloads stack, the first
-fault the maintainer reported, and they confirmed the fix in the released app.
+fault the maintainer reported, and they confirmed the fix in the released app. `v1.0.41` went out
+on 2026-12-28 with ⌘§ as a hot key for password fields, which nobody had tried by hand.
 
 **The brief.** One macOS menu-bar app, Essentials, replaces quickUschovna (`../quickUschovna`,
 v1.0.54) and BetterTab (`../betterTab`, v1.0.97), and adds a third tool, the Compressor: drop a
@@ -29,14 +30,14 @@ ticket tracker; the next action below is the backlog.
 
 ## Working copy state
 
-- **`main`** is at `08d0c0f`, the merge that `v1.0.37` was released from. The repository is public,
+- **`main`** is at `548df66`, the merge that `v1.0.41` was released from. The repository is public,
   at `github.com/Luksanss/Essentials`.
 - **Pull request 2 (`dev` → `main`) shows as closed, not merged, although `v1.0.37` came from it:**
   GitHub answered the merge with a 502, wrote the merge commit and never finished its own side, so
   the maintainer had it closed. The next release gets a new pull request.
-- **`dev`** is ahead of `main` by ⌘§'s hot key (2026-12-28), which no release has yet, and is
-  pushed to `origin/dev`. There are no other branches and no worktrees; the five the build's
-  agents worked in were removed once their commits were on `dev`.
+- **`dev`** has the same code as `main` and is pushed to `origin/dev`. There are no other branches
+  and no worktrees; the five the build's agents worked in were removed once their commits were on
+  `dev`.
 - **Builds** are in `build/DerivedData.noindex` (Debug and Release), signed with the maintainer's
   Apple Development certificate. macOS has registered both builds' Quick Actions, so **Finder's
   menu already has "Send with Úschovna" and "Compress with Essentials" from them**; the first
@@ -81,17 +82,18 @@ On 2026-12-26, for the drag from the Dock: both builds, the four suites with the
 
 On 2026-12-28, for ⌘§ in password fields: both builds and the four suites, `scripts/windows` now
 with 98 checks. They send the hot key's event by hand; no one has pressed the real key yet.
+After the release: the run's every step passed and the appcast offers 1.0.41.
 
 **Never run by an agent, on purpose:** a Debug or Release build without `--simulate` (it's the real
 app, with the real Úschovna and the maintainer's address), and any real upload.
 
 ## Next action
 
-1. **The maintainer tries ⌘§ with the cursor in a password field,** in a build that has the hot key
-   (`dev`, not `v1.0.37`): a quick tap, and held with a letter. In 1.0.37 it did nothing in a Chrome
-   incognito window with a sign-in page. That the password field is the cause is inferred from the
-   log (Findings), not seen. If the switch works, the log has "⌘§ by hot key, past the tap"; if
-   it's missing, the press never came as a hot key either. A release follows once it works.
+1. **The maintainer tries ⌘§ with the cursor in a password field,** in `v1.0.41`: a quick tap, and
+   held with a letter; and that ⌘§ and ⌘⇥ are as before everywhere else. In 1.0.37 it did nothing
+   in a Chrome incognito window with a sign-in page. That the password field is the cause is
+   inferred from the log (Findings), not seen. If the switch works, the log has "⌘§ by hot key,
+   past the tap"; if it's missing, the press never came as a hot key either.
 2. **The maintainer goes on trying the app.** They use the released one. What only a person at the
    Mac can check; nothing has been reported back on any of it yet:
    - a real mouse drag onto the icon and each target, ⌥ during a drag, the zone on a second
@@ -121,7 +123,8 @@ app, with the real Úschovna and the maintainer's address), and any real upload.
   with Custom…**, the tools named **quickUschovna**, **Compressor** and **BetterTab**.
 - **Branch policy as quickUschovna's** (the maintainer, 2026-12-12): work on `dev`; agents push
   `dev` and open the `dev` → `main` pull request at a release; only the maintainer merges. On
-  2026-12-26 they had the agent merge pull request 2 and start its release run, for that release.
+  2026-12-26 they had the agent merge pull request 2 and start its release run, and on 2026-12-28
+  merge pull request 3, each for that release only.
 - **⌘§ is a hot key as well as a tap** (the maintainer, 2026-12-28), as a fallback for password
   fields only. The tap stays first because a hot key gives neither the ⌘ release nor repeats.
 - **BetterTab's two overlays aren't redesigned;** its engine came over whole, its menu didn't.
