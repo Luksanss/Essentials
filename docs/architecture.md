@@ -147,6 +147,15 @@ the menu, the status icon, its updater and Launch at Login are the shared ones n
 still runs, there's no tap, no polling and no need for Accessibility. The grant belongs to
 Essentials' bundle ID and certificate, so it's asked for once more.
 
+**⌘§ is also a registered hot key** (`Windows/Tap/WindowHotKey.swift`), which BetterTab didn't
+have. While a password field has the keyboard, its app turns on secure input
+(`EnableSecureEventInput`) and no event tap gets key presses; a hot key still should. It's only a
+fallback: anywhere else the tap swallows ⌘§ first and no hot key comes. A hot key doesn't say when
+⌘ goes up, so during a session it opened, and only then, `WindowHotKey` looks at ⌘ every 15 ms, and
+with secure input on it also takes the switcher's own keys (A–L, arrows, Return, Esc). It lets go
+of ⌘§ while the native ⌘⇥ switcher is up. The log says "⌘§ by hot key, past the tap" when it was
+used. It reads no typing: macOS reports only the registered combinations.
+
 ## Finder Quick Actions
 
 Two app extensions, each a headless `com.apple.services` action:
@@ -195,7 +204,8 @@ Xcode's test runner, and none sends anything.
   12 s.
 - `scripts/compress/run-tests.sh`: the real compressors on videos and photos the harness makes
   itself, 25 scenarios, about a minute.
-- `scripts/windows/run-tests.sh`: BetterTab's tap machine and switcher model, which need no grant.
+- `scripts/windows/run-tests.sh`: BetterTab's tap machine, ⌘§'s hot key and the switcher model, which
+  need no grant.
 - `--render-gallery <dir> [--check-interactions]` (Debug): every surface and icon state as PNGs
   with an `index.html`, and clicks played on the real views.
 - `--simulate` (Debug): stand-ins for Úschovna, the Compressor (unless `--real-compress`),

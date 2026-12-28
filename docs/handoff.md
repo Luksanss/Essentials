@@ -34,9 +34,9 @@ ticket tracker; the next action below is the backlog.
 - **Pull request 2 (`dev` → `main`) shows as closed, not merged, although `v1.0.37` came from it:**
   GitHub answered the merge with a 502, wrote the merge commit and never finished its own side, so
   the maintainer had it closed. The next release gets a new pull request.
-- **`dev`** has the same code as `main` and is pushed to `origin/dev`. There are no other branches
-  and no worktrees; the five the build's agents worked in were removed once their commits were on
-  `dev`.
+- **`dev`** is ahead of `main` by ⌘§'s hot key (2026-12-28), which no release has yet, and is
+  pushed to `origin/dev`. There are no other branches and no worktrees; the five the build's
+  agents worked in were removed once their commits were on `dev`.
 - **Builds** are in `build/DerivedData.noindex` (Debug and Release), signed with the maintainer's
   Apple Development certificate. macOS has registered both builds' Quick Actions, so **Finder's
   menu already has "Send with Úschovna" and "Compress with Essentials" from them**; the first
@@ -79,12 +79,20 @@ On 2026-12-26, for the drag from the Dock: both builds, the four suites with the
 `live-check.py` with 288 checks. After the release: the run's every step passed, the appcast offers
 1.0.37, and Sparkle updated the maintainer's 1.0.35 to it and started it again.
 
+On 2026-12-28, for ⌘§ in password fields: both builds and the four suites, `scripts/windows` now
+with 98 checks. They send the hot key's event by hand; no one has pressed the real key yet.
+
 **Never run by an agent, on purpose:** a Debug or Release build without `--simulate` (it's the real
 app, with the real Úschovna and the maintainer's address), and any real upload.
 
 ## Next action
 
-1. **The maintainer goes on trying the app.** They use the released one. What only a person at the
+1. **The maintainer tries ⌘§ with the cursor in a password field,** in a build that has the hot key
+   (`dev`, not `v1.0.37`): a quick tap, and held with a letter. In 1.0.37 it did nothing in a Chrome
+   incognito window with a sign-in page. That the password field is the cause is inferred from the
+   log (Findings), not seen. If the switch works, the log has "⌘§ by hot key, past the tap"; if
+   it's missing, the press never came as a hot key either. A release follows once it works.
+2. **The maintainer goes on trying the app.** They use the released one. What only a person at the
    Mac can check; nothing has been reported back on any of it yet:
    - a real mouse drag onto the icon and each target, ⌥ during a drag, the zone on a second
      display and over a full-screen app;
@@ -96,10 +104,10 @@ app, with the real Úschovna and the maintainer's address), and any real upload.
    - real iPhone footage: HDR (Dolby Vision), slow motion, a long 4K clip;
    - that the sender address and links came over from quickUschovna;
    - Launch at Login, now that the app is in `/Applications`.
-2. **One last release of each old app** that unregisters its login item when it finds Essentials,
+3. **One last release of each old app** that unregisters its login item when it finds Essentials,
    so "Quitting also stops them opening at login" becomes true. Today Quit Both opens System
    Settings › Login Items instead.
-3. **The Compressor's own design** (`docs/design-brief-compress-v1.md`): editing, adding and
+4. **The Compressor's own design** (`docs/design-brief-compress-v1.md`): editing, adding and
    reordering presets, and how a failure looks. Today the presets are the three shipped ones,
    read-only, and a failure borrows "Úschovna isn’t answering"'s bubble.
 
@@ -114,6 +122,8 @@ app, with the real Úschovna and the maintainer's address), and any real upload.
 - **Branch policy as quickUschovna's** (the maintainer, 2026-12-12): work on `dev`; agents push
   `dev` and open the `dev` → `main` pull request at a release; only the maintainer merges. On
   2026-12-26 they had the agent merge pull request 2 and start its release run, for that release.
+- **⌘§ is a hot key as well as a tap** (the maintainer, 2026-12-28), as a fallback for password
+  fields only. The tap stays first because a hot key gives neither the ⌘ release nor repeats.
 - **BetterTab's two overlays aren't redesigned;** its engine came over whole, its menu didn't.
 - **Compress with Essentials hands over a link, Send with Úschovna hands over files**
   (2026-12-16). Opened files mean *send*, a real upload; if a compression came the same way with a
@@ -171,6 +181,14 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
   Debug included, with the Apple Development certificate (Team `5KDU5HYH35`) or the grant is lost
   on each rebuild. Automatic signing took the three new bundle IDs without any change in the
   developer account.
+- **⌘§ goes silent while an app has secure input on, and nothing logs it.** That a password field did
+  it here is the likely cause, not a seen one. On 2026-12-28 the maintainer reported it dead in an
+  incognito window, and the unified log showed this much: every
+  ⌘§ the tap got had switched windows (`log show --info`, category `windows-switch`; WindowServer
+  logs "current space changed" beside it), two of them from that very window, and during the 18 s
+  and 16 s they were stuck there the tap got none. In the first stretch Chrome had asked for Touch
+  ID to fill a password. Chrome imports `EnableSecureEventInput`. So incognito itself isn't it.
+- **macOS lets ⌘§ be registered as a hot key** beside a running copy of the app whose tap has it.
 - **Nothing may be opened before a drop.** In Desktop, Documents or Downloads, opening a dragged
   file raises macOS's permission prompt in the middle of the drag. The zone's estimates therefore
   come from the file's size and Spotlight's metadata only.
@@ -204,9 +222,12 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
 
 ## Known gaps
 
-- Nothing in § Next action 1 is confirmed, though the maintainer has used the app since 2026-12-17.
+- Nothing in § Next action 1 and 2 is confirmed, though the maintainer has used the app since
+  2026-12-17.
 - A drag from another app that keeps its files on a pasteboard of its own opens the zone only once
   it's on the icon: the catcher waits for the Dock's alone.
+- In a password field, ⌘⇥ pressed while ⌘§'s switcher is open doesn't close it, because no tap sees
+  the Tab: letting go of ⌘ then opens a window and switches app. ANSI keyboards have no hot key.
 - No CI for the checks; they run locally.
 - The first launch of a release needs Open Anyway: nothing is notarized.
 - Presets can't be edited. Photo copies lose HDR gain maps, maker notes and XMP.

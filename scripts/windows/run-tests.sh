@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds the parts of BetterTab's engine that need no Accessibility grant, the tap's state machine,
-# the ⌘§ switcher's model and the self-test's options and plan, with the app's Swift settings into a
-# test harness and runs it. It presses no keys and opens no windows.
+# ⌘§'s hot key, the ⌘§ switcher's model and the self-test's options and plan, with the app's Swift
+# settings into a test harness and runs it. It presses no keys and opens no windows; it registers
+# ⌘§ as a hot key for under a second.
 #
 #   scripts/windows/run-tests.sh
 set -eu
@@ -25,6 +26,7 @@ xcrun swiftc -warnings-as-errors \
   "$root/Essentials/Windows/Tap/TapMachine.swift" \
   "$root/Essentials/Windows/Tap/KeyTap.swift" \
   "$root/Essentials/Windows/Tap/KeyAboveTab.swift" \
+  "$root/Essentials/Windows/Tap/WindowHotKey.swift" \
   "$root/Essentials/Windows/WindowSwitcher/WindowSwitcherModel.swift" \
   "$root/Essentials/Windows/Keys/KeyLabels.swift" \
   "$root/Essentials/Debug/Windows/SelfTestLogic.swift" \

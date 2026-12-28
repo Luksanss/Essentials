@@ -137,6 +137,94 @@ do {
     idle.end(reason: .stopped)
     check(events(idleSink).isEmpty, "stopping while idle says nothing")
 }
+// ⌘§ by hot key, in a password field: the tap sees no keys, only the hot keys arrive.
+do {
+    let (m, sink) = machine()
+    let session = m.windowHotKeyPressed(backwards: false, secure: true)
+    check(session != nil && m.isRunningWindows(session: session!), "the hot key opens a session")
+    check(events(sink) == ["windowsStarted(backwards: false)"], "the hot key starts forwards")
+    check(m.windowHotKeyPressed(backwards: false, secure: true) == session, "a second press stays in the session")
+    check(m.windowHotKeyPressed(backwards: true, secure: true) == session, "so does ⌘⇧§")
+    m.switcherHotKeyPressed(1)
+    check(events(sink) == ["windowStep(1)", "windowStep(-1)", "key(1)"], "§, ⇧§ and S move and pick")
+    m.commandReleased(session: session!)
+    check(events(sink) == ["windowsEnded(commit: true)"], "⌘ found up opens the highlighted window")
+    check(!m.isRunningWindows(session: session!), "and the session is over")
+    m.commandReleased(session: session!)
+    m.switcherHotKeyPressed(1)
+    check(events(sink).isEmpty, "after it, nothing more is said")
+    check(m.windowHotKeyPressed(backwards: true, secure: true) != session, "the next press is a new session")
+    check(events(sink) == ["windowsStarted(backwards: true)"], "⌘⇧§ starts backwards")
+}
+// The tap may still see ⌘ go up, before the hot key's own look does. It ends once.
+do {
+    let (m, sink) = machine()
+    let session = m.windowHotKeyPressed(backwards: false, secure: true)!
+    _ = sink.take()
+    check(m.process(flags([])) == .pass, "⌘ up passes")
+    m.commandReleased(session: session)
+    check(events(sink) == ["windowsEnded(commit: true)"], "two releases end it once")
+}
+// The controller ends it (Esc, a pick, one window): the hot key's look at ⌘ finds nothing to end.
+do {
+    let (m, sink) = machine()
+    let session = m.windowHotKeyPressed(backwards: false, secure: true)!
+    check(m.endWindows(session: session), "the controller ends it")
+    _ = sink.take()
+    m.commandReleased(session: session)
+    check(events(sink).isEmpty, "a release after a cancel opens nothing")
+}
+// Everywhere else the tap swallows ⌘§. Should macOS send the hot key too, it's the same press.
+do {
+    let (m, sink) = machine()
+    check(m.process(down(TapKey.section, cmd, aboveTab: true)) == .swallow, "the tap swallows ⌘§")
+    check(m.windowHotKeyPressed(backwards: false, secure: false) == nil, "its hot key is ignored")
+    check(events(sink) == ["windowsStarted(backwards: false)"], "one press, one start")
+    _ = m.process(up(TapKey.section, cmd, aboveTab: true)); _ = m.process(flags([])); _ = sink.take()
+    check(m.windowHotKeyPressed(backwards: false, secure: true) != nil, "a password field after it still works")
+}
+// A press the tap missed though nothing was secure still counts, and the native switcher's § doesn't.
+do {
+    let (m, sink) = machine()
+    check(m.windowHotKeyPressed(backwards: false, secure: false) != nil, "a press past the tap opens a session")
+    let (c, cycleSink) = machine()
+    _ = c.process(down(TapKey.tab, cmd)); _ = sink.take(); _ = cycleSink.take()
+    check(c.windowHotKeyPressed(backwards: false, secure: false) == nil && events(cycleSink).isEmpty, "§ during ⌘⇥ is the native switcher's")
+}
+// `WindowHotKey` itself: macOS's hot key event reaches it, and ⌘ going up ends the session. It
+// registers ⌘§ for a moment, and never the letters, which it takes only with secure input on.
+do {
+    let heard = Mutex<[String]>([])
+    func take() -> [String] {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.06))
+        return heard.withLock { h in defer { h = [] }; return h }
+    }
+    func press(_ id: UInt32, signature: OSType = 0x4553_574E) -> OSStatus {
+        var event: EventRef?
+        CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kEventHotKeyPressed), 0, 0, &event)
+        var hotKey = EventHotKeyID(signature: signature, id: id)
+        SetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), MemoryLayout<EventHotKeyID>.size, &hotKey)
+        defer { ReleaseEvent(event) }
+        return SendEventToEventTarget(event, GetApplicationEventTarget())
+    }
+    var commandDown = true
+    let tap = KeyTap { message in let said = name(message.event); heard.withLock { $0.append(said) } }
+    let hotKey = WindowHotKey(tap: tap, isCommandDown: { commandDown }, isSecure: { false })
+    check(press(1) != noErr, "before start, nobody takes the event")
+    hotKey.start()
+    check(press(1) == noErr, "the hot key's event is taken")
+    check(take() == ["windowsStarted(backwards: false)"], "it opens the switcher, which stays while ⌘ is down")
+    check(press(1) == noErr && press(1001) == noErr, "§ again and S are taken")
+    check(take() == ["windowStep(1)", "key(1)"], "they move and pick")
+    commandDown = false
+    check(take() == ["windowsEnded(commit: true)"], "⌘ up opens the window")
+    check(press(2) == noErr && take() == ["windowsStarted(backwards: true)", "windowsEnded(commit: true)"], "a quick ⌘⇧§ starts and ends")
+    check(press(1, signature: 0x4142_4344) != noErr && take().isEmpty, "another's hot key isn't taken")
+    commandDown = true
+    _ = press(1); hotKey.stop(); commandDown = false
+    check(take() == ["windowsStarted(backwards: false)"], "stopped, it no longer watches ⌘")
+    check(press(1) != noErr, "and takes no more events")
+}
 // ⌘ is never swallowed, whatever came before: 20 000 random steps.
 do {
     var generator = SystemRandomNumberGenerator()

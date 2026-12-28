@@ -68,6 +68,8 @@ nonisolated struct TapState {
     var commandDown = false
     /// Keys whose keyDown was swallowed: their keyUp and autorepeats are swallowed too.
     var swallowedKeys: Set<Int64> = []
+    /// The tap has had a ⌘§ of its own, so a hot key for that same press is a repeat of it.
+    var tapSawWindowsKey = false
 
     mutating func enter(_ next: TapPhase) {
         phase = next
@@ -82,6 +84,7 @@ nonisolated enum TapNote: Sendable {
     case nativeCancel
     case cycleMissedRelease
     case windowsStarted
+    case windowsStartedByHotKey
     case windowsReleased
     case windowsMissedRelease
     case windowsToCycling
@@ -99,6 +102,8 @@ nonisolated enum TapNote: Sendable {
             logger.info("Cycling → Idle: ⌘ is up, so its release got past us")
         case .windowsStarted:
             logger.info("Idle → Windows: ⌘§ swallowed")
+        case .windowsStartedByHotKey:
+            logger.notice("Idle → Windows: ⌘§ by hot key, past the tap")
         case .windowsReleased:
             logger.info("Windows → Idle: ⌘ release passed")
         case .windowsMissedRelease:
@@ -184,6 +189,7 @@ nonisolated final class TapMachine: Sendable {
                     s.swallowedKeys.insert(e.keycode)
                     // It came with ⌘, whatever the last flagsChanged said.
                     s.commandDown = true
+                    s.tapSawWindowsKey = true
                     s.enter(.windows)
                     r.event = .windowsStarted(backwards: e.flags.contains(.maskShift))
                     r.note = .windowsStarted
@@ -246,6 +252,7 @@ nonisolated final class TapMachine: Sendable {
                     s.swallowedKeys.insert(e.keycode)
                     if e.aboveTab {
                         // Held down, § repeats and walks on, like Tab in ⌘⇥.
+                        s.tapSawWindowsKey = true
                         r.event = .windowStep(e.flags.contains(.maskShift) ? -1 : 1)
                     } else if !e.autorepeat || TapKey.arrows.contains(e.keycode) {
                         r.event = .key(UInt16(truncatingIfNeeded: e.keycode))
@@ -258,6 +265,62 @@ nonisolated final class TapMachine: Sendable {
             }
         }
         return r
+    }
+
+    // MARK: Hot keys
+
+    /// ⌘§ arrived as a hot key (`WindowHotKey`): opens the window switcher, or moves its highlight
+    /// on. Returns the session, or nil when the press isn't one to act on.
+    ///
+    /// With `secure` input on, the tap can't have seen the press. Without it the tap should have
+    /// swallowed it, and then there's no hot key; if macOS ever sends both, only the first counts.
+    func windowHotKeyPressed(backwards: Bool, secure: Bool) -> UInt64? {
+        let result = state.withLock { s -> (message: TapMessage, started: Bool)? in
+            if s.tapSawWindowsKey, !secure {
+                s.tapSawWindowsKey = false
+                return nil
+            }
+            switch s.phase {
+            case .cycling:
+                return nil
+            case .windows:
+                return (TapMessage(event: .windowStep(backwards ? -1 : 1), generation: s.generation), false)
+            case .idle:
+                s.commandDown = true
+                s.enter(.windows)
+                return (TapMessage(event: .windowsStarted(backwards: backwards), generation: s.generation), true)
+            }
+        }
+        guard let result else { return nil }
+        if result.started { TapNote.windowsStartedByHotKey.log() }
+        send(result.message)
+        return result.message.generation
+    }
+
+    /// One of the switcher's own keys arrived as a hot key.
+    func switcherHotKeyPressed(_ keyCode: UInt16) {
+        let message = state.withLock { s in
+            s.phase == .windows ? TapMessage(event: .key(keyCode), generation: s.generation) : nil
+        }
+        if let message { send(message) }
+    }
+
+    /// ⌘ was found up during Windows session `session`: does what its release does in the tap,
+    /// unless the tap has seen that release itself.
+    func commandReleased(session: UInt64) {
+        let message = state.withLock { s -> TapMessage? in
+            guard s.phase == .windows, s.generation == session else { return nil }
+            s.commandDown = false
+            s.enter(.idle)
+            return TapMessage(event: .windowsEnded(commit: true), generation: s.generation)
+        }
+        guard let message else { return }
+        TapNote.windowsReleased.log()
+        send(message)
+    }
+
+    func isRunningWindows(session: UInt64) -> Bool {
+        state.withLock { $0.phase == .windows && $0.generation == session }
     }
 
     // MARK: Any thread
@@ -294,6 +357,7 @@ nonisolated final class TapMachine: Sendable {
         state.withLock { s in
             s.commandDown = commandDown
             s.swallowedKeys.removeAll()
+            s.tapSawWindowsKey = false
         }
     }
 }
