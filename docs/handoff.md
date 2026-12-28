@@ -82,15 +82,17 @@ On 2026-12-26, for the drag from the Dock: both builds, the four suites with the
 
 On 2026-12-28, for ⌘§ in password fields: both builds and the four suites, `scripts/windows` now
 with 98 checks. They send the hot key's event by hand; no one has pressed the real key yet.
-After the release: the run's every step passed and the appcast offers 1.0.41.
+After the release: the run's every step passed, the appcast offers 1.0.41, and Sparkle updated the
+maintainer's 1.0.37 to it. They say it works well. The log of their first minute shows ⌘§ and ⌘⇥
+working as before, with the grant kept; every ⌘§ in it came through the tap, none as a hot key.
 
 **Never run by an agent, on purpose:** a Debug or Release build without `--simulate` (it's the real
 app, with the real Úschovna and the maintainer's address), and any real upload.
 
 ## Next action
 
-1. **The maintainer tries ⌘§ with the cursor in a password field,** in `v1.0.41`: a quick tap, and
-   held with a letter; and that ⌘§ and ⌘⇥ are as before everywhere else. In 1.0.37 it did nothing
+1. **⌘§ with the cursor in a password field is still to be seen working,** in `v1.0.41`: a quick
+   tap, and held with a letter. In 1.0.37 it did nothing
    in a Chrome incognito window with a sign-in page. That the password field is the cause is
    inferred from the log (Findings), not seen. If the switch works, the log has "⌘§ by hot key,
    past the tap"; if it's missing, the press never came as a hot key either.
