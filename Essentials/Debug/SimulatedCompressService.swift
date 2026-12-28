@@ -8,7 +8,7 @@ import Foundation
 /// The placeholders go into a temporary folder, never next to the originals: a simulated run
 /// leaves nothing among the user's files. Sizes are estimated as the prototype estimates them
 /// (`czOut` and `custOut`), so the design's sample numbers come out: a 2.4 GB video is "about
-/// 9.6 MB" for Discord and "About 431.5 MB" with Custom…'s defaults.
+/// 19.2 MB" for Discord and "About 431.5 MB" with Custom…'s defaults.
 final class SimulatedCompressService: CompressService {
     /// Bytes of original compressed per second.
     var bytesPerSecond: Double
@@ -79,6 +79,8 @@ final class SimulatedCompressService: CompressService {
         case .image:
             let photo = settings.photo
             let typical: Double = switch photo.longestSide {
+            // Instagram's 1080 px across.
+            case .original where photo.maxWidth != nil: 260_000
             case .original: original * 0.85
             case .px4096: 2_200_000
             case .px2048: 750_000

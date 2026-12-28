@@ -179,12 +179,12 @@ func flowScenarios() -> [Scenario] {
             try expect(FileManager.default.fileExists(atPath: files[0].path), "the result exists")
             try expectEqual(model.lastClipboard, .files(files), "what the model says it copied")
             try expectEqual(model.bubbleContent, .fileCopied(title: "File copied", name: SplitName(head: "report", tail: " (Discord).mp4"),
-                                                             size: "9.6 MB", line: "From 2.4 GB · next to the original"), "the bubble")
+                                                             size: "19.2 MB", line: "From 2.4 GB · next to the original"), "the bubble")
             try expectEqual(model.iconGlyph, .done, "the icon after a job")
             let recent = try require(world.recent.first, "the Recent row")
             try expect(!recent.isLink, "a file's row")
             try expectEqual(recent.name, SplitName(head: "report (Discord).mp4"), "the Recent row's name, which fits the panel whole")
-            try expectEqual(recent.meta, "9.6 MB · Discord · today", "the Recent row's line")
+            try expectEqual(recent.meta, "19.2 MB · Discord · today", "the Recent row's line")
             try expectEqual(recent.tooltip, "Copy the file again", "the Recent row's tooltip")
             try expect(world.environment.copiedLinks.isEmpty && world.upload.packages.isEmpty, "nothing was sent")
 
@@ -272,7 +272,7 @@ func flowScenarios() -> [Scenario] {
             try expect(statuses.contains("Reading “Screen Recording 2026-10-03 at 14.12.mov”…"), "it read the file: \(statuses)")
             try expect(statuses.contains("Compressing, then sending") || statuses.contains("Compressing, then sending · LEFT"), "it compressed: \(statuses)")
             try expect(statuses.contains("Connecting to Úschovna…"), "it connected: \(statuses)")
-            try expect(statuses.contains("SENT of 24 MB") || statuses.contains("SENT of 24 MB · LEFT"), "it uploaded: \(statuses)")
+            try expect(statuses.contains("SENT of 14.4 MB") || statuses.contains("SENT of 14.4 MB · LEFT"), "it uploaded: \(statuses)")
             // The row is the original while it compresses, and the result while that uploads.
             try expectEqual(names, ["Screen Recording 2026-10-03 at 14.12.mov", "Screen Recording 2026-10-03 at 14.12 (Email).mp4"], "the row's names")
 
@@ -295,14 +295,14 @@ func flowScenarios() -> [Scenario] {
             // One link, named for what was sent: the compressed file.
             let sent = try require(world.upload.packages.first, "the package")
             try expectEqual(sent.map(\.name), ["Screen Recording 2026-10-03 at 14.12 (Email).mp4"], "what went up")
-            try expectEqual(sent.map(\.size), [24_000_000], "its size")
+            try expectEqual(sent.map(\.size), [14_400_000], "its size")
             try expect(FileManager.default.fileExists(atPath: sent[0].url.path), "the compressed file stays on the disk")
             let expires = try require(Calendar.current.date(byAdding: .day, value: 14, to: .now), "the expiry")
             try expectEqual(model.bubbleContent, .linkCopied(name: SplitName(head: "Screen Recording 2026-10-03 at 14.12", tail: " (Email).mp4"),
-                                                             size: "24 MB", expires: "Expires \(Format.day(expires))"), "the bubble")
+                                                             size: "14.4 MB", expires: "Expires \(Format.day(expires))"), "the bubble")
             try expectEqual(world.recent.map(\.isLink), [true], "Recent has the link and nothing else")
             try expectEqual(world.recent.first?.name, SplitName(head: "Screen Recording 2026-10-03 at 14.12", tail: " (Email).mp4"), "the Recent row's name")
-            try expectEqual(world.recent.first?.meta, "24 MB · 14 days left", "the Recent row's line")
+            try expectEqual(world.recent.first?.meta, "14.4 MB · 14 days left", "the Recent row's line")
             try expect(world.environment.copiedFiles.isEmpty, "the clipboard got the link, not the file")
             try expectEqual(world.environment.copiedLinks.count, 1, "links on the clipboard")
         }

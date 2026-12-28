@@ -338,7 +338,7 @@ final class DebugControl {
     private func failure(named name: String) -> CompressFailure {
         switch name {
         case "unreadable": .unreadable(name: "report.mov")
-        case "wontfit": .wontFit(name: "report.mov", limitBytes: 10_000_000, bestBytes: 31_400_000)
+        case "wontfit": .wontFit(name: "report.mov", limitBytes: 20_000_000, bestBytes: 31_400_000)
         case "nospace": .noSpace
         case "notallowed": .notAllowed(folder: "Downloads")
         default: .failed(name: "report.mov", detail: "Simulated failure")

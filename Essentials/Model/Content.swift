@@ -48,7 +48,7 @@ nonisolated struct ZoneContent: Equatable, Sendable {
         var presetID: String
         /// "Discord"
         var name: String
-        /// "Up to 10 MB", or the photo hint while only images are dragged.
+        /// "Up to 20 MB", or the photo hint while only images are dragged.
         var hint: String
     }
 
@@ -60,7 +60,7 @@ nonisolated struct ZoneContent: Equatable, Sendable {
     /// would make.
     var title: String
     /// The line under the title, in two parts: `detail.head` truncates in the middle of the line,
-    /// `detail.tail` never does (" · 2.4 GB", "(Discord).mp4 · about 9.6 MB").
+    /// `detail.tail` never does (" · 2.4 GB", "(Discord).mp4 · about 18.8 MB").
     var detail: SplitName
     /// A target is under the pointer, so the title and mark are in the accent colour.
     var isSpeaking: Bool
@@ -287,7 +287,7 @@ nonisolated struct PanelContent: Equatable, Sendable {
     struct PresetRow: Equatable, Identifiable, Sendable {
         var id: String
         var name: String
-        /// "Up to 10 MB", or "1080p · 1080 px" when videos and photos differ.
+        /// "Up to 20 MB", or "1080p · 1080 px wide" when videos and photos differ.
         var hint: String
     }
 

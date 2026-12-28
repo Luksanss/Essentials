@@ -260,7 +260,7 @@ def drag_across_the_zone():
     dc("at", 50, 120)
     s = state()
     eq(s["zone"]["title"], "Release to compress for Discord", "over Discord")
-    eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "report (Discord).mp4 · about 9.6 MB", "Discord's line")
+    eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "report (Discord).mp4 · about 19.2 MB", "Discord's line")
     # ⌥ down: the zone shrinks to the send area; up: the shelf is back.
     dc("option")
     s = wait(lambda s: zone_is(s, 88), "the zone shrinks with ⌥")
@@ -344,7 +344,7 @@ def drop_on_a_tile():
     b = s["bubble"]["fileCopied"]
     eq(b["title"], "File copied", "the bubble's title")
     eq(b["name"]["head"] + b["name"]["tail"], "report (Discord).mp4", "its name")
-    eq(b["size"], "9.6 MB", "its size")
+    eq(b["size"], "19.2 MB", "its size")
     eq(b["line"], "From 2.4 GB · next to the original", "its line")
     check(s["bubbleVisible"], "the bubble is out")
     check_window(s, "bubble", None, "the bubble")
@@ -353,7 +353,7 @@ def drop_on_a_tile():
     files = s["lastClipboard"]["files"]["_0"] if isinstance(s["lastClipboard"]["files"], dict) else s["lastClipboard"]["files"]
     check(len(files) == 1 and files[0].endswith("/report (Discord).mp4") and os.path.exists(files[0]), f"the clipboard has the file: {files}")
     eq(s["simulation"]["desktop"]["copiedFiles"], [files], "what went to the clipboard")
-    eq(s["panel"]["recent"]["rows"][0]["meta"], "9.6 MB · Discord · today", "Recent's row")
+    eq(s["panel"]["recent"]["rows"][0]["meta"], "19.2 MB · Discord · today", "Recent's row")
     dc("click")
     s = wait(lambda s: not s["bubble"], "a click closes the bubble")
     eq(s["simulation"]["desktop"]["shownInFinder"], [files], "and shows the file in Finder")
@@ -478,7 +478,7 @@ def photos_and_folder():
     dc("drag", *F["photos"]); dc("near")
     s = wait(lambda s: s["zone"] and s["drag"]["bytes"] and len(s["drag"]["estimates"]) == 3, "the zone is ready")
     eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "6 files · 18.6 MB", "six photos")
-    eq([t["hint"] for t in s["zone"]["tiles"]], ["Up to 10 MB", "1080 px", "Up to 25 MB"], "the photo hints")
+    eq([t["hint"] for t in s["zone"]["tiles"]], ["Up to 20 MB", "1080 px wide", "Up to 15 MB"], "the photo hints")
     dc("enddrag")
     dc("drag", F["folder"]); dc("near")
     s = wait(lambda s: s["zone"], "the zone opens for a folder")

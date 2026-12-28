@@ -153,8 +153,11 @@ nonisolated struct PhotoSettings: Codable, Equatable, Sendable {
     var quality: Int = 3
     /// Off: the copy leaves out where the photo was taken.
     var keepLocation = false
-    /// Presets only ("Up to 10 MB"): the quality is lowered until the file fits. Custom… has no such row.
+    /// Presets only ("Up to 20 MB"): the quality is lowered until the file fits. Custom… has no such row.
     var sizeLimit: VideoSettings.SizeLimit = .none
+    /// Presets only: the most pixels across the picture keeps, however tall it is. It works on top
+    /// of `longestSide`. Optional, so settings saved before it existed still load.
+    var maxWidth: Int?
 }
 
 /// Everything a compression needs to know, for whichever kind of file comes.
@@ -179,9 +182,9 @@ nonisolated struct CompressPreset: Identifiable, Equatable, Sendable {
     let id: String
     /// "Discord". Also what goes in a result's name: "report (Discord).mp4".
     let name: String
-    /// Under the name on its tile while videos are dragged: "Up to 10 MB", "1080p".
+    /// Under the name on its tile while videos are dragged: "Up to 20 MB", "1080p".
     let videoHint: String
-    /// The same while only photos are dragged: "Up to 10 MB", "1080 px".
+    /// The same while only photos are dragged: "Up to 20 MB", "1080 px wide".
     let photoHint: String
     let settings: CompressSettings
 
@@ -193,24 +196,28 @@ nonisolated struct CompressPreset: Identifiable, Equatable, Sendable {
     /// and Finder's Compress with Essentials uses the first. Editing them isn't designed yet
     /// (`docs/design-brief-compress-v1.md`).
     static let shipped: [CompressPreset] = [
-        // Discord's free upload limit. 30 fps and 1080p at most, so the bitrate goes to detail.
+        // Discord's limit for free accounts, 20 MB since August 2026. 30 fps and 1080p at most, so
+        // the bitrate goes to detail.
         CompressPreset(
-            id: "discord", name: "Discord", videoHint: "Up to 10 MB", photoHint: "Up to 10 MB",
+            id: "discord", name: "Discord", videoHint: "Up to 20 MB", photoHint: "Up to 20 MB",
             settings: CompressSettings(
-                video: VideoSettings(sizeLimit: .megabytes(10), resolution: .p1080, quality: 3, codec: .h264, frameRate: .fps30, audio: .keep),
-                photo: PhotoSettings(longestSide: .px4096, format: .jpeg, quality: 4, keepLocation: false, sizeLimit: .megabytes(10)))),
-        // Instagram re-encodes everything, so the goal is a clean 1080p source, not a tiny file.
+                video: VideoSettings(sizeLimit: .megabytes(20), resolution: .p1080, quality: 3, codec: .h264, frameRate: .fps30, audio: .keep),
+                photo: PhotoSettings(longestSide: .px4096, format: .jpeg, quality: 4, keepLocation: false, sizeLimit: .megabytes(20)))),
+        // Instagram re-encodes everything, so the goal is a clean 1080p source, not a tiny file. It
+        // keeps photos up to 1080 px wide, so it's the width that's capped: a photo on its side and
+        // an upright one both come out as wide as Instagram shows them.
         CompressPreset(
-            id: "instagram", name: "Instagram", videoHint: "1080p", photoHint: "1080 px",
+            id: "instagram", name: "Instagram", videoHint: "1080p", photoHint: "1080 px wide",
             settings: CompressSettings(
                 video: VideoSettings(sizeLimit: .none, resolution: .p1080, quality: 4, codec: .h264, frameRate: .fps30, audio: .keep),
-                photo: PhotoSettings(longestSide: .px1080, format: .jpeg, quality: 4, keepLocation: false, sizeLimit: .none))),
-        // The usual attachment limit.
+                photo: PhotoSettings(longestSide: .original, format: .jpeg, quality: 4, keepLocation: false, sizeLimit: .none, maxWidth: 1080))),
+        // iCloud Mail and Outlook.com take messages of up to 20 MB, and an attachment grows by a
+        // third on its way into one: 15 MB is what still fits.
         CompressPreset(
-            id: "email", name: "Email", videoHint: "Up to 25 MB", photoHint: "Up to 25 MB",
+            id: "email", name: "Email", videoHint: "Up to 15 MB", photoHint: "Up to 15 MB",
             settings: CompressSettings(
-                video: VideoSettings(sizeLimit: .megabytes(25), resolution: .p1080, quality: 3, codec: .h264, frameRate: .fps30, audio: .keep),
-                photo: PhotoSettings(longestSide: .px2048, format: .jpeg, quality: 3, keepLocation: false, sizeLimit: .megabytes(25)))),
+                video: VideoSettings(sizeLimit: .megabytes(15), resolution: .p1080, quality: 3, codec: .h264, frameRate: .fps30, audio: .keep),
+                photo: PhotoSettings(longestSide: .px2048, format: .jpeg, quality: 3, keepLocation: false, sizeLimit: .megabytes(15)))),
     ]
 
     /// The preset with this ID among the shipped ones.

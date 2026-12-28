@@ -30,7 +30,7 @@ enum ZonePresentation {
     /// *Differs from the prototype* in three small ways, each as quickUschovna is built:
     /// - A size shows whenever it's known. The prototype's files all have one; here a drag with a
     ///   folder has none before the drop (`docs/architecture.md` § The drop zone), and the
-    ///   presets' "about 9.6 MB" appears a moment into the drag, once it's been worked out.
+    ///   presets' "about 18.8 MB" appears a moment into the drag, once it's been worked out.
     /// - "Over the 30 GB limit" counts what's collected too, since the drop would send both, and
     ///   says the total. The prototype counts the drag alone.
     /// - The orange line only ever speaks about sending. In the prototype a drag over 30 GB also

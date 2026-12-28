@@ -127,12 +127,12 @@ func queueScenarios() -> [Scenario] {
         try await withWorld { world in
             let model = world.model
             world.compressionTakes(0.1, for: 2_400_000_000)
-            world.compress.nextFailure = .wontFit(name: "report.mov", limitBytes: 10_000_000, bestBytes: 31_400_000)
+            world.compress.nextFailure = .wontFit(name: "report.mov", limitBytes: 20_000_000, bestBytes: 31_400_000)
             model.drop([Files.report], on: .compress(presetID: "discord"), adding: false)
             try await until("the job is queued") { !world.jobs.isEmpty }
             try await world.finish()
             // The job is gone, with a bubble saying why, and nothing is left behind.
-            try expectEqual(model.bubbleContent, .failed(title: "report.mov won’t fit in 10 MB",
+            try expectEqual(model.bubbleContent, .failed(title: "report.mov won’t fit in 20 MB",
                                                          line: "Even at the lowest quality it’s about 31.4 MB."), "the bubble")
             try expect(world.recent.isEmpty && world.environment.copiedFiles.isEmpty, "nothing was made")
             let leftBehind = (try? FileManager.default.subpathsOfDirectory(atPath: world.compress.outputRoot.path)) ?? []
@@ -570,7 +570,7 @@ func queueScenarios() -> [Scenario] {
             try expectEqual(world.jobs.first { $0.kind == .chain }?.phase, .queued, "the chain waits")
             let rows = world.activity
             try expectEqual(rows.map(\.name.full), ["report.mov", "Screen Recording 2026-10-03 at 14.12 (Email).mp4"], "running first, then waiting")
-            try expectEqual(rows.last?.status, "Waiting · 24 MB", "the chain's row while it waits to upload")
+            try expectEqual(rows.last?.status, "Waiting · 14.4 MB", "the chain's row while it waits to upload")
             try expectEqual(rows.last?.mark, .send, "its mark is quickUschovna's now")
             try await world.finish()
             try expectEqual(world.upload.packages.map { $0.first?.name ?? "" }, ["report.mov", "Screen Recording 2026-10-03 at 14.12 (Email).mp4"], "the order they went up in")

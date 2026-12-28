@@ -83,12 +83,12 @@ private enum Sample {
         UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", number)) ?? UUID()
     }
 
-    static let videoTiles = [ZoneContent.Tile(presetID: "discord", name: "Discord", hint: "Up to 10 MB"),
+    static let videoTiles = [ZoneContent.Tile(presetID: "discord", name: "Discord", hint: "Up to 20 MB"),
                              ZoneContent.Tile(presetID: "instagram", name: "Instagram", hint: "1080p"),
-                             ZoneContent.Tile(presetID: "email", name: "Email", hint: "Up to 25 MB")]
-    static let photoTiles = [ZoneContent.Tile(presetID: "discord", name: "Discord", hint: "Up to 10 MB"),
-                             ZoneContent.Tile(presetID: "instagram", name: "Instagram", hint: "1080 px"),
-                             ZoneContent.Tile(presetID: "email", name: "Email", hint: "Up to 25 MB")]
+                             ZoneContent.Tile(presetID: "email", name: "Email", hint: "Up to 15 MB")]
+    static let photoTiles = [ZoneContent.Tile(presetID: "discord", name: "Discord", hint: "Up to 20 MB"),
+                             ZoneContent.Tile(presetID: "instagram", name: "Instagram", hint: "1080 px wide"),
+                             ZoneContent.Tile(presetID: "email", name: "Email", hint: "Up to 15 MB")]
 }
 
 // MARK: - The drop zone
@@ -127,11 +127,11 @@ private extension GalleryState {
                  shelf(glyph: .sendOpen, title: "Release to send", over: .send)),
             zone("zone-over-discord", "Over a preset: its part tints, the tile’s border turns accent, the send area speaks.",
                  shelf(glyph: .compress, title: "Release to compress for Discord",
-                       detail: SplitName(head: "report (Discord).mp4", tail: " · about 9.6 MB"),
+                       detail: SplitName(head: "report (Discord).mp4", tail: " · about 18.8 MB"),
                        over: .compress(presetID: "discord"))),
             zone("zone-over-strip-email", "Over a top strip: compress to Email size, then send that as one link.",
                  shelf(glyph: .compress, title: "Release to compress, then send",
-                       detail: SplitName(head: "", tail: "Email size · about 23.8 MB · one link"),
+                       detail: SplitName(head: "", tail: "Email size · about 14.1 MB · one link"),
                        over: .compressThenSend(presetID: "email"))),
             zone("zone-over-custom", "Over Custom…: the drop opens the settings.",
                  shelf(glyph: .custom, title: "Release to choose settings", over: .custom)),
@@ -163,7 +163,7 @@ private extension GalleryState {
                  shelf(detail: SplitName(head: long.head, tail: long.tail + " · 3.2 GB"))),
             zone("zone-long-over-discord", "A very long name, over a preset: “(Discord).mp4” stays whole.",
                  shelf(glyph: .compress, title: "Release to compress for Discord",
-                       detail: SplitName(head: longResult.head, tail: longResult.tail + " · about 9.6 MB"),
+                       detail: SplitName(head: longResult.head, tail: longResult.tail + " · about 18.8 MB"),
                        over: .compress(presetID: "discord"))),
             zone("zone-long-compress-only", "A very long name with quickUschovna off.",
                  compressOnly(title: "Drop on a preset to compress",
@@ -236,7 +236,7 @@ private extension GalleryState {
     static let bubbles: [GalleryState] = {
         let link = BubbleContent.linkCopied(name: SplitName(head: "report.mov"), size: "2.4 GB", expires: "Expires Oct 18")
         let file = BubbleContent.fileCopied(title: "File copied", name: SplitName(head: "report (Discord).mp4"),
-                                            size: "9.6 MB", line: "From 2.4 GB · next to the original")
+                                            size: "18.8 MB", line: "From 2.4 GB · next to the original")
         return [
             bubble("bubble-link", "Link copied.", link),
             bubble("bubble-link-hover", "Link copied, hovered: ↗, since a click opens the link.", link, hovered: true),
@@ -256,7 +256,7 @@ private extension GalleryState {
             bubble("bubble-error-long", "Úschovna isn’t answering, a very long name.",
                    .notAnswering(name: Sample.split(Sample.longName))),
             bubble("bubble-failed", "A compression that failed (not in the design: “Not answering” without its button).",
-                   .failed(title: "Couldn’t compress report.mov", line: "It won’t fit in 10 MB, even at the lowest quality.")),
+                   .failed(title: "Couldn’t compress report.mov", line: "It won’t fit in 20 MB, even at the lowest quality.")),
             bubble("bubble-ready", "Ready to send: what ⌥-drops have collected.",
                    .readyToSend(name: SplitName(head: "2 files"), size: "2.4 GB")),
             bubble("bubble-oldapps-both", "First launch, both old apps running.",
@@ -296,7 +296,7 @@ private extension GalleryState {
     static let mixMaster = link(1, "mix-master-v3.wav", "212 MB · 13 days left")
     static let teaser = file(2, "teaser (Email).mp4", "23.4 MB · Email · Oct 1")
     static let drone = link(3, "drone-flight-02.mp4", "1.7 GB · 6 days left")
-    static let reportFile = file(4, "report (Discord).mp4", "9.6 MB · Discord · today")
+    static let reportFile = file(4, "report (Discord).mp4", "18.8 MB · Discord · today")
     static let sitePlans = link(5, "site-plans.pdf", "48 MB · expires tomorrow", style: .soon)
 
     static let threeRows = [mixMaster, teaser, drone]
@@ -350,9 +350,9 @@ private extension GalleryState {
         statusOpensPresets: false, sender: nil,
         note: .init(text: "⌘§ and the ⌘⇥ counts are off until it’s allowed.", actionLabel: "Open Settings"))
 
-    static let presetRows = [PanelContent.PresetRow(id: "discord", name: "Discord", hint: "Up to 10 MB"),
-                             PanelContent.PresetRow(id: "instagram", name: "Instagram", hint: "1080p · 1080 px"),
-                             PanelContent.PresetRow(id: "email", name: "Email", hint: "Up to 25 MB")]
+    static let presetRows = [PanelContent.PresetRow(id: "discord", name: "Discord", hint: "Up to 20 MB"),
+                             PanelContent.PresetRow(id: "instagram", name: "Instagram", hint: "1080p · 1080 px wide"),
+                             PanelContent.PresetRow(id: "email", name: "Email", hint: "Up to 15 MB")]
 
     static func content(level: PanelContent.Level = .main, ready: PanelContent.Ready? = nil,
                         activity: [PanelContent.ActivityRow] = [],

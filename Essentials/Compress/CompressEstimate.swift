@@ -84,9 +84,13 @@ nonisolated enum CompressEstimate {
         let sourceIsPNG = sourceType?.conforms(to: .png) ?? false
         var sourcePixels: Double
         var sourceLongest: Double
+        // How wide the picture is for its longest side. When nothing's known, it's taken to be on
+        // its side, as most photos are.
+        var widthShare = 1.0
         if let width = info.pixelWidth, let height = info.pixelHeight, width > 0, height > 0 {
             sourcePixels = Double(width) * Double(height)
             sourceLongest = Double(max(width, height))
+            widthShare = Double(width) / sourceLongest
         } else {
             // Guess the picture's size from the file's: about what a 4:3 photo of that format
             // weighs per pixel.
@@ -94,7 +98,8 @@ nonisolated enum CompressEstimate {
             sourcePixels = max(1, original / perPixel)
             sourceLongest = (sourcePixels * 4 / 3).squareRoot()
         }
-        let side = min(sourceLongest, Double(settings.longestSide.pixels ?? Int.max))
+        var side = min(sourceLongest, Double(settings.longestSide.pixels ?? Int.max))
+        if let maxWidth = settings.maxWidth { side = min(side, Double(maxWidth) / widthShare) }
         let pixels = max(1, sourcePixels * (side / sourceLongest) * (side / sourceLongest))
 
         let step = photoQualityFactors[min(max(settings.quality, 1), photoQualityFactors.count) - 1]

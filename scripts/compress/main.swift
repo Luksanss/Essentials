@@ -211,7 +211,7 @@ func shell(_ tool: String, _ arguments: [String]) -> Int32 {
 // MARK: Fixtures
 
 let videoFixtures = [
-    // Long enough for Discord's 10 MB to bite: quality 3 alone would make it about 23 MB.
+    // Long enough for Discord's 20 MB to bite: quality 3 alone would make it about 23 MB.
     VideoFixture(name: "clip.mov", width: 1920, height: 1080, seconds: 30, bitsPerSecond: 24_000_000),
     VideoFixture(name: "mid.mov", width: 1920, height: 1080, seconds: 10, bitsPerSecond: 24_000_000),
     VideoFixture(name: "short.mov", width: 1920, height: 1080, seconds: 4, bitsPerSecond: 24_000_000),
@@ -284,7 +284,7 @@ scenarios.append(("the plan's arithmetic", {
     try expect(try planner.plan(for: thin, settings: VideoSettings()).get().videoBitsPerSecond == 2_700_000, "a copy should get nine tenths of a low original bitrate")
 
     let discord = try planner.plan(for: full, settings: try preset("discord").settings.video).get()
-    try expect((discord.width, discord.height) == (1920, 1080) && discord.estimatedBytes <= 9_600_000 && discord.estimatedBytes > 9_000_000, "\(discord)")
+    try expect((discord.width, discord.height) == (1920, 1080) && discord.estimatedBytes <= 19_200_000 && discord.estimatedBytes > 18_000_000, "\(discord)")
     let twoMegabytes = try planner.plan(for: full, settings: VideoSettings(sizeLimit: .megabytes(2))).get()
     try expect(twoMegabytes.height == 540 && twoMegabytes.audio?.bitsPerSecond == 64_000, "2 MB for 30 s should drop to 540p: \(twoMegabytes)")
     guard case .failure(let wontFit) = planner.plan(for: full, settings: VideoSettings(sizeLimit: .megabytes(1))) else {
@@ -357,14 +357,14 @@ scenarios.append(("what's known before the drop, and after", {
     // With only a size, a size limit is the estimate, capped by the file itself.
     let discord = try preset("discord").settings
     let guess = compressor.estimatedBytes(for: MediaInfo(url: files[0], kind: .video, bytes: 2_400_000_000), settings: discord)
-    try expect(guess == Int64(10_000_000 * VideoPlanner.limitMargin), "2.4 GB onto Discord should say the limit's target: \(guess)")
+    try expect(guess == Int64(20_000_000 * VideoPlanner.limitMargin), "2.4 GB onto Discord should say the limit's target: \(guess)")
     let small = compressor.estimatedBytes(for: MediaInfo(url: files[0], kind: .video, bytes: 3_000_000), settings: discord)
     try expect(small == 3_000_000, "a 3 MB file onto Discord can't be estimated bigger than itself: \(small)")
     let custom = compressor.estimatedBytes(for: MediaInfo(url: files[0], kind: .video, bytes: 2_400_000_000), settings: CompressSettings())
     try expect(custom > 100_000_000 && custom < 1_200_000_000, "2.4 GB with the default settings: \(custom)")
     // A video that can't fit says so: its estimate is over the limit.
     let long = MediaInfo(url: files[0], kind: .video, bytes: 2_400_000_000, duration: 1200, pixelWidth: 1920, pixelHeight: 1080, hasAudio: true)
-    try expect(compressor.estimatedBytes(for: long, settings: discord) > 10_000_000, "20 minutes onto Discord should estimate over the limit")
+    try expect(compressor.estimatedBytes(for: long, settings: discord) > 20_000_000, "20 minutes onto Discord should estimate over the limit")
     // Settings change the estimate the way they change the file.
     let known = MediaInfo(url: files[0], kind: .video, bytes: 480_000_000, duration: 90, pixelWidth: 1920, pixelHeight: 1080, framesPerSecond: 30, hasAudio: true)
     func estimate(_ video: VideoSettings) -> Int64 { compressor.estimatedBytes(for: known, settings: videoSettings(video)) }
@@ -391,8 +391,8 @@ scenarios.append(("Discord on a video: the size limit is met", {
     let file = try await compressOne(clip, discord.settings, label: discord.name, log: log)
     heartbeat.stop()
     try expect(file.url.lastPathComponent == "clip (Discord).mp4", "named \(file.url.lastPathComponent)")
-    try expect(file.bytes <= 10_000_000, "\(megabytes(file.bytes)) is over Discord's 10 MB")
-    try expect(file.bytes > 8_000_000, "\(megabytes(file.bytes)) wastes the 10 MB there is")
+    try expect(file.bytes <= 20_000_000, "\(megabytes(file.bytes)) is over Discord's 20 MB")
+    try expect(file.bytes > 16_000_000, "\(megabytes(file.bytes)) wastes the 20 MB there is")
     let facts = try await Inspect.video(file.url)
     try expect(facts.videoCodec == "avc1" && facts.width == 1920 && facts.height == 1080 && facts.isUpright, "\(facts)")
     try expect(abs(facts.framesPerSecond - 30) < 0.5 && abs(facts.seconds - 30) < 0.2, "\(facts)")
@@ -415,22 +415,23 @@ scenarios.append(("Instagram and Email on videos", {
     // Quality 4 at 1080p and 30 fps is 9 Mbit/s.
     try expect(facts.videoBitsPerSecond > 7_500_000 && facts.videoBitsPerSecond < 10_500_000, "Instagram's bitrate is \(Int(facts.videoBitsPerSecond))")
     let mail = try await compressOne(files[1], email.settings, label: email.name)
-    try expect(mail.url.lastPathComponent == "short (Email).mp4" && mail.bytes <= 25_000_000, "\(mail)")
+    try expect(mail.url.lastPathComponent == "short (Email).mp4" && mail.bytes <= 15_000_000, "\(mail)")
     facts = try await Inspect.video(mail.url)
     try expect(facts.videoCodec == "avc1" && facts.height == 1080 && facts.audioChannels == 2, "\(facts)")
     try expect(mail.bytes < mail.originalBytes, "Email made the clip bigger")
-    // A 25 MB limit that bites: the best quality alone would be about 50 MB for 30 s.
+    // A 15 MB limit that bites: the best quality alone would be about 50 MB for 30 s.
     let clip = try stage("email-limit", ["clip.mov"])[0]
     var tight = email.settings
     tight.video.quality = 5
     let limited = try await compressOne(clip, tight, label: email.name)
-    try expect(limited.bytes <= 25_000_000 && limited.bytes > 20_000_000, "\(megabytes(limited.bytes)) for a 25 MB limit")
+    try expect(limited.bytes <= 15_000_000 && limited.bytes > 12_000_000, "\(megabytes(limited.bytes)) for a 15 MB limit")
 }))
 
 scenarios.append(("presets on photos", {
     let files = try stage("presets-photo", ["phone.heic", "phone.jpg"])
     let source = Inspect.corners(try Inspect.picture(files[0]), side: 64)
-    for (id, longest) in [("discord", 4032), ("instagram", 1080), ("email", 2048)] {
+    // Instagram caps the width instead of the longest side: 1080 × 1440.
+    for (id, longest) in [("discord", 4032), ("instagram", 1440), ("email", 2048)] {
         let chosen = try preset(id)
         let file = try await compressOne(files[0], chosen.settings, label: chosen.name)
         try expect(file.url.lastPathComponent == "phone (\(chosen.name)).jpg", file.url.lastPathComponent)
@@ -444,6 +445,21 @@ scenarios.append(("presets on photos", {
         let corners = Inspect.corners(try Inspect.picture(file.url), side: 64)
         try expect(zip(source, corners).allSatisfy { abs($0 - $1) < 12 }, "\(id) turned the picture: \(corners) against \(source)")
     }
+    // A width cap on every shape: only the width counts, and nothing is enlarged.
+    let instagram = try preset("instagram").settings.photo
+    for (width, height, expected) in [(3024, 4032, (1080, 1440)), (4032, 3024, (1080, 810)), (4000, 5000, (1080, 1350)), (2999, 4032, (1080, 1452)),
+                                      (1290, 2796, (1080, 2341)), (1080, 1920, (1080, 1920)), (800, 6000, (800, 6000)), (1, 1, (1, 1))] {
+        let size = PhotoCompressor.outputSize(width: width, height: height, settings: instagram)
+        try expect(size == expected, "\(width) × \(height) onto Instagram: \(size), not \(expected)")
+    }
+    var both = instagram
+    both.longestSide = .px720
+    try expect(PhotoCompressor.outputSize(width: 3024, height: 4032, settings: both) == (540, 720), "the tighter of the two caps wins")
+    let portrait = MediaInfo(url: files[0], kind: .image, bytes: 9_000_000, pixelWidth: 3024, pixelHeight: 4032)
+    let landscape = MediaInfo(url: files[0], kind: .image, bytes: 9_000_000, pixelWidth: 4032, pixelHeight: 3024)
+    let settings = try preset("instagram").settings
+    try expect(compressor.estimatedBytes(for: portrait, settings: settings) > compressor.estimatedBytes(for: landscape, settings: settings),
+               "an upright photo keeps more pixels, so it's estimated bigger")
     let email = try preset("email")
     let jpeg = try await compressOne(files[1], email.settings, label: email.name)
     try expect(jpeg.url.lastPathComponent == "phone (Email) 2.jpg", "the HEIC's result has the name, so the JPEG's gets a 2: \(jpeg.url.lastPathComponent)")
