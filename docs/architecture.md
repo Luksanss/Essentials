@@ -2,8 +2,8 @@
 
 How Essentials is built. What it does is `docs/spec.md`; the design it implements is
 `design/prototype/Essentials-v1.dc.html` (final direction A · Shelf, with Custom…) and its spec
-sheet `design/prototype/Essentials-v1-spec.dc.html`. Written 2026-12-16 and brought up to what
-was built on 2026-12-17; the two source apps' own architecture files
+sheet `design/prototype/Essentials-v1-spec.dc.html`. Written 2026-12-16, brought up to what was
+built on 2026-12-17 and to version 1.5 on 2026-12-28; the two source apps' own architecture files
 (`../quickUschovna/docs/architecture.md`, `../betterTab/docs/architecture.md`) still explain the
 parts that came over unchanged.
 
@@ -38,10 +38,10 @@ parts that came over unchanged.
   which `AppModel` implements. So the wording is tested without a view, and every surface can be
   rendered to a PNG without the model (`--render-gallery`).
 - **The model is one class in pieces.** `Model/AppModel.swift` holds the state; the actions are
-  extensions, one per subject (`+Sending`, `+Compressing`, `+Jobs`, `+Drag`, `+Bubble`, `+Panel`,
-  `+Tools`, `+History`). `Model/Presentation/` turns state into content with pure functions. What
-  the model needs of the Mac (the clipboard, Finder, the browser, quitting, Launch at Login,
-  `pluginkit`) is behind `AppEnvironment`, and the old apps behind `OldAppsWatching`, so the
+  extensions, one per subject (`+Sending`, `+Compressing`, `+Presets`, `+Jobs`, `+Drag`, `+Bubble`,
+  `+Panel`, `+Tools`, `+History`). `Model/Presentation/` turns state into content with pure functions. What
+  the model needs of the Mac (the clipboard, Finder, the browser, Quick Look, the trackpad's tick,
+  quitting, Launch at Login, `pluginkit`) is behind `AppEnvironment`, and the old apps behind `OldAppsWatching`, so the
   scenarios run with stand-ins and touch nothing.
 
 ## Where things are
@@ -51,10 +51,10 @@ parts that came over unchanged.
 | `Essentials/App/` | `AppDelegate`, `Updater`, `LaunchAtLogin`, `SettingsStore`, the old apps, migration, what Finder hands over | new, on quickUschovna's |
 | `Essentials/Model/` | `AppModel`, jobs, records, `Content.swift`, `Presentation/`, formats | quickUschovna's `AppModel`, rewritten after the prototype's state machine |
 | `Essentials/Send/` | The Úschovna client, zipping, measuring | quickUschovna, unchanged |
-| `Essentials/Compress/` | `CompressTypes.swift` (the contract), the video and photo compressors, estimates | new |
+| `Essentials/Compress/` | `CompressTypes.swift` (the contract and the presets), the video and photo compressors, estimates, `AlreadyFits.swift` | new |
 | `Essentials/Windows/` | BetterTab's engine behind `WindowsEngine` | BetterTab, unchanged apart from its shell |
-| `Essentials/Surfaces/` | The status item, the surface windows, drag monitoring, drops | quickUschovna, extended for several targets |
-| `Essentials/UI/` | Glyphs, chrome, controls, the four surfaces' views | quickUschovna's language, per the spec sheet |
+| `Essentials/Surfaces/` | The status item, the surface windows, drag monitoring, drops, Quick Look (`FilePreview`) | quickUschovna, extended for several targets |
+| `Essentials/UI/` | Glyphs, chrome, controls, the four surfaces' views, thumbnails, the QR code, dragging files out (`FileDragSource`) | quickUschovna's language, per the spec sheet |
 | `Essentials/Debug/` | Debug control, the design gallery, BetterTab's self-test | both |
 | `SendAction/`, `CompressAction/` | The two Finder Quick Actions (app extensions) | quickUschovna's `QuickAction/` |
 | `scripts/` | Tests that run without Xcode's test runner, debug control | both |
@@ -103,14 +103,24 @@ because it would swallow clicks. The icon does the same for any drag that reache
 **Before the drop, nothing is opened.** The files aren't the app's to read until they're dropped:
 in Desktop, Documents or Downloads, opening one would raise macOS's permission prompt in the
 middle of the drag. So the zone's estimates come from `CompressService.quickInfo`, which uses the
-file's size and what Spotlight already knows; a size limit gives "about 9.6 MB" without knowing
-more. After the drop (Custom…), `probe` reads the file for exact numbers.
+file's size and what Spotlight already knows; a size limit gives "about 18.8 MB" without knowing
+more. "Won’t fit" needs the video's length, so without Spotlight's the tile keeps quiet
+(`CompressEstimate`). After the drop (Custom…), `probe` reads the file for exact numbers.
 
 **The zone's window takes the drop, not its view** (`Surfaces/FileDrop.swift` is the window's
 dragging destination); `DropZoneView` must never register for drops itself. A drop that arrives
 after its drag was written off has its target worked out afresh from the files, and one with no
 target is ignored: it must never fall back to "the icon's first target", which would send a file
 that was let go on a tile.
+
+**The app's own drags aren't for it.** Files dragged out of the bubble or Recent (`FileDragView`,
+an `NSDraggingSource` that only allows a copy) pass through the same drag pasteboard and over the
+same icon. `AppModel.isDraggingOut` is on from the start of such a drag to its end; while it is,
+`DragMonitor` follows nothing and the zone doesn't open, and the bubble doesn't go.
+
+**The zone's height depends on the number of presets** (`ZoneLayout.height(of:smallTiles:)`), and
+so does the area a drag has to reach (`StatusItemController.dropZoneApproach`), which always
+allows for the tallest zone the presets can give.
 
 **Surfaces wait for the status item.** At launch the item's window starts at `{0,0,48,0}` and
 slides into the menu bar over about 100 ms, so a bubble due at launch would land in the screen's
@@ -137,6 +147,24 @@ item moves.
 - **AVFoundation's async reader and writer APIs,** which macOS 27 has in place of the deprecated
   ones. H.264 results are always 8-bit Rec. 709 (HDR is tone-mapped); HEVC keeps HDR.
 - **The result goes on the clipboard as files,** so ⌘V pastes them into Discord or a mail.
+- **A video that already fits isn't encoded** (`AlreadyFits`). AVFoundation says what's in the
+  tracks, and `MP4Outline` reads the file's own boxes for what it doesn't say: that it's whole,
+  that it isn't a QuickTime file under an .mp4 name, and that nothing outside the picture and
+  sound names a place. The place is looked for as bytes, because there are several ways to write
+  one. The result then *is* the original (`CompressedFile.isOriginal`), so whatever clears up
+  after a cancel or a failure must only touch what the run made.
+- **Presets** are the three in `CompressPreset.shipped` and up to three `KeptPreset`s. Settings
+  keep the order by ID and the kept ones whole, so a shipped one's settings always come
+  from the build; one that's missing from what was saved is put back.
+
+## Quick Look
+
+`FilePreview` drives the system's `QLPreviewPanel`. The panel's window keeps the keyboard, so the
+preview comes to the front without it (`orderFrontRegardless`) and Space and Esc stay with
+`SurfacePresenter`, which closes the preview before the panel. Quick Look asks the key window's
+responders who fills it; `SurfaceWindow` answers. What it shows can be another process's view, so
+a click on it may come in as a click in another app: `FilePreview.covers` keeps that from closing
+the panel.
 
 ## BetterTab
 
@@ -200,8 +228,8 @@ Each script builds the app's own sources with the app's Swift settings into a ha
 Xcode's test runner, and none sends anything.
 
 - `scripts/uschovna/run-tests.sh`: the Úschovna client against a local mock, as in quickUschovna.
-- `scripts/model/run-tests.sh`: the model's logic and wording on stand-ins, 46 scenarios, about
-  12 s.
+- `scripts/model/run-tests.sh`: the model's logic and wording on stand-ins, 57 scenarios, about
+  15 s.
 - `scripts/compress/run-tests.sh`: the real compressors on videos and photos the harness makes
   itself, 25 scenarios, about a minute.
 - `scripts/windows/run-tests.sh`: BetterTab's tap machine, ⌘§'s hot key and the switcher model, which

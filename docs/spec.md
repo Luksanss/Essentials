@@ -1,14 +1,15 @@
 # Essentials: spec
 
-What v1 does. The design is Claude Design's "Essentials v1" (`design/prototype/Essentials-v1.dc.html`
+What the app does. The design is Claude Design's "Essentials v1" (`design/prototype/Essentials-v1.dc.html`
 with its spec sheet `design/prototype/Essentials-v1-spec.dc.html`, the maintainer's pick on
 2026-12-16: direction **A · Shelf, with Custom…**), built one to one; where the app differs, this
 file says so and why. The brief it answered is `docs/design-brief-essentials-v1.md`. The second
 brief, `docs/design-brief-compress-v1.md` (editing presets, a failure's look), hasn't been
-designed yet, so those parts are the smallest thing that works.
+designed, so those parts are the smallest thing that works.
 
-**Built** on 2026-12-16 and 17, all of it; what was checked and what only the maintainer can check
-is in `docs/handoff.md`.
+**Built** on 2026-12-16 and 17. **1.5** (2026-12-28) added what the maintainer picked from
+`docs/ideas/2026-12-28-ideas.html`; none of that is in the design, and it's marked *Since 1.5*.
+What was checked and what only the maintainer can check is in `docs/handoff.md`.
 
 Three tools behind one menu-bar icon, named after the apps they replace: **quickUschovna** (send
 files through [Úschovna](https://www.uschovna.cz)), **Compressor** (make a video or photos
@@ -30,7 +31,7 @@ tool is a step slower than its standalone app.
 
 | What's dragged | The zone |
 |---|---|
-| Only videos and images | The send area (64 pt), a tile per preset (its body compresses, its "then send" strip compresses and then sends), and Custom…: 300 × 200. The shelf holds the first three presets. |
+| Only videos and images | The send area (64 pt), a tile per preset (its body compresses, its "then send" strip compresses and then sends), and Custom…: 300 × 200. The first three presets are the big tiles; more of them share Custom…'s row (§ Presets of your own). |
 | A folder, a PDF, anything else, or a mix with one | Sending only: quickUschovna's zone, 300 × 88. |
 | Anything, with ⌥ held | Adding only: "Drop here to add". The tiles and Custom… come back when ⌥ is let go. |
 | Over 30 GB | The send area's line turns orange ("45 GB, over the 30 GB limit") and a drop on it is refused with the too-big bubble. The tiles and Custom… still take it. |
@@ -41,18 +42,26 @@ tool is a step slower than its standalone app.
 The send area always says what the drop would make: "Drop here to send" with what's dragged and
 its size; over a target, in the accent colour, "Release to send", "Release to compress for
 Discord" with the result's name and about how big it will be, "Release to compress, then send"
-("Email size · about 23.5 MB · one link"), "Release to choose settings", or with ⌥ "Release to
+("Email size · about 14.1 MB · one link"), "Release to choose settings", or with ⌥ "Release to
 add". The target under the pointer gets an accent border and a 14 % accent tint. A drop in a gap
 between targets goes to the nearest one.
+
+- *Since 1.5:* the trackpad gives a tick when the drag gets onto another target, so a drop can be
+  aimed without looking. None when it leaves the last one, and none for staying on the same one.
+  macOS plays it only on a trackpad that can, and only while a finger rests on it.
+- *Since 1.5:* a preset whose size limit the video can't meet says "Won’t fit" in orange under its
+  name. Over it, the send area says "Won’t fit in 20 MB" and "26.3 MB at best · send a link
+  instead" (or "1 of 2 won’t fit in 20 MB"). It's known only when Spotlight has the video's
+  length, and never said of an MP4 that's under the limit, which may already fit; a drop there is still taken, and answered with the bubble in § Compressor.
 
 - **Estimates before the drop are guesses from what can be known without opening the file:** its
   size, and what Spotlight already has for it (duration, dimensions). Until a file is dropped it
   isn't the app's to read; opening one in Desktop, Documents or Downloads would raise macOS's
   permission prompt in the middle of the drag (quickUschovna's rule for folders, for the same
-  reason). A size limit needs no more than that: "about 9.4 MB".
-  - *Differs from the design,* which says "about 9.6 MB" for Discord: the Compressor aims at 94 %
-    of a limit, because the hardware encoders overshoot their target by a few per cent and a
-    second encode costs more than the 0.2 MB.
+  reason). A size limit needs no more than that: "about 18.8 MB".
+  - *Differs from the design,* which aims at 96 % of a limit: the Compressor aims at 94 %, because
+    the hardware encoders overshoot their target by a few per cent and a second encode costs more
+    than the difference.
 - A drag that includes a folder shows its label without a size, as in quickUschovna; a file's size
   shows a moment into the drag, once it's been read from the file's metadata.
 
@@ -77,17 +86,28 @@ from several folders go out as one link; a drop without ⌥, or Send, takes the 
 ## Compressor
 
 - **Takes** videos macOS can read and images; anything else isn't offered it.
-- **Presets** carry the settings. Three ship, and the shelf shows them: **Discord** (up to 10 MB a
-  file; H.264, 1080p and 30 fps at most), **Instagram** (1080p, H.264, 30 fps, high quality: a
-  clean source for Instagram's own re-encoding, not a tiny file; photos 1080 px) and **Email** (up
-  to 25 MB a file; photos 2048 px). Photos come out as JPEG without their location. The limits
-  are the services' as the maintainer knew them on 2026-12-12; check them now and then.
-  - *Not designed yet:* adding, editing and reordering presets belongs to the Compressor brief.
-    The panel's presets level lists the three, read-only.
+- **Presets** carry the settings. Three ship: **Discord** (up to 20 MB a file; H.264, 1080p and
+  30 fps at most), **Instagram** (1080p, H.264, 30 fps, high quality: a clean source for
+  Instagram's own re-encoding, not a tiny file; photos up to 1080 px wide) and **Email** (up to
+  15 MB a file; photos 2048 px). Photos come out as JPEG without their location. More can be kept
+  from Custom… (§ Presets of your own).
+  - The limits are the services' as checked on 2026-12-28; check them now and then. Discord takes
+    20 MB from free accounts since August 2026. iCloud Mail and Outlook.com take a whole message
+    of 20 MB, in which an attachment has grown by a third, so 15 MB is what fits. Instagram keeps
+    photos up to 1080 px **wide**, so it's the width that's capped, not the longest side: an
+    upright 3024 × 4032 comes out 1080 × 1440.
 - **A size limit wins over resolution and quality:** the bitrate is worked out from the video's
   length to fit, the resolution drops when the bitrate would be too thin for it, and a result that
   still comes out over the limit is encoded again lower. A video that can't fit even at the floor
   fails, and says so.
+- **A video that already fits is left alone** (*since 1.5*). Encoding it again could only make it
+  look worse, so the original itself goes on the clipboard (or up, with "then send") and nothing
+  new is made. It has to be under the preset's size limit and already what the preset would make:
+  an MP4 that plays everywhere (8-bit H.264, stored upright, at most one AAC track and no other),
+  1080p and 30 fps at most, and with no trace of where it was shot. In doubt it's compressed. Only
+  for presets with a size limit, H.264, the sound kept and at least the middle quality, so Discord
+  and Email but never Instagram; not for photos, and never for Custom…, where the settings were
+  asked for.
 - **Never upscales, never raises the frame rate, never touches the original.** The original isn't
   changed, moved or deleted.
 - **One file** lands next to its original as "{name} ({preset}).mp4" (or .jpg, .heic, .png); if
@@ -99,8 +119,13 @@ from several folders go out as one link; a drop without ⌥, or Send, takes the 
     there the folder reads "04.10.2026/09.41". The app, the Terminal and every path show the
     colon. Finder can't show a colon at all, so the design's name can't be had there.
 - **The clipboard gets the files** (not the folder), so ⌘V pastes them straight into Discord or a
-  mail. The bubble says "File copied" (or "Files copied"), what was made and its size, and "From
-  2.4 GB · next to the original" (or "· in “04.10.2026:09.41”"); a click shows it in Finder.
+  mail. The bubble says "File copied" (or "Files copied"), what was made and its size, and
+  "−99 % · from 2.4 GB"; a click shows it in Finder. *Since 1.5* it has the result's picture where
+  the check was, and the files can be dragged straight out of it, anywhere a file can go; the drag
+  only ever copies. Where the files are, "next to the original" or "in “04.10.2026:09.41”", is in
+  its tooltip.
+  - When every file already fits: "Already fits" (or "They already fit") and "Copied the
+    original". When some do: "−95 % · 1 already fit".
 - **Compress, then send** (a tile's strip, or Custom…'s switch) compresses the same way, then
   uploads the results as one package: one link, and "Link copied".
 - **Runs on this Mac only.** AVFoundation's hardware encoders and ImageIO; nothing is uploaded
@@ -109,18 +134,25 @@ from several folders go out as one link; a drop without ⌥, or Send, takes the 
   Downloads makes macOS ask once whether Essentials may use that folder. Declined, the compression
   fails and says so.
 - **A failure** shows a bubble for 5 s and leaves nothing behind: "Couldn’t compress {name}" with
-  one line saying why (it can't be read; no room on the disk; not allowed to save there), or
-  "{name} won’t fit in 10 MB · Even at the lowest quality it’s about 31 MB." If the panel is open,
-  where there are no bubbles, the row goes and the bubble comes out when the panel closes.
-- **Cancelling, or quitting,** in the middle leaves nothing behind either: the copy is written in
-  a temporary place and only moved next to the original when it's whole. Quit waits up to 3 s for
-  that clearing up.
-- **How much fits:** roughly 5 minutes of video in Discord's 10 MB and 12 in Email's 25 MB, a
-  little less with stereo sound; a longer one fails before it's encoded, with the "won’t fit"
-  bubble.
+  one line saying why (it can't be read; no room on the disk; not allowed to save there). If the
+  panel is open, where there are no bubbles, the row goes and the bubble comes out when the panel
+  closes.
   - *Not in the design,* which has no failure for the Compressor: it borrows "Úschovna isn’t
     answering"'s bubble without the button. There's nothing to try again: the same file gives the
     same answer.
+- **Won't fit:** "{name} won’t fit in 20 MB" and "Even at the lowest quality it’s about 31 MB."
+  *Since 1.5* with two buttons, **Send as Link** and **Not Now**, and it waits for one of them (a
+  click elsewhere counts as Not Now). Send as Link uploads what was dropped, the originals, as one
+  package; when that was more than the one that won't fit, the button says so ("Send All 3 as
+  Link"), since nothing was made of the others either. A collection that's waiting isn't taken
+  along. Nothing uploads without that click. With quickUschovna off or paused, or originals over
+  30 GB, there are no buttons and it goes after 5 s like any other failure.
+- **Cancelling, or quitting,** in the middle leaves nothing behind either: the copy is written in
+  a temporary place and only moved next to the original when it's whole. Quit waits up to 3 s for
+  that clearing up.
+- **How much fits:** roughly 10 minutes of video in Discord's 20 MB and 7 in Email's 15 MB, a
+  little less with stereo sound; a longer one fails before it's encoded, with the "won’t fit"
+  bubble.
 
 ### Custom compression
 
@@ -143,7 +175,32 @@ icon closes it and nothing is made. Only the sections for what was dropped show.
 The estimate ("About 431.5 MB · from 2.4 GB", "−82 %", a bar) follows the settings; after the drop
 the files can be read, so it's worked out from their real length and size. "Then send with
 quickUschovna" shows only while quickUschovna is on and turns Compress into Compress & Send. The
-last settings come back next time; they aren't a preset. Results are named "{name} (Custom).mp4".
+last settings come back next time; they aren't a preset until they're kept as one. Results are
+named "{name} (Custom).mp4".
+
+### Presets of your own
+
+*Since 1.5; not in the design.*
+
+- **Keep as Preset,** at the top of Custom compression, keeps the settings that are set under a
+  name. The name is typed where Cancel and Compress were; Return or Keep keeps it, Esc goes back.
+  Then it says "✓ Kept" and Custom compression stays open, for the files that were dropped on it.
+  Names have up to 14 characters, none of them / : \ ( or ), because they go in the results' names,
+  and can't be another preset's or "Custom".
+- **At most six presets,** the three that ship among them: more wouldn't fit in the zone without
+  making a drop slower to aim. With six, Keep as Preset is dimmed and its tooltip says why.
+- **Where they are in the zone.** The first three presets are the big tiles. A fourth shares
+  Custom…'s row at the bottom, so the zone stays as tall as it was. With five, the fourth and the
+  fifth share a row and Custom… has its own under them; with six, Custom… shares that one too:
+  36 pt more. A small tile is one line, with the "then send" arrow at its end; it says its name
+  and leaves out what doesn't fit.
+- **The panel's list** (Compressor › "4 presets ›") puts them in order with arrows, which show on
+  the row under the pointer, and deletes the ones the user kept, after asking in the row. The
+  three that ship can be moved but not deleted or changed, so a new version can follow a service's
+  new limit. Finder's Compress with Essentials and a drop on the icon use the first one, whichever
+  it is.
+- Editing a preset isn't there: keep the new settings and delete the old ones. A deleted preset's
+  results stay in Recent, under its name.
 
 ## The icon
 
@@ -170,11 +227,12 @@ panel or Custom compression is open, there's no bubble.
 | Bubble | Lines | Stays · click |
 |---|---|---|
 | Link copied | name · size · "Expires Oct 18" | 3 s, held while hovered and 1.5 s after · opens the link |
-| File copied / Files copied | name or "6 files" · size · "From 2.4 GB · next to the original" | the same · shows it in Finder |
+| File copied / Files copied / Already fits | the result's picture · name or "6 files" · size · "−99 % · from 2.4 GB" or "Copied the original" | the same, and for as long as it's being dragged out · shows it in Finder |
 | Email | "Your email (the sender)", a field, "Press Return to send report.mov." | until Return or Esc |
 | Too big | "45 GB is too big" · "Free packages are limited to 30 GB." | 5 s |
 | Not answering | "Úschovna isn’t answering" · "report.mov is waiting to be sent." · Try Again | until dealt with |
 | Couldn't compress | a title and one line (§ Compressor) | 5 s |
+| Won't fit | a title and one line · Send as Link, Not Now | until answered; without the buttons 5 s |
 | Ready to send | what's collected · size · "Hold ⌥ as you drop to add more." · Send, Clear | while something is collected and no other bubble is out |
 | Still running | first launch (§ First launch) | until answered |
 
@@ -201,15 +259,21 @@ each section only when it has something:
   1 min left"; waiting jobs have no bar: "Waiting · 1.2 GB", "Waiting · Discord, then send".
 - **Recent:** one list, newest first, about five rows and then it scrolls. quickUschovna's links
   for the 14 days Úschovna keeps them ("212 MB · 13 days left", "expires tomorrow" in orange), and
-  Compressor's results for 14 days while the file is still where it was made ("9.4 MB · Discord ·
+  Compressor's results for 14 days while the file is still where it was made ("18.8 MB · Discord ·
   today"); several compressed files are one row, named by their folder ("6 files · 2.2 MB ·
   Instagram · yesterday"). A click copies the link again, or puts the files back on the clipboard
   ("✓ Link copied", "✓ File copied"); the button at the end opens the link in the browser, or
   shows the files in Finder. Empty: "Links and files you make stay here for 14 days." A result
   whose file has been moved or deleted is hidden, not forgotten: it's back if the file is.
+  An original that already fitted is listed like a result. *Since 1.5:*
+  - a link's row has a second button, which goes one level down to its **QR code**, drawn on the
+    Mac: point a phone's camera at it to open the link there;
+  - **Space** opens Quick Look for the files of the row under the pointer; Space or Esc closes it,
+    and so does closing the panel. Links have nothing to look at;
+  - a row of files can be **dragged out,** like the bubble.
 - **Tools:** the three, each with its tile, a status and a switch.
   - quickUschovna: under it "Sender" and the address; a click edits it in place.
-  - Compressor: "3 presets ›" goes one level down to the list of presets.
+  - Compressor: "3 presets ›" goes one level down to the list of presets (§ Presets of your own).
   - BetterTab: "⌘§ is on", or "Needs Accessibility" with "⌘§ and the ⌘⇥ counts are off until it’s
     allowed." and Open Settings.
   - A tool whose old app is still running reads "Paused", with Quit It.
@@ -244,7 +308,7 @@ window count from two up. It needs Accessibility, and only that.
 Two Quick Actions, under right-click › Quick Actions:
 - **Send with Úschovna:** any files and folders, one package, one link, as in quickUschovna.
 - **Compress with Essentials:** shows only when every selected item is a video or an image. It
-  uses the first preset; the result lands next to the original and on the clipboard, with the same
+  uses the first preset in the panel's list; the result lands next to the original and on the clipboard, with the same
   bubble as a drop. Custom… and compress-then-send are drops only.
 
 Each is hidden while its tool is off.
@@ -274,6 +338,8 @@ builds only beep, so a dev build never replaces itself with a release.
 
 ## For everything
 
+- Dragging files out of the bubble or Recent doesn't open the app's own zone, and its icon doesn't
+  take them.
 - Light and dark mode, the system accent colour, system materials and fonts. Animations of 150 ms
   or less.
 - Every surface hangs from the icon, 8 pt left of it and 6 pt under the menu bar, kept 8 pt inside
@@ -292,6 +358,6 @@ analytics, crash reporting or telemetry.
 
 ## Out of scope
 
-Editing presets (not designed yet); trimming, cropping or converting for its own sake; a keyboard
+Editing a preset in place; trimming, cropping or converting for its own sake; a keyboard
 shortcut for sending; recipients or messages; a main window, a Dock icon or onboarding; automatic
 update checks; plugins of any kind.

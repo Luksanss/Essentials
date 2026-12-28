@@ -25,11 +25,12 @@ To update, click the icon → Check for Updates….
 ## Use
 
 - **Drop:** drag files towards the menu-bar icon and drop them where the zone says: send, a
-  preset, or Custom… for your own settings.
+  preset, or Custom… for your own settings, which you can keep as a preset.
+- **Drag out:** pull the finished file straight from the bubble, or from the icon's Recent list.
 - **Finder:** right-click → Quick Actions.
 - **⌘§:** hold ⌘ and press the key above Tab.
 - **The icon:** click it for what's running, your links and files from the last 14 days, and a
-  switch for each tool.
+  switch for each tool. Space previews a file, and a link can show its QR code.
 
 ## Good to know
 

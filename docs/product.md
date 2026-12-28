@@ -49,7 +49,7 @@ must not undo that. Essentials is not a platform: no plugins, no tool store, no 
 Drop a video or photos on the app, pick how small (or don't, when the default is right), and get a
 new file that fits, next to the original and on the clipboard, ready to paste into Discord. The
 detail is `docs/design-brief-compress-v1.md`. Its shape so far:
-- **Presets** carry the parameters: a target size ("under 10 MB" for Discord) or a quality, a
+- **Presets** carry the parameters: a target size ("under 20 MB" for Discord) or a quality, a
   resolution and frame-rate cap, the codec, audio, and for photos the format, size and whether
   location data stays.
 - **Local only.** It runs on the Mac's own encoders through AVFoundation, VideoToolbox and
