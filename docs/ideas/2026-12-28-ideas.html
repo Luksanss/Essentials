@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Nápady pro Essentials</title>
+<meta name="claude:search" content="Třináct návrhů na vylepšení macOS appky Essentials (Compressor, quickUschovna, BetterTab), každý s nákresem, důvodem a háčkem. Čtenář zaškrtne, co chce postavit, a zkopíruje si hotové zadání. Barevná stránka s plochami v barvách ikony a s maketami bublin a panelů appky. Backlog nápadů, feature ideas, UX review.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111214);--ink:light-dark(#16181b,#f0f1f2);--ink2:light-dark(#565b62,#a7acb3);--line:light-dark(#dcdfe3,#2e3136);--soft:light-dark(#f1f2f4,#1c1e21);
+--teal:light-dark(#17806f,#11594e);--blue:light-dark(#2566b8,#1b4680);--indigo:light-dark(#4b48bd,#36348a);--acc:light-dark(#0068dc,#4aa3ff);
+--mat:light-dark(#eff0f4,#2a2a2f);--fg:light-dark(rgba(0,0,0,.86),rgba(255,255,255,.9));--fg2:light-dark(rgba(0,0,0,.6),rgba(255,255,255,.64));--fg3:light-dark(rgba(0,0,0,.34),rgba(255,255,255,.34));--fill:light-dark(rgba(0,0,0,.09),rgba(255,255,255,.15));--sys:light-dark(#007aff,#0a84ff);--systx:light-dark(#0064d6,#5cb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,p,ul,dl,dd{margin:0}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.022em;font-weight:750}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;letter-spacing:-.018em;font-weight:720;text-wrap:balance}
+h3{font-size:20px;line-height:1.25;letter-spacing:-.01em;font-weight:680}
+a{color:var(--acc)}
+svg{display:block}
+.band{padding:clamp(36px,5vw,68px) max(5vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+.hd{display:grid;gap:10px;max-width:66ch;margin-bottom:clamp(22px,3vw,36px)}
+.hd p{color:var(--ink2)}
+
+/* The first screen: the cube's three faces as a wallpaper, with the menu bar across it. */
+.hero{position:relative;background:var(--blue);color:#fff;overflow:clip}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.bar{position:relative;display:flex;justify-content:flex-end;align-items:center;gap:18px;height:34px;padding:0 max(5vw,16px);background:rgba(255,255,255,.2);font-size:14px;font-weight:550}
+.bar b{font-weight:700;margin-right:auto}
+.bar .on{background:rgba(255,255,255,.28);border-radius:6px;padding:4px 7px}
+.hero .in{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;padding:clamp(28px,4vw,56px) 0 clamp(36px,5vw,64px);width:min(1240px,100% - 2*max(5vw,16px))}
+.hero .txt{display:grid;gap:16px;max-width:560px;width:100%}
+.hero .txt p{font-size:18px;line-height:1.5}
+.hero .txt p+p{font-size:16px}
+.stage{position:relative;height:330px;max-width:470px;width:100%}
+.stage .s{position:absolute;top:0;left:0}
+.chat{position:absolute;right:0;bottom:0;width:min(88%,360px);background:light-dark(#fff,#232428);color:var(--fg);border-radius:14px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.28);font-size:14px;display:grid;gap:12px}
+.msg{display:flex;gap:10px;align-items:center;color:var(--fg2)}
+.msg i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--teal)}
+.box{border-radius:10px;background:var(--fill);padding:11px 12px;color:var(--fg2);outline:2px dashed var(--sys);outline-offset:-1px}
+.ghost{position:absolute;left:52%;top:120px;transform:rotate(-5deg);filter:drop-shadow(0 10px 16px rgba(0,0,0,.4))}
+.ghost svg.cur{position:absolute;right:-10px;bottom:-14px}
+
+nav{background:var(--bg);border-bottom:1px solid var(--line);z-index:3}
+nav .scroll{display:flex;gap:4px;overflow-x:auto;width:min(1264px,100% - 2*max(5vw - 12px,4px));margin-inline:auto}
+nav a{flex:none;padding:12px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:550;min-height:44px}
+nav a:hover{color:var(--acc)}
+@media(min-width:900px){nav{position:sticky;top:0}}
+
+/* An idea: a flat field in its tool's colour with the mock-up, then what it is and its catch. */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,4vw,52px) clamp(20px,3vw,40px)}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+article{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:16px;scroll-margin-top:64px}
+.f{border-radius:16px;display:grid;place-items:center;align-content:center;gap:12px;padding:24px 16px;min-height:250px;color:#fff}
+.t{background:var(--teal)}.b{background:var(--blue)}.i{background:var(--indigo)}
+.w{display:grid;gap:9px;align-content:start}
+.w p{max-width:62ch}
+.w .c{color:var(--ink2);font-size:15px}
+.w .c b{color:var(--ink);font-weight:620}
+.m{font-size:14px;color:var(--ink2)}
+.pick{display:inline-flex;align-items:center;gap:10px;min-height:44px;width:fit-content;font-weight:600;font-size:15px;cursor:pointer}
+input[type=checkbox]{appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid var(--ink2);border-radius:7px;display:grid;place-items:center;cursor:pointer}
+input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}
+input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid light-dark(#fff,#0b1a2b);border-width:0 2.5px 2.5px 0;transform:translateY(-1.5px) rotate(45deg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:7px}
+
+/* Essentials' own surfaces, a touch larger than life so they read on a phone. */
+.s{width:min(100%,336px);border-radius:16px;background:var(--mat);color:var(--fg);box-shadow:0 14px 34px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.25);font-size:14.5px;line-height:1.35;padding:14px 16px;text-align:left}
+.bu{display:flex;gap:12px;align-items:flex-start}
+.bu>div{flex:1;display:grid;gap:2px}
+.bu b,.row b{font-weight:640}
+.bu span,.row span,.s small{color:var(--fg2);font-size:13.5px}
+.d{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sys);color:#fff}
+.bu .d{color:#fff}.d.r{background:#ff3b30}.bu .d.n{background:var(--fill);color:var(--fg)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.k{font-style:normal;font-size:13.5px;font-weight:550;border-radius:7px;padding:4px 11px;background:var(--fill);color:var(--fg);white-space:nowrap}
+.k.p{background:var(--sys);color:#fff}
+.now{font-size:14px;font-weight:600;color:#fff;width:min(100%,336px)}
+.pct{font-size:22px!important;font-weight:720;letter-spacing:-.02em;color:var(--systx)!important;line-height:1.1}
+.th{flex:none;border-radius:7px;box-shadow:0 0 0 .5px rgba(0,0,0,.4)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0 -8px;border-radius:9px}
+.row>div{flex:1;display:grid}
+.row.h{background:var(--fill)}
+.row em{flex:none;font-style:normal;color:var(--fg2);display:flex;gap:4px}
+.ib{width:28px;height:28px;border-radius:7px;display:grid;place-items:center}
+.ib.on{background:var(--sys);color:#fff}
+.zone{padding:7px;display:grid;gap:7px}
+.z{border:2px dashed var(--fg3);border-radius:10px;text-align:center;padding:10px 6px;display:grid;gap:2px;justify-items:center}
+.z.on{border-color:var(--sys);background:light-dark(rgba(0,122,255,.14),rgba(10,132,255,.2))}
+.zt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.zt .z{padding:9px 2px}
+.blue{color:var(--systx)}.or{color:light-dark(#a85900,#ffb340)}
+
+/* The three limits, drawn to scale. */
+.ch{background:var(--soft);color:var(--ink);place-items:stretch;min-height:0;padding:20px 18px}
+.bars{display:grid;gap:14px;font-size:14px}
+.bars>div{display:grid;gap:5px}
+.bars u{text-decoration:none;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.bars u::before{content:"";flex:none;width:calc(var(--v)*(100% - 104px)/100);height:16px;border-radius:3px;background:var(--fg3)}
+.bars u.new{font-weight:680}.bars u.new::before{background:var(--acc)}
+.note{font-size:13.5px;color:var(--ink2);margin-top:4px}
+.photo{display:flex;align-items:flex-end;justify-content:center;gap:18px}
+.photo div{display:grid;gap:8px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.photo svg{width:100%;height:auto;border-radius:5px}
+.photo .a{flex:0 1 81px}.photo .z2{flex:0 1 108px;font-weight:680}
+.lim{position:relative;padding-top:26px}
+.lim s{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ink2);text-decoration:none;font-size:13px;padding-left:5px;line-height:1.2;color:var(--ink2);white-space:nowrap}
+.lim s.l{transform:translateX(-100%);border-left:0;border-right:2px dashed var(--ink2);padding:0 5px 0 0}
+.lim span{position:relative;background:var(--soft);width:fit-content;padding-right:6px}.lim u{position:relative}
+.lim div{display:grid;gap:4px;margin-top:10px;font-size:14px}
+.lim u{text-decoration:none;height:22px;border-radius:3px;width:calc(var(--v)*1%*2.8);background:linear-gradient(90deg,var(--fg3) 75%,var(--fill) 75%)}
+.lim .new u{background:linear-gradient(90deg,var(--acc) 75%,color-mix(in srgb,var(--acc) 38%,transparent) 75%)}
+
+.no{background:var(--indigo);color:#fff}
+.no .hd p,.no dd{color:rgba(255,255,255,.86)}
+.no dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px clamp(20px,3vw,40px)}
+.no dt{font-weight:680;font-size:17px;margin-bottom:4px;line-height:1.3}
+.no dd{font-size:15px}
+
+.out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(20px,4vw,56px);align-items:start}
+pre{margin:0;background:var(--soft);border-radius:14px;padding:18px;font:14px/1.6 ui-monospace,"SF Mono",Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+button{font:inherit;font-weight:620;font-size:15px;border:0;border-radius:11px;background:var(--acc);color:light-dark(#fff,#0b1a2b);min-height:44px;padding:0 18px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.src{font-size:14.5px;color:var(--ink2);border-top:1px solid var(--line)}
+.src ul{padding-left:18px;columns:2 320px;column-gap:40px}
+.src li{margin-bottom:8px;break-inside:avoid}
+.dock{position:fixed;z-index:4;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:var(--bg);border-radius:16px;padding:7px 7px 7px 18px;box-shadow:0 10px 34px rgba(0,0,0,.26),0 0 0 1px var(--line);font-size:15px;white-space:nowrap}
+.dock a{color:var(--ink);text-decoration:none;font-weight:600;padding:10px 0}
+.wide{grid-column:1/-1;grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:clamp(20px,3vw,40px);align-items:center}
+@media(min-width:681px) and (max-width:960px){.three article{grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:24px;align-items:center}}
+@media(max-width:960px){.three{grid-template-columns:minmax(0,1fr)}.no dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.hero .in{grid-template-columns:minmax(0,1fr)}.hero .txt{justify-self:start}.stage{justify-self:center}.out{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.grid,.wide{grid-template-columns:minmax(0,1fr)}.wide{gap:16px}}
+@media(max-width:520px){.no dl{grid-template-columns:minmax(0,1fr)}.bar span.hide{display:none}.ghost{left:44%}}
+@media(prefers-reduced-motion:no-preference){
+.ghost{animation:drag 7s ease-in-out infinite}
+@keyframes drag{0%,12%{transform:translate(-128px,-104px) rotate(0);opacity:0}18%{transform:translate(-128px,-104px) rotate(0);opacity:1}48%,86%{transform:rotate(-5deg);opacity:1}94%,100%{transform:translate(6px,46px) rotate(0) scale(.7);opacity:0}}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="cube" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.6L15.5 5.35V12.65L9 16.4L2.5 12.65V5.35Z"/><path d="M9 3.55L12.1 5.35L9 7.15L5.9 5.35Z" fill="currentColor" stroke-width="1.3"/><path d="M9 9.1V16.4M2.5 5.35L9 9.1L15.5 5.35"/></g></symbol>
+<symbol id="sq" viewBox="0 0 18 18"><path d="M9 2.4V7M6.9 5L9 7.1L11.1 5M3.2 9H14.8M9 15.6V11M6.9 13L9 10.9L11.1 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="send" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.8" width="14.4" height="4" rx="1.2"/><path d="M3.2 6.8v6.8c0 .9.7 1.6 1.6 1.6h8.4c.9 0 1.6-.7 1.6-1.6V6.8M9 12.8V9.6M7.4 11L9 9.4l1.6 1.6"/></g></symbol>
+<symbol id="ok" viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ex" viewBox="0 0 16 16"><path d="M8 3.6v5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="12.1" r="1.2" fill="currentColor"/></symbol>
+<symbol id="up" viewBox="0 0 14 14"><path d="M4.5 2.5h7v7M11.5 2.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="lens" viewBox="0 0 14 14"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="6" cy="6" r="4"/><path d="M9 9l3.2 3.2"/></g></symbol>
+<symbol id="qrs" viewBox="0 0 14 14"><path d="M1.5 1.5h4v4h-4zM8.5 1.5h4v4h-4zM1.5 8.5h4v4h-4z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 8h2v2H8zM11 11h2v2h-2zM11 8h2v1.4h-2zM8 11.6h1.4V13H8z" fill="currentColor"/></symbol>
+<symbol id="cur" viewBox="0 0 16 22"><path d="M1 1v17l4.3-4.1 2.8 6.4 2.6-1.1-2.8-6.3H14z" fill="#000" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+<symbol id="shot" viewBox="0 0 96 60"><rect width="96" height="60" fill="#10302c"/><path d="M0 44L30 22L52 38L70 26L96 44V60H0z" fill="#1f9c8c"/><path d="M0 52L24 40L50 52L78 42L96 52V60H0z" fill="#17695c"/><circle cx="74" cy="14" r="6" fill="#ffd9a8"/><circle cx="48" cy="30" r="12" fill="rgba(0,0,0,.5)"/><path d="M44.5 24.5L54 30L44.5 35.5z" fill="#fff"/></symbol>
+<symbol id="pic" viewBox="0 0 108 144" preserveAspectRatio="xMidYMid slice"><rect width="108" height="144" fill="#7a78e6"/><circle cx="76" cy="38" r="15" fill="#ffd9c2"/><path d="M0 92L34 54L66 96L84 76L108 100V144H0z" fill="#3532a0"/><path d="M0 118L30 100L70 122L108 108V144H0z" fill="#1c1a66"/></symbol>
+</defs>
+</svg>
+
+<header class="hero">
+<svg viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1200V0L660 190L0 0z" style="fill:var(--teal)"/><path d="M660 190L1200 0V600H660z" style="fill:var(--indigo)"/></svg>
+<div class="bar" aria-hidden="true"><b>Finder</b><span class="hide">File</span><span class="hide">Edit</span><span class="on"><svg width="19" height="19"><use href="#cube"/></svg></span><span>12:41</span></div>
+<div class="in">
+<div class="txt">
+<h1>Nápady pro Essentials</h1>
+<p>Discord bere od srpna 20 MB a appka pořád míří na 10. To bych opravil jako první. Hned potom bublinu, ze které jde hotový soubor rovnou přetáhnout.</p>
+<p>Je tu 13 návrhů ze specifikace, z kódu a z toho, co umí podobné appky. Zaškrtni, co chceš, a dole si zkopíruj zadání. Předvybral jsem pět, kterými bych začal.</p>
+</div>
+<div class="stage" role="img" aria-label="Návrh: z bubliny File copied táhne kurzor náhled videa do okna chatu.">
+<div class="s bu"><svg class="th" width="72" height="45"><use href="#shot"/></svg><div><b>File copied</b><span>demo (Discord).mp4 · 18.8 MB</span><span class="pct">−96 %</span></div></div>
+<div class="chat"><div class="msg"><i></i>Máš to video z dneška?</div><div class="box">Drop to upload</div></div>
+<div class="ghost"><svg class="th" width="112" height="70"><use href="#shot"/></svg><svg class="cur" width="20" height="27"><use href="#cur"/></svg></div>
+</div>
+</div>
+</header>
+
+<nav aria-label="Části stránky"><div class="scroll"><a href="#limity">Opravit hned</a><a href="#male">Malé a cool</a><a href="#vetsi">Nové funkce</a><a href="#ne">Radši ne</a><a href="#vyber">Zadání</a></div></nav>
+
+<main>
+<section class="band" id="limity"><div class="in">
+<div class="hd"><h2>Presety nesedí s tím, co služby berou dnes</h2><p>V handoffu stálo, že limity jsou z hlavy a neověřené. Teď jsem je ověřil a dva ze tří ti zbytečně berou kvalitu. Třetí občas neprojde.</p></div>
+<div class="grid three">
+
+<article id="discord">
+<div class="f ch"><div class="bars">
+<div>Nejdelší klip v 1080p<u style="--v:22.4">0:56 dnes</u><u class="new" style="--v:44.8">1:52 nově</u></div>
+<div>Nejdelší klip v 720p<u style="--v:41.6">1:44 dnes</u><u class="new" style="--v:83.2">3:28 nově</u></div>
+</div><p class="note">Spočítal plánovač z appky pro video 1920 × 1080 se stereo zvukem. Cokoli delšího se zmenší víc.</p></div>
+<div class="w"><p class="m">Compressor · drobnost</p><h3>Discord: 20 MB místo 10</h3>
+<p>Discord v srpnu 2026 zdvojnásobil limit pro účty zdarma. Stejné video tak zůstane v 1080p dvakrát déle a vejde se i klip přes 8 minut, dnes jen přes 4.</p>
+<p class="c"><b>Háček:</b> jedna starší stránka Discordu pořád uvádí 10 MB. Před vydáním stačí zkusit poslat soubor kolem 15 MB.</p>
+<label class="pick"><input type="checkbox" id="p-discord" checked>Chci to</label></div>
+</article>
+
+<article id="instagram">
+<div class="f ch"><div class="photo">
+<div class="a"><svg viewBox="0 0 108 144"><use href="#pic"/></svg>810 × 1080<br>dnes</div>
+<div class="z2"><svg viewBox="0 0 108 144"><use href="#pic"/></svg>1080 × 1440<br>nově</div>
+</div><p class="note">Fotka z iPhonu 3024 × 4032, obě v poměru k sobě.</p></div>
+<div class="w"><p class="m">Compressor · drobnost</p><h3>Instagram: fotky na výšku v plné šířce</h3>
+<p>Preset zkracuje delší stranu na 1080 px, takže fotka na výšku vyjde jen 810 px široká. Instagram přitom nechává šířku až 1080 px. Stačí omezit šířku a fotka má o 78 % víc bodů.</p>
+<p class="c"><b>Háček:</b> nápověda Instagramu uvádí nejvyšší poměr 4 : 5, novější průvodci i 3 : 4. Na šířce to nic nemění.</p>
+<label class="pick"><input type="checkbox" id="p-instagram" checked>Chci to</label></div>
+</article>
+
+<article id="email">
+<div class="f ch"><div class="lim"><s class="l" style="left:56%">20 MB</s><s style="left:70%">25 MB</s>
+<div><span>Dnes: soubor 23,5 MB, v mailu asi 31 MB</span><u style="--v:31.3"></u></div>
+<div class="new"><span>Nově: soubor 14,1 MB, v mailu asi 19 MB</span><u style="--v:18.8"></u></div>
+</div><p class="note">Sytá část je soubor, bledá to, co přidá kódování přílohy (asi třetina).</p></div>
+<div class="w"><p class="m">Compressor · drobnost, ale tvoje volba</p><h3>E-mail: 25 MB neprojde všude</h3>
+<p>iCloud Mail bere zprávy do 20 MB a stejně tolik uvádí Microsoft pro Outlook.com. Výsledek z presetu se tam nevejde. S limitem 15 MB na soubor by měl projít i po zakódování.</p>
+<p class="c"><b>Háček:</b> delší videa budou o něco horší. Gmail uvádí 25 MB, ale neříká, jestli počítá velikost před zakódováním, nebo po něm.</p>
+<label class="pick"><input type="checkbox" id="p-email">Chci to</label></div>
+</article>
+
+</div></div></section>
+
+<section class="band" id="male" style="padding-top:0"><div class="in">
+<div class="hd"><h2>Malé věci, které ucítíš každý den</h2><p>Žádná nepřidává krok navíc. Tam, kde dnes stačí jedno puštění souboru, stačí i potom. Drobnost je pár řádků, malé pár souborů, střední i nový návrh nebo nová data. Texty v maketách jsou anglicky jako v appce, názvy souborů vymyšlené.</p></div>
+<div class="grid">
+
+<article id="wontfit" class="wide">
+<div class="f b">
+<div class="s bu"><span class="d r"><svg width="16" height="16"><use href="#ex"/></svg></span><div><b>talk.mov won’t fit in 20 MB</b><span>Even at the lowest quality it’s about 27 MB.</span><div class="btns"><i class="k p">Send as Link</i><i class="k">Not Now</i></div></div></div>
+</div>
+<div class="w"><p class="m">Compressor + quickUschovna · malé</p><h3>Nevejde se? Pošli odkaz</h3>
+<p>Dnes dostaneš jen červenou bublinu a končíš. Appka má přitom Úschovnu hned vedle, takže jedno tlačítko pošle originál a odkaz je ve schránce. Zóna to navíc může říct už při tažení, protože odhad velikosti zná předem.</p>
+<p class="c"><b>Háček:</b> tlačítko opravdu nahrává, takže se smí ukázat jen se zapnutou quickUschovnou. V původním zadání Compressoru to bylo, jen se to nepostavilo.</p>
+<label class="pick"><input type="checkbox" id="p-wontfit" checked>Chci to</label></div>
+</article>
+
+<article id="dragout">
+<div class="f b">
+<p class="now">Dnes</p>
+<div class="s bu"><span class="d"><svg width="16" height="16"><use href="#ok"/></svg></span><div><b>File copied</b><span>demo (Discord).mp4 · 18.8 MB</span><span>From 480 MB · next to the original</span></div></div>
+<p class="now">Nově</p>
+<div class="s bu"><svg class="th" width="72" height="45"><use href="#shot"/></svg><div><b>File copied</b><span>demo (Discord).mp4 · 18.8 MB</span><span class="pct">−96 %</span></div></div>
+</div>
+<div class="w"><p class="m">Compressor · malé až střední</p><h3>Hotový soubor chytneš přímo v bublině</h3>
+<p>Místo fajfky je náhled výsledku a o kolik je menší. Náhled přetáhneš do Discordu, mailu nebo Finderu a stejně půjdou tahat i řádky v Recent. ⌘V funguje dál. Podobně to po snímku obrazovky dělá CleanShot X.</p>
+<p class="c"><b>Háček:</b> bublina musí počkat, dokud táhneš, a vlastní zóna se při tom nesmí otevřít.</p>
+<label class="pick"><input type="checkbox" id="p-dragout" checked>Chci to</label></div>
+</article>
+
+<article id="haptic">
+<div class="f b">
+<div class="s zone"><div class="z"><svg width="22" height="22" class="blue"><use href="#sq"/></svg><b class="blue">Release to compress for Discord</b><small>demo (Discord).mp4 · about 18.8 MB</small></div>
+<div class="zt"><div class="z on"><b>Discord</b><small>Up to 20 MB</small></div><div class="z"><b>Instagram</b><small>1080p</small></div><div class="z"><b>Email</b><small>Up to 25 MB</small></div></div></div>
+<svg width="190" height="58" viewBox="0 0 190 58" aria-hidden="true"><rect x="35" y="14" width="120" height="42" rx="8" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="1.5"/><circle cx="95" cy="35" r="6" fill="#fff"/><path d="M82 24a17 17 0 0 0 0 22M108 24a17 17 0 0 1 0 22M74 18a27 27 0 0 0 0 34M116 18a27 27 0 0 1 0 34" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+</div>
+<div class="w"><p class="m">Zóna · drobnost</p><h3>Trackpad cvakne, když trefíš cíl</h3>
+<p>Při přejetí na dlaždici ucítíš jemné cvaknutí, jako když v Keynote objekt zapadne na vodítko. Tři dlaždice vedle sebe pak trefíš i bez přesného míření.</p>
+<p class="c"><b>Háček:</b> funguje jen na trackpadu s Force Touch, s myší se nestane nic. Jestli to při tažení z Finderu opravdu cvakne, poznáš jen rukou.</p>
+<label class="pick"><input type="checkbox" id="p-haptic" checked>Chci to</label></div>
+</article>
+
+<article id="resend">
+<div class="f t">
+<div class="s bu"><span class="d n"><svg width="18" height="18"><use href="#send"/></svg></span><div><b>Already sent · link copied</b><span>mix-master.wav · 212 MB</span><span>Sent yesterday · 13 days left</span><div class="btns"><i class="k">Send Again</i></div></div></div>
+</div>
+<div class="w"><p class="m">quickUschovna · malé až střední</p><h3>Tohle už jsi poslal, tady je odkaz</h3>
+<p>Pustíš podruhé stejný, nezměněný soubor a odkaz máš hned, místo abys znovu nahrával gigabajty. Send Again ho pošle jako nový balík, třeba když starému zbývají dva dny.</p>
+<p class="c"><b>Háček:</b> appka si musí pamatovat cestu, velikost a čas změny souboru. Zůstane to jen v tomhle Macu. U složek to spolehlivě poznat nejde.</p>
+<label class="pick"><input type="checkbox" id="p-resend">Chci to</label></div>
+</article>
+
+<article id="qr">
+<div class="f t">
+<div class="s"><small>Recent</small><div class="row h"><svg width="18" height="18"><use href="#send"/></svg><div><b>mix-master.wav</b><span>212 MB · 13 days left</span></div><em><i class="ib on"><svg width="14" height="14"><use href="#qrs"/></svg></i><i class="ib"><svg width="13" height="13"><use href="#up"/></svg></i></em></div>
+<svg id="qrcode" viewBox="0 0 27 27" width="132" height="132" shape-rendering="crispEdges" style="background:#fff;border-radius:8px;margin:10px auto 2px" role="img" aria-label="Ukázkový QR kód, vede na úvodní stránku Úschovny"><path fill="#000" d="M1 1h7v1H1zM13 1h1v1H13zM15 1h1v1H15zM17 1h1v1H17zM19 1h7v1H19zM1 2h1v1H1zM7 2h1v1H7zM10 2h1v1H10zM12 2h1v1H12zM14 2h4v1H14zM19 2h1v1H19zM25 2h1v1H25zM1 3h1v1H1zM3 3h3v1H3zM7 3h1v1H7zM9 3h3v1H9zM17 3h1v1H17zM19 3h1v1H19zM21 3h3v1H21zM25 3h1v1H25zM1 4h1v1H1zM3 4h3v1H3zM7 4h1v1H7zM9 4h2v1H9zM13 4h3v1H13zM19 4h1v1H19zM21 4h3v1H21zM25 4h1v1H25zM1 5h1v1H1zM3 5h3v1H3zM7 5h1v1H7zM9 5h3v1H9zM13 5h2v1H13zM17 5h1v1H17zM19 5h1v1H19zM21 5h3v1H21zM25 5h1v1H25zM1 6h1v1H1zM7 6h1v1H7zM9 6h3v1H9zM14 6h3v1H14zM19 6h1v1H19zM25 6h1v1H25zM1 7h7v1H1zM9 7h1v1H9zM11 7h1v1H11zM13 7h1v1H13zM15 7h1v1H15zM17 7h1v1H17zM19 7h7v1H19zM9 8h1v1H9zM12 8h1v1H12zM16 8h1v1H16zM1 9h1v1H1zM3 9h5v1H3zM10 9h3v1H10zM14 9h2v1H14zM19 9h5v1H19zM5 10h1v1H5zM17 10h2v1H17zM20 10h1v1H20zM24 10h1v1H24zM1 11h1v1H1zM4 11h8v1H4zM13 11h1v1H13zM16 11h7v1H16zM24 11h2v1H24zM4 12h3v1H4zM12 12h2v1H12zM15 12h1v1H15zM18 12h1v1H18zM20 12h1v1H20zM25 12h1v1H25zM2 13h3v1H2zM6 13h2v1H6zM10 13h2v1H10zM14 13h1v1H14zM16 13h1v1H16zM18 13h4v1H18zM23 13h3v1H23zM1 14h6v1H1zM8 14h1v1H8zM10 14h2v1H10zM13 14h2v1H13zM17 14h2v1H17zM20 14h1v1H20zM22 14h1v1H22zM24 14h1v1H24zM1 15h1v1H1zM3 15h1v1H3zM7 15h2v1H7zM11 15h1v1H11zM14 15h9v1H14zM24 15h2v1H24zM1 16h1v1H1zM3 16h2v1H3zM8 16h2v1H8zM13 16h1v1H13zM18 16h1v1H18zM20 16h2v1H20zM25 16h1v1H25zM1 17h1v1H1zM4 17h1v1H4zM7 17h1v1H7zM9 17h2v1H9zM13 17h9v1H13zM23 17h1v1H23zM9 18h2v1H9zM17 18h1v1H17zM21 18h2v1H21zM1 19h7v1H1zM11 19h4v1H11zM17 19h1v1H17zM19 19h1v1H19zM21 19h1v1H21zM23 19h3v1H23zM1 20h1v1H1zM7 20h1v1H7zM9 20h2v1H9zM12 20h1v1H12zM15 20h1v1H15zM17 20h1v1H17zM21 20h2v1H21zM25 20h1v1H25zM1 21h1v1H1zM3 21h3v1H3zM7 21h1v1H7zM9 21h2v1H9zM12 21h10v1H12zM23 21h1v1H23zM1 22h1v1H1zM3 22h3v1H3zM7 22h1v1H7zM9 22h2v1H9zM13 22h3v1H13zM19 22h1v1H19zM21 22h5v1H21zM1 23h1v1H1zM3 23h3v1H3zM7 23h1v1H7zM9 23h1v1H9zM14 23h1v1H14zM22 23h2v1H22zM25 23h1v1H25zM1 24h1v1H1zM7 24h1v1H7zM10 24h1v1H10zM12 24h1v1H12zM17 24h2v1H17zM20 24h3v1H20zM25 24h1v1H25zM1 25h7v1H1zM9 25h1v1H9zM11 25h4v1H11zM20 25h6v1H20z"/></svg></div>
+</div>
+<div class="w"><p class="m">quickUschovna · malé</p><h3>Odkaz jako QR kód</h3>
+<p>Soubor chceš do telefonu, nebo ho ukázat někomu vedle sebe. Klikneš na QR v Recent, namíříš foťák a stahuješ. Kód umí nakreslit samo macOS, nic nejde na internet.</p>
+<p class="c"><b>Háček:</b> řádek dostane druhé tlačítko, takže bych ho ukázal až pod kurzorem.</p>
+<label class="pick"><input type="checkbox" id="p-qr">Chci to</label></div>
+</article>
+
+<article id="quicklook">
+<div class="f b">
+<div class="s"><small>Recent</small><div class="row h"><svg width="18" height="18"><use href="#sq"/></svg><div><b>demo (Discord).mp4</b><span>18.8 MB · Discord · today</span></div><em><i class="ib"><svg width="13" height="13"><use href="#lens"/></svg></i></em></div>
+<div class="row"><svg width="18" height="18"><use href="#sq"/></svg><div><b>teaser (Email).mp4</b><span>23.4 MB · Email · yesterday</span></div><em><i class="ib"><svg width="13" height="13"><use href="#lens"/></svg></i></em></div></div>
+<svg width="190" height="34" viewBox="0 0 190 34" aria-hidden="true"><rect x="1" y="1" width="188" height="32" rx="8" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="1.5"/><path d="M80 14v6h30v-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
+<div class="w"><p class="m">Panel · malé</p><h3>Mezerník ukáže výsledek</h3>
+<p>Najedeš na řádek v Recent, zmáčkneš mezerník a vidíš video nebo fotku jako ve Finderu. Rychlá kontrola, jestli zmenšené video není rozmazané, než ho někam pošleš.</p>
+<p class="c"><b>Háček:</b> panel se zavírá kliknutím jinam, takže s otevřeným náhledem musí zůstat.</p>
+<label class="pick"><input type="checkbox" id="p-quicklook">Chci to</label></div>
+</article>
+
+<article id="fits">
+<div class="f b">
+<div class="s bu"><span class="d"><svg width="16" height="16"><use href="#ok"/></svg></span><div><b>Already fits · original copied</b><span>clip.mp4 · 6.2 MB</span><span>Nothing to compress for Discord</span></div></div>
+</div>
+<div class="w"><p class="m">Compressor · malé až střední</p><h3>Už se vejde, tak nic nekóduj</h3>
+<p>Malé video se dnes překóduje, i když se pod limit vejde samo. Vyjde zhruba stejně velké, jen o něco horší. Appka by místo toho dala do schránky originál a řekla to.</p>
+<p class="c"><b>Háček:</b> jen pro H.264 v MP4 do 1080p a 30 snímků, které v sobě nemá polohu. Tu dnes komprese maže a originál by ji prozradil.</p>
+<label class="pick"><input type="checkbox" id="p-fits">Chci to</label></div>
+</article>
+
+</div></div></section>
+
+<section class="band" id="vetsi" style="padding-top:0"><div class="in">
+<div class="hd"><h2>Tři větší funkce</h2><p>Dávají smysl až po drobnostech nahoře. Vlastní presety má handoff jako další krok už teď.</p></div>
+<div class="grid three">
+
+<article id="recording">
+<div class="f b">
+<div class="s bu"><svg class="th" width="72" height="45"><use href="#shot"/></svg><div><b>Screen recording ready</b><span>1 min 20 s · 480 MB</span><div class="btns"><i class="k p">For Discord</i><i class="k">Send Link</i></div></div></div>
+</div>
+<div class="w"><p class="m">Compressor · střední, potřebuje tvoje rozhodnutí</p><h3>Nahrávka obrazovky se nabídne sama</h3>
+<p>Dokončíš nahrávání a pod ikonou čeká bublina: zmenšit pro Discord, nebo poslat odkaz. Bez hledání souboru a bez tažení. Nic se nespustí, dokud neklikneš. Nahrávky značí samo macOS, takže se dají najít přes Spotlight.</p>
+<p class="c"><b>Háček:</b> zadání Compressoru říká „žádné hlídané složky a nic automaticky“. Tohle jen nabízí, ale je to na hraně. Dal bych to jako přepínač, ve výchozím stavu vypnutý.</p>
+<label class="pick"><input type="checkbox" id="p-recording">Chci to</label></div>
+</article>
+
+<article id="presets">
+<div class="f b">
+<div class="s" style="display:grid;gap:10px"><b style="font-weight:640">Custom compression</b>
+<div class="row" style="padding:0;margin:0"><div>Size limit</div><i class="k">Up to 50 MB</i></div>
+<div class="row" style="padding:0;margin:0"><div>Resolution</div><i class="k">1080p</i></div>
+<div class="row" style="padding:0;margin:0"><div>Audio</div><i class="k">Remove</i></div>
+<div class="btns" style="margin:2px 0 0;justify-content:space-between"><i class="k blue">Keep as Preset…</i><i class="k p">Compress</i></div></div>
+</div>
+<div class="w"><p class="m">Compressor · střední</p><h3>Vlastní preset jedním tlačítkem</h3>
+<p>Nastavíš si Custom… jako dnes, klikneš na Keep as Preset a máš další dlaždici v zóně. Žádný editor navíc. V panelu, kde se dnes presety jen vypisují, půjdou seřadit a smazat.</p>
+<p class="c"><b>Háček:</b> v zóně je místo na tři dlaždice, takže je potřeba nejdřív navrhnout, kam přijde čtvrtá.</p>
+<label class="pick"><input type="checkbox" id="p-presets">Chci to</label></div>
+</article>
+
+<article id="intents">
+<div class="f i">
+<div class="s" style="border-radius:22px;padding:12px 16px"><div class="row" style="padding:0 0 10px;margin:0;font-size:18px"><svg width="18" height="18"><use href="#lens"/></svg><div>compress for d</div></div>
+<div class="row h"><svg width="20" height="20"><use href="#cube"/></svg><div><b>Compress for Discord</b><span>Essentials · choose a file</span></div></div>
+<div class="row"><svg width="20" height="20"><use href="#cube"/></svg><div><b>Compress for Email</b><span>Essentials · choose a file</span></div></div></div>
+</div>
+<div class="w"><p class="m">Compressor · střední</p><h3>Komprese ze Spotlightu a Zkratek</h3>
+<p>⌘ a mezerník, „Compress for Discord“, vybereš soubor a hotovo. Ve Zkratkách si pak jde složit i „každé video z téhle složky zmenši“, protože macOS umí spustit zkratku, když do složky přibude soubor. Appka sama nic hlídat nemusí.</p>
+<p class="c"><b>Háček:</b> jen komprese. Odesílání bych ven nepouštěl, protože jedna špatně složená zkratka by opravdu nahrávala.</p>
+<label class="pick"><input type="checkbox" id="p-intents">Chci to</label></div>
+</article>
+
+</div></div></section>
+
+<section class="band no" id="ne"><div class="in">
+<div class="hd"><h2>Co bych nechal být</h2><p>Zvažoval jsem i tohle. Appka má zůstat malá a část z toho už jsi jednou sám zamítl.</p></div>
+<dl>
+<div><dt>Náhledy a zavírání oken v ⌘§</dt><dd>V BetterTabu jsi to vyřadil. Náhledy by navíc chtěly oprávnění k nahrávání obrazovky.</dd></div>
+<div><dt>Automatické zmenšování schránky</dt><dd>Dělá to Clop. Mění ale, co jsi zkopíroval, aniž by se tě zeptal.</dd></div>
+<div><dt>Odkládací police na soubory</dt><dd>Na to jsou Dropover a Yoink. Sbírání do jednoho odkazu už umíš s klávesou ⌥.</dd></div>
+<div><dt>Střih, GIF a převody formátů</dt><dd>Compressor zmenšuje, neupravuje. Tak to stojí v zadání a drží ho to jednoduchý.</dd></div>
+<div><dt>Live Activity v horní liště</dt><dd>Od macOS 27.3 to appky na Macu umí. Průběh ale ukazuje už ikona a tohle by chtělo další rozšíření a novější systém.</dd></div>
+<div><dt>Statistiky ušetřených gigabajtů</dt><dd>Hezké první den, potom jen další řádek v panelu.</dd></div>
+</dl>
+</div></section>
+
+<section class="band" id="vyber"><div class="in out">
+<div class="hd" style="margin:0"><h2>Zadání z toho, co jsi vybral</h2><p>Vlož ho do Claude Code v repu Essentials. Výběr se pamatuje v tomhle prohlížeči.</p><div><button id="copy2" type="button">Zkopírovat zadání</button></div></div>
+<pre id="brief" tabindex="0">Udělej v Essentials tyhle nápady z docs/ideas/2026-12-28-ideas.html.</pre>
+</div></section>
+
+<section class="band src"><div class="in">
+<h3 style="margin-bottom:12px;color:var(--ink)">Odkud to je</h3>
+<ul>
+<li>Discord, 20 MB od srpna 2026: <a href="https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ">File Attachments FAQ</a>, oznámení cituje <a href="https://www.dexerto.com/entertainment/discord-raises-free-upload-limit-to-20mb-after-lowering-it-two-years-ago-3398251/">Dexerto</a>. Starších 10 MB uvádí <a href="https://support.discord.com/hc/en-us/articles/33694251638295-Discord-Account-Caps-Server-Caps-and-More">Account Caps</a>.</li>
+<li>Instagram, šířka 320 až 1080 px: <a href="https://help.instagram.com/1631821640426723">nápověda Instagramu</a>. Znění mám z výsledků vyhledávání, samotná stránka se nenačetla.</li>
+<li>iCloud Mail, 20 MB: <a href="https://support.apple.com/en-us/102198">Apple</a>. Gmail, 25 MB: <a href="https://support.google.com/mail/answer/6584">Google</a>. Outlook.com, 20 MB na celý mail: <a href="https://support.microsoft.com/en-us/outlook/reduce-attachment-size-to-send-large-files-with-outlook">Microsoft</a>, který u firemního Exchange uvádí výchozích 10 MB.</li>
+<li>Podobné appky: <a href="https://cleanshot.com/features">CleanShot X</a>, <a href="https://github.com/FuzzyIdeas/Clop">Clop</a>, <a href="https://apps.apple.com/us/app/id1355679052">Dropover</a>.</li>
+<li>Zkratky spouštěné složkou: <a href="https://support.apple.com/125148">Apple</a>, <a href="https://sixcolors.com/post/2025/08/get-started-with-folder-automation-in-macos-tahoe/">Six Colors</a>.</li>
+<li>Live Activities na Macu od 27.3, haptika a QR: SDK macOS 27.3 z Xcode a <a href="https://developer.apple.com/documentation/activitykit">dokumentace ActivityKit</a>.</li>
+<li>Co appka dělá dnes: docs/spec.md, docs/handoff.md a kód větve dev z 28. 12. 2026. Délky klipů spočítal její vlastní VideoPlanner.</li>
+</ul>
+</div></section>
+</main>
+
+<div class="dock"><a href="#vyber" id="count">Vybráno 5</a><button id="copy1" type="button">Zkopírovat zadání</button></div>
+
+<script>
+{
+const what={
+discord:'Discord: preset na 20 MB místo 10 (video i foto), včetně textů, testů a dokumentace',
+instagram:'Instagram: u fotek omezit šířku na 1080 px místo delší strany, takže 3024 × 4032 vyjde 1080 × 1440',
+email:'E-mail: limit presetu 15 MB místo 25, aby výsledek prošel i přes iCloud Mail a Outlook.com',
+wontfit:'Nevejde se: do bubliny „won’t fit“ přidat Send as Link (pošle originál přes quickUschovnu, jen když je zapnutá) a upozornit na to už v zóně při tažení',
+dragout:'Bublina „File copied“: náhled výsledku místo fajfky, o kolik procent je menší, a přetažení souboru z bubliny i z řádků v Recent; vlastní zóna se při tom neotevře',
+haptic:'Zóna: haptické cvaknutí trackpadu při přejetí na jiný cíl',
+resend:'Opakované odeslání: u stejného nezměněného souboru s platným odkazem rovnou zkopírovat starý odkaz a nabídnout Send Again',
+qr:'Recent: tlačítko u odkazu, které ukáže QR kód (vykreslený na Macu)',
+quicklook:'Recent: mezerník otevře Quick Look pro řádek pod kurzorem',
+fits:'Už se vejde: H.264 MP4 pod limitem presetu, do 1080p a 30 fps a bez polohy nepřekódovávat, dát do schránky originál a říct to',
+recording:'Nahrávka obrazovky: po dokončení nabídnout bublinu For Discord / Send Link; jako přepínač, ve výchozím stavu vypnutý',
+presets:'Vlastní presety: Keep as Preset v Custom…, řazení a mazání v panelu; nejdřív navrhnout, kam v zóně přijde čtvrtá dlaždice',
+intents:'App Intents: Compress for <preset> ve Spotlightu a Zkratkách; odesílání ne'};
+const key='essentials-ideas-2026-12-28',ids=Object.keys(what),box=i=>document.getElementById('p-'+i),brief=document.getElementById('brief'),count=document.getElementById('count'),btns=[document.getElementById('copy1'),document.getElementById('copy2')];
+try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))ids.forEach(i=>box(i).checked=saved.includes(i))}catch{}
+function show(){
+const on=ids.filter(i=>box(i).checked);
+brief.textContent=on.length?'Udělej v Essentials tyhle nápady z docs/ideas/2026-12-28-ideas.html:\n'+on.map(i=>'- '+what[i]).join('\n'):'Zatím nemáš nic vybráno. Zaškrtni nahoře aspoň jeden nápad.';
+count.textContent='Vybráno '+on.length;
+btns.forEach(b=>b.disabled=!on.length);
+return on}
+ids.forEach(i=>box(i).addEventListener('change',()=>{const on=show();try{localStorage.setItem(key,JSON.stringify(on))}catch{}}));
+btns.forEach(b=>b.addEventListener('click',async()=>{
+let text='Zkopírováno';
+try{await navigator.clipboard.writeText(brief.textContent)}catch{getSelection().selectAllChildren(brief);text='Označeno, dej ⌘C'}
+b.textContent=text;setTimeout(()=>b.textContent='Zkopírovat zadání',1800)}));
+show();
+}
+</script>
+</body>
+</html>

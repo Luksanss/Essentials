@@ -92,10 +92,10 @@ app, with the real Úschovna and the maintainer's address), and any real upload.
 ## Next action
 
 1. **⌘§ with the cursor in a password field is still to be seen working,** in `v1.0.41`: a quick
-   tap, and held with a letter. In 1.0.37 it did nothing
-   in a Chrome incognito window with a sign-in page. That the password field is the cause is
-   inferred from the log (Findings), not seen. If the switch works, the log has "⌘§ by hot key,
-   past the tap"; if it's missing, the press never came as a hot key either.
+   tap, and held with a letter. In 1.0.37 it did nothing in a Chrome incognito window with a
+   sign-in page. That the password field is the cause is inferred from the log (Findings), not
+   seen. If the switch works, the log has "⌘§ by hot key, past the tap"; if it's missing, the press
+   never came as a hot key either.
 2. **The maintainer goes on trying the app.** They use the released one. What only a person at the
    Mac can check; nothing has been reported back on any of it yet:
    - a real mouse drag onto the icon and each target, ⌥ during a drag, the zone on a second
@@ -114,6 +114,11 @@ app, with the real Úschovna and the maintainer's address), and any real upload.
 4. **The Compressor's own design** (`docs/design-brief-compress-v1.md`): editing, adding and
    reordering presets, and how a failure looks. Today the presets are the three shipped ones,
    read-only, and a failure borrows "Úschovna isn’t answering"'s bubble.
+5. **The maintainer picks from the ideas of 2026-12-28,** `docs/ideas/2026-12-28-ideas.html` (in
+   Czech; open it in a browser): 13 proposals with mock-ups and their catches, and what was left
+   out and why. Nothing in it is decided. Its suggested first five: Discord at 20 MB, Instagram by
+   width, Send as Link when a video won't fit, dragging the result out of the bubble, and a
+   trackpad tick on each target.
 
 ## Decisions already settled
 
@@ -193,6 +198,8 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
   logs "current space changed" beside it), two of them from that very window, and during the 18 s
   and 16 s they were stuck there the tap got none. In the first stretch Chrome had asked for Touch
   ID to fill a password. Chrome imports `EnableSecureEventInput`. So incognito itself isn't it.
+- **Spotlight knows a screen recording by `kMDItemIsScreenRecording == 1`.** On macOS 27.3
+  `kMDItemIsScreenCapture` is empty for one.
 - **macOS lets ⌘§ be registered as a hot key** beside a running copy of the app whose tap has it.
 - **Nothing may be opened before a drop.** In Desktop, Documents or Downloads, opening a dragged
   file raises macOS's permission prompt in the middle of the drag. The zone's estimates therefore
@@ -239,5 +246,11 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
 - BetterTab's "Can’t find the ⌘⇥ switcher" state is only logged; the design has no place for it.
 - A small video comes out about its own size: the Compressor never makes a file bigger, but
   doesn't say when there was nothing to gain.
-- The preset limits (Discord 10 MB, email 25 MB) are from memory, not checked against the
-  services today.
+- **The preset limits are out of date.** Checked on 2026-12-28, nothing changed yet:
+  - Discord's free limit has been 20 MB since August 2026 (its File Attachments FAQ; an older
+    Account Caps page still says 10). By `VideoPlanner`, a 1080p clip then stays 1080p up to 112 s
+    instead of 56.
+  - Instagram keeps photos up to 1080 px **wide**, but the preset caps the longest side, so a
+    3024 × 4032 photo comes out 810 × 1080.
+  - iCloud Mail and Outlook.com take 20 MB for a whole message, and encoding adds about a third to
+    an attachment, so Email's 23.5 MB file doesn't get through there.
