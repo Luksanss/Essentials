@@ -43,13 +43,17 @@ struct CustomCompressionView: View {
                 }
             }
             SurfaceSeparator()
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                SurfaceButton(title: "Cancel", isProminent: false, action: actions.cancelCustomCompression)
-                SurfaceButton(title: content.actionLabel, action: actions.startCustomCompression)
-                    .keyboardShortcut(.defaultAction)
+            if case .naming(let error) = content.keeping {
+                PresetNaming(error: error, actions: actions)
+            } else {
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    SurfaceButton(title: "Cancel", isProminent: false, action: actions.cancelCustomCompression)
+                    SurfaceButton(title: content.actionLabel, action: actions.startCustomCompression)
+                        .keyboardShortcut(.defaultAction)
+                }
+                .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
             }
-            .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
         }
         .foregroundStyle(tokens.fg)
         .accessibilityElement(children: .contain)
@@ -63,8 +67,13 @@ struct CustomCompressionView: View {
                 GlyphLine(.custom, size: 16)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text("Custom compression")
-                    .surfaceFont(13, .semibold)
+                HStack(spacing: 6) {
+                    Text("Custom compression")
+                        .surfaceFont(13, .semibold)
+                        .fixedSize()
+                    Spacer(minLength: 0)
+                    keeping
+                }
                 SplitNameText(name: content.name, suffix: content.size)
                     .surfaceFont(12)
                     .foregroundStyle(tokens.fg2)
@@ -72,6 +81,31 @@ struct CustomCompressionView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(EdgeInsets(top: 6, leading: 10, bottom: 8, trailing: 10))
+    }
+
+    /// At the title's right: "Keep as Preset", or that these settings were just kept. Not in the
+    /// design.
+    @ViewBuilder private var keeping: some View {
+        switch content.keeping {
+        case .offered:
+            SurfaceLinkButton(title: "Keep as Preset", action: actions.startNamingPreset)
+                .help("Gives these settings a name and a place in the drop zone")
+        case .full:
+            Text("Keep as Preset")
+                .surfaceFont(11, .semibold)
+                .foregroundStyle(tokens.fg3)
+                .fixedSize()
+                .help("The drop zone has room for \(PresetRules.most) presets. Delete one in the panel first.")
+        case .kept(let name):
+            Text("✓ Kept")
+                .surfaceFont(11, .semibold)
+                .foregroundStyle(tokens.accent)
+                .fixedSize()
+                .help("“\(name)” is in the drop zone now")
+                .accessibilityLabel("Kept as \(name)")
+        case .naming:
+            EmptyView()
+        }
     }
 
     // MARK: Settings
@@ -174,6 +208,33 @@ struct CustomCompressionView: View {
     private func photo<Value>(_ keyPath: WritableKeyPath<PhotoSettings, Value>) -> Binding<Value> {
         Binding(get: { actions.customSettings.compress.photo[keyPath: keyPath] },
                 set: { value in update { $0.compress.photo[keyPath: keyPath] = value } })
+    }
+}
+
+/// The bottom row while a preset is being named: the field, Cancel and Keep. Return keeps, and
+/// what's wrong with the name shows under it.
+private struct PresetNaming: View {
+    let error: String?
+    let actions: any SurfaceActions
+
+    @Environment(\.surfaceTokens) private var tokens
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                SurfaceField(label: "Preset name", text: Binding(get: { actions.presetNameDraft }, set: { actions.presetNameDraft = $0 }),
+                             placeholder: "Preset name", fontSize: 12, height: 24, cornerRadius: 6, horizontalPadding: 7,
+                             onSubmit: actions.keepPreset)
+                SurfaceButton(title: "Cancel", isProminent: false, action: actions.stopNamingPreset)
+                SurfaceButton(title: "Keep", action: actions.keepPreset)
+            }
+            if let error {
+                Text(error)
+                    .surfaceParagraph(11, lineHeight: 15)
+                    .foregroundStyle(tokens.red)
+            }
+        }
+        .padding(EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10))
     }
 }
 

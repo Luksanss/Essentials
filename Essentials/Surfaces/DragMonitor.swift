@@ -39,6 +39,15 @@ final class DragMonitor {
         self.statusItem = statusItem
         catcher.onFiles = { [weak self] urls in self?.arrived(urls) }
         statusItem.onFilesOver = { [weak self] urls in self?.arrived(urls) }
+        observe { [weak self] in self?.ownDragChanged() }
+    }
+
+    /// The app's own drag, out of the bubble or Recent, started or ended. It wrote to the drag
+    /// pasteboard like any other, without the mouse going down in another app first, so what's
+    /// there now is old: a last move of the mouse mustn't pass for a new drag of the same file.
+    private func ownDragChanged() {
+        _ = model.isDraggingOut
+        changeCountAtMouseDown = NSPasteboard(name: .drag).changeCount
     }
 
     /// Starts watching the mouse, for as long as the app runs.
@@ -68,6 +77,9 @@ final class DragMonitor {
 
     /// The mouse button went down: what's there now tells a drag's start from what was there before.
     private func pressed() {
+        // The app's own drag must be over. AppKit has said so; if it ever didn't, the zone would
+        // stay shut for good.
+        model.setDraggingOut(false)
         changeCountAtMouseDown = NSPasteboard(name: .drag).changeCount
         isFromDock = Self.isDock(at: NSEvent.mouseLocation)
     }
@@ -81,8 +93,10 @@ final class DragMonitor {
         return NSRunningApplication(processIdentifier: owner)?.bundleIdentifier == "com.apple.dock"
     }
 
-    /// The mouse moved with its button down: notices a file drag starting, then follows it.
+    /// The mouse moved with its button down: notices a file drag starting, then follows it. Not
+    /// one of the app's own, out of the bubble or Recent: it would be taken for another app's.
     private func dragged() {
+        guard !model.isDraggingOut else { return }
         guard !isDragging else {
             model.dragAdding(FileDrop.isAddingHeld)
             approach()
@@ -121,7 +135,7 @@ final class DragMonitor {
     /// for the zone to open. One that arrives after the button went up is only a drop on its way to
     /// the icon, which needs no zone: nothing would close it again.
     private func arrived(_ urls: [URL]) {
-        guard !isDragging, isButtonDown() else { return }
+        guard !isDragging, !model.isDraggingOut, isButtonDown() else { return }
         isDragging = true
         model.beginDrag(urls, adding: FileDrop.isAddingHeld)
         model.openDropZone()

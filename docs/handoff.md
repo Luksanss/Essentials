@@ -1,13 +1,12 @@
 # Handoff
 
-Written 2026-12-17, at the end of the session that built the app; brought up to date on 2026-12-26
-after the second release. The design (Claude Design's
-"Essentials v1", direction A · Shelf, with Custom…) was picked on 2026-12-16 and all of it is
-implemented: the three tools, the four surfaces, the two Finder Quick Actions and the
-icon. A later session the same day brought the release pipeline over from the two source apps
-(`docs/releasing.md`), and `v1.0.35`, the first release, went out that day. `v1.0.37` followed on
-2026-12-26: the drop zone now opens for a file dragged from the Dock's Downloads stack, the first
-fault the maintainer reported, and they confirmed the fix in the released app.
+Written 2026-12-28 with `v1.5.0`, the fourth release. The app was built on 2026-12-16 and 17 from
+Claude Design's "Essentials v1" (direction A · Shelf, with Custom…) and the maintainer has used the
+released app since. `v1.5.0` carries what they picked from the ideas of 2026-12-28
+(`docs/ideas/2026-12-28-ideas.html`): the services' limits as they are now, videos that already fit
+left alone, Send as Link for one that won't fit, the result's picture in the bubble and dragging it
+out, a trackpad tick, QR codes and Quick Look in Recent, and presets of their own. The handoff
+before it, with how the first three releases went, is `docs/archive/handoffs/2026-12-28.md`.
 
 **The brief.** One macOS menu-bar app, Essentials, replaces quickUschovna (`../quickUschovna`,
 v1.0.54) and BetterTab (`../betterTab`, v1.0.97), and adds a third tool, the Compressor: drop a
@@ -29,14 +28,9 @@ ticket tracker; the next action below is the backlog.
 
 ## Working copy state
 
-- **`main`** is at `08d0c0f`, the merge that `v1.0.37` was released from. The repository is public,
-  at `github.com/Luksanss/Essentials`.
-- **Pull request 2 (`dev` → `main`) shows as closed, not merged, although `v1.0.37` came from it:**
-  GitHub answered the merge with a 502, wrote the merge commit and never finished its own side, so
-  the maintainer had it closed. The next release gets a new pull request.
-- **`dev`** is ahead of `main` by ⌘§'s hot key (2026-12-28), which no release has yet, and is
-  pushed to `origin/dev`. There are no other branches and no worktrees; the five the build's
-  agents worked in were removed once their commits were on `dev`.
+- **`main`** gets `v1.5.0` by merging `dev` through a pull request. The repository is public, at
+  `github.com/Luksanss/Essentials`. The maintainer asked the agent to merge this one.
+- **`dev`** is pushed to `origin/dev`. There are no other branches and no worktrees.
 - **Builds** are in `build/DerivedData.noindex` (Debug and Release), signed with the maintainer's
   Apple Development certificate. macOS has registered both builds' Quick Actions, so **Finder's
   menu already has "Send with Úschovna" and "Compress with Essentials" from them**; the first
@@ -50,66 +44,58 @@ ticket tracker; the next action below is the backlog.
 
 ## What was checked, and how
 
-All on 2026-12-17, on `dev`, by the commands in `CLAUDE.md` § Branches, commits and handoffs:
-- Debug and Release build with no warnings.
-- `scripts/uschovna/run-tests.sh`: 25 scenarios against the local mock.
-- `scripts/model/run-tests.sh`: 46 scenarios.
-- `scripts/compress/run-tests.sh`: 25 scenarios on generated media (limits kept, no upscaling,
-  portrait stays portrait, location stripped, originals byte-identical, nothing left after a
-  cancel, a failure or a full disk).
-- `scripts/windows/run-tests.sh`: 68 checks.
-- `--render-gallery … --check-interactions`: every surface and icon state as a PNG, 61 checks;
-  the pictures were compared with the design's HTML.
-- `scripts/model/live-check.py`: 263 checks on a simulated copy with the real windows, including
-  real key presses typed into both email fields.
+All on 2026-12-28 for `v1.5.0`, on `dev`, by the commands in `CLAUDE.md` § Branches, commits and
+handoffs:
+- Debug and Release build with no warnings of ours; `scripts/uschovna` 25 scenarios,
+  `scripts/model` 57, `scripts/compress` (now also videos that already fit, photos by width),
+  `scripts/windows` 98 checks.
+- `--render-gallery … --check-interactions`: 91 checks, among them dragging out of the bubble and
+  Recent, and reading the QR code back from its picture. The new states were looked at in light and
+  dark.
+- `scripts/model/live-check.py`: about 370 checks on a simulated copy with the real windows,
+  including the zone with four and five presets, the "won’t fit" bubble, a preset's name typed with
+  real key presses, and the real Quick Look opened and closed with Space and Esc.
 - Real compression through the whole app (`--simulate --real-compress`, uploads simulated) on
-  ffmpeg-made clips: a 1080p clip to Discord (9.40 MB, H.264, 40 s whole, audio kept), 4K60 HEVC
-  through Email-then-send, Custom as HEVC 720p portrait without audio, three photos into a dated
-  folder, a cancel and a Quit half way through (nothing left behind), a 10-minute clip refused for
-  Discord, Finder's link, and the same file twice ("… (Discord) 2.mp4").
-- The release scripts, as far as they go without the secrets: `scripts/build-release.sh 1.0.27 27`
-  ad hoc and again with the Mac's Apple Development identity. Both passed every check in
-  `docs/releasing.md` § Signing and made a disk image whose app verifies; all three targets
-  carried `1.0.27 (27)`. `scripts/make-release-notes.sh` wrote the notes; the appcast's template
-  was filled with a dummy signature outside the repository and passed `xmllint`;
-  `scripts/make-appcast.sh` and `scripts/check-update-signature.swift` both stop without a key or
-  with the empty `SUPublicEDKey`. The builds were unregistered and deleted afterwards.
+  ffmpeg-made clips: a 12.8 MB MP4 left alone, the same one with a location encoded, 4K60 HEVC
+  beside one that fits, a 3024 × 4032 photo to Instagram (1080 × 1440), a 45-minute video refused
+  and sent as a link instead. Every original was byte-identical afterwards.
+- `scripts/next-version.sh` and the `Release-note:` trailers, in a throwaway repository.
+- A second reader went through the whole change before the release. It found five faults, all
+  fixed: the zone warned about a long MP4 that already fits, a double click on a preset's × deleted
+  it, Send as Link didn't say that everything dropped goes, a late thumbnail could show the last
+  file, and an old failure could come out with a later panel.
 
-On 2026-12-26, for the drag from the Dock: both builds, the four suites with the same counts, and
-`live-check.py` with 288 checks. After the release: the run's every step passed, the appcast offers
-1.0.37, and Sparkle updated the maintainer's 1.0.35 to it and started it again.
-
-On 2026-12-28, for ⌘§ in password fields: both builds and the four suites, `scripts/windows` now
-with 98 checks. They send the hot key's event by hand; no one has pressed the real key yet.
+What was checked for the releases before is in the archived handoff. Not repeated since: the
+release scripts by hand.
 
 **Never run by an agent, on purpose:** a Debug or Release build without `--simulate` (it's the real
 app, with the real Úschovna and the maintainer's address), and any real upload.
 
 ## Next action
 
-1. **The maintainer tries ⌘§ with the cursor in a password field,** in a build that has the hot key
-   (`dev`, not `v1.0.37`): a quick tap, and held with a letter. In 1.0.37 it did nothing in a Chrome
-   incognito window with a sign-in page. That the password field is the cause is inferred from the
-   log (Findings), not seen. If the switch works, the log has "⌘§ by hot key, past the tap"; if
-   it's missing, the press never came as a hot key either. A release follows once it works.
-2. **The maintainer goes on trying the app.** They use the released one. What only a person at the
-   Mac can check; nothing has been reported back on any of it yet:
-   - a real mouse drag onto the icon and each target, ⌥ during a drag, the zone on a second
-     display and over a full-screen app;
-   - one real upload, when the maintainer wants one (it sends from their address);
-   - ⌘§ and the ⌘⇥ counts, after granting Accessibility to Essentials (a new bundle ID, so
-     BetterTab's grant doesn't count); then BetterTab's `--self-test`;
-   - both Quick Actions from Finder's real menu, and that switching a tool off hides its action;
-   - macOS's folder prompt the first time a copy is saved in Desktop, Documents or Downloads;
-   - real iPhone footage: HDR (Dolby Vision), slow motion, a long 4K clip;
-   - that the sender address and links came over from quickUschovna;
-   - Launch at Login, now that the app is in `/Applications`.
+1. **What in `v1.5.0` only a hand can check:**
+   - the tick, felt on the trackpad during a real drag from Finder. macOS may keep quiet for an app
+     that isn't the active one; nobody has felt it yet;
+   - dragging a file from the bubble, and from a row in Recent, into Discord, Finder and a mail:
+     that it lands, and that Essentials' own zone stays closed;
+   - Send as Link on a real video that won't fit (a real upload from the maintainer's address);
+   - a file of 15 to 20 MB into Discord on a free account, and one of about 14 MB into iCloud Mail;
+   - a QR code with a phone;
+   - Space on a row of Recent, and a click inside Quick Look, which must not close the panel.
+2. **Still open from before:** ⌘§ with the cursor in a password field (a quick tap, and held with a
+   letter; if it works, the log has "⌘§ by hot key, past the tap"). And, never reported back on:
+   ⌥ during a drag, the zone on a second display and over a full-screen app, BetterTab's
+   `--self-test`, both Quick Actions from Finder's menu and that switching a tool off hides its
+   action, macOS's folder prompt, real iPhone footage (HDR, slow motion, a long 4K clip), and
+   Launch at Login from `/Applications`.
 3. **One last release of each old app** that unregisters its login item when it finds Essentials,
    so "Quitting also stops them opening at login" becomes true. Today Quit Both opens System
    Settings › Login Items instead.
-4. **The Compressor's own design** (`docs/design-brief-compress-v1.md`): editing, adding and
-   reordering presets, and how a failure looks. Today the presets are the three shipped ones,
-   read-only, and a failure borrows "Úschovna isn’t answering"'s bubble.
+4. **The Compressor's own design** (`docs/design-brief-compress-v1.md`) never came. Keeping,
+   ordering and deleting presets is built without it, and so is where a fourth tile goes; a
+   preset can't be edited in place.
+5. **What's left of the ideas of 2026-12-28,** not picked: noticing a file that was sent already,
+   offering a finished screen recording, and App Intents.
 
 ## Decisions already settled
 
@@ -121,17 +107,31 @@ app, with the real Úschovna and the maintainer's address), and any real upload.
   with Custom…**, the tools named **quickUschovna**, **Compressor** and **BetterTab**.
 - **Branch policy as quickUschovna's** (the maintainer, 2026-12-12): work on `dev`; agents push
   `dev` and open the `dev` → `main` pull request at a release; only the maintainer merges. On
-  2026-12-26 they had the agent merge pull request 2 and start its release run, for that release.
+  2026-12-26 they had the agent merge pull request 2 and start its release run, and on 2026-12-28
+  merge pull request 3 and the one for `v1.5.0`, each for that release only.
 - **⌘§ is a hot key as well as a tap** (the maintainer, 2026-12-28), as a fallback for password
   fields only. The tap stays first because a hot key gives neither the ⌘ release nor repeats.
+- **A fourth preset shares Custom…'s row** (2026-12-28; the maintainer asked for the place to be
+  worked out before building it, the choice is the agent's). The first three keep their big tiles
+  and the zone its height, so nothing moves for someone with three. Six is the most: a seventh
+  would need a third row, and every row makes a drop slower to aim.
+- **Shipped presets can be moved, not changed or deleted,** so a new version can follow a
+  service's new limit, as `v1.5.0` did with three of them.
+- **Send as Link uploads only on that click,** and sends the originals alone. The bubble waits, so
+  a 5 s timeout can't take the choice away.
+- **A video is left alone only when nothing about it could be a problem** (`AlreadyFits`); in doubt
+  it's encoded. The check for a place reads bytes, so a chance match costs an encode and never
+  sends a location along.
+- **Versions count releases from 1.5 on** (the maintainer named `v1.5.0`): `1.5.1` is next
+  (`docs/releasing.md` § Versions). The build number is still the commit count.
 - **BetterTab's two overlays aren't redesigned;** its engine came over whole, its menu didn't.
 - **Compress with Essentials hands over a link, Send with Úschovna hands over files**
   (2026-12-16). Opened files mean *send*, a real upload; if a compression came the same way with a
   hint beside it, a lost hint would upload. No link can send.
 - **No ffmpeg.** AVFoundation's hardware encoders and ImageIO only: nothing to bundle, license or
   update, and it's fast (a 40 s 1080p clip in about 10 s).
-- **The Compressor aims at 94 % of a size limit,** so the zone says "about 9.4 MB" where the
-  design says 9.6: the encoders overshoot by a few per cent, and the margin saves a second encode.
+- **The Compressor aims at 94 % of a size limit,** so the zone says "about 18.8 MB" for Discord's
+  20: the encoders overshoot by a few per cent, and the margin saves a second encode.
 - **The folder for several results keeps the design's name** `dd.mm.yyyy:hh.mm`, although Finder
   shows the colon as a slash.
 - **The release pipeline is the source apps', and where they differed the stricter one**
@@ -188,6 +188,8 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
   logs "current space changed" beside it), two of them from that very window, and during the 18 s
   and 16 s they were stuck there the tap got none. In the first stretch Chrome had asked for Touch
   ID to fill a password. Chrome imports `EnableSecureEventInput`. So incognito itself isn't it.
+- **Spotlight knows a screen recording by `kMDItemIsScreenRecording == 1`.** On macOS 27.3
+  `kMDItemIsScreenCapture` is empty for one.
 - **macOS lets ⌘§ be registered as a hot key** beside a running copy of the app whose tap has it.
 - **Nothing may be opened before a drop.** In Desktop, Documents or Downloads, opening a dragged
   file raises macOS's permission prompt in the middle of the drag. The zone's estimates therefore
@@ -211,6 +213,14 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
 - **A test that makes a `UserDefaults` suite per scenario leaves a plist per scenario** in
   `~/Library/Preferences`. The model's scenarios keep their settings in memory instead
   (`SettingsStore` takes a small protocol).
+- **Quick Look says what it shows only a tenth of a second after it opens,** so a test has to wait
+  for it. It opens in front of the panel without taking the keyboard, if it's ordered front and not
+  made key.
+- **A drag the app starts itself changes the drag pasteboard like any other,** and the app's own
+  mouse monitors see no mouse-down for it. Without `AppModel.isDraggingOut` its own zone would open
+  for a file being dragged out of its bubble.
+- **Discord's limit for free accounts is 20 MB since August 2026** by its File Attachments FAQ; an
+  older Account Caps page still says 10.
 - **Debug control listens only with `--simulate` or `--debug-control`.** It obeys any process on
   the Mac, so an everyday dev build must not hear a command meant for a simulated one.
 - **Return in a text field leaves its text selected,** so the next typing replaces it: after
@@ -222,17 +232,20 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
 
 ## Known gaps
 
-- Nothing in § Next action 1 and 2 is confirmed, though the maintainer has used the app since
-  2026-12-17.
+- Nothing in § Next action 1 and 2 is confirmed.
 - A drag from another app that keeps its files on a pasteboard of its own opens the zone only once
   it's on the icon: the catcher waits for the Dock's alone.
 - In a password field, ⌘⇥ pressed while ⌘§'s switcher is open doesn't close it, because no tap sees
   the Tab: letting go of ⌘ then opens a window and switches app. ANSI keyboards have no hot key.
 - No CI for the checks; they run locally.
 - The first launch of a release needs Open Anyway: nothing is notarized.
-- Presets can't be edited. Photo copies lose HDR gain maps, maker notes and XMP.
+- A preset can't be edited in place. Photo copies lose HDR gain maps, maker notes and XMP.
 - BetterTab's "Can’t find the ⌘⇥ switcher" state is only logged; the design has no place for it.
-- A small video comes out about its own size: the Compressor never makes a file bigger, but
+- A small video that isn't already what the preset makes (a .mov, HEVC, one with a location) is
+  still encoded and can come out about its own size: the Compressor never makes a file bigger, but
   doesn't say when there was nothing to gain.
-- The preset limits (Discord 10 MB, email 25 MB) are from memory, not checked against the
-  services today.
+- "Won’t fit" in the zone needs Spotlight to know the video's length. On a disk that isn't indexed,
+  or for a file made a moment ago, the warning comes only after the drop. It hasn't been seen with
+  Spotlight's real data: the Mac's Spotlight didn't get to the probe file while it was tried.
+- A long .mov or HEVC file that's already under the limit, but can't be encoded under it, is told
+  it "won’t fit in 20 MB" although as it is it would. It's rare (over 20 minutes in under 20 MB).

@@ -9,7 +9,7 @@ extension AppModel {
     /// The targets a drag is offered, in the zone's order: the prototype's `targets`. With ⌥ held
     /// and quickUschovna taking drops, only adding. Otherwise sending while quickUschovna takes
     /// drops, and, when the Compressor is on and every item is a video or an image, a tile per
-    /// shelf preset (with its "then send" strip while quickUschovna takes drops) and Custom….
+    /// preset (with its "then send" strip while quickUschovna takes drops) and Custom….
     /// Empty when there's nothing to offer: no zone opens and the icon takes no drop.
     func targets(for drag: DragState) -> [DropTarget] {
         guard !drag.items.isEmpty else { return [] }
@@ -17,7 +17,7 @@ extension AppModel {
         var targets: [DropTarget] = []
         if sendOn { targets.append(.send) }
         if compressOn, drag.isAllMedia {
-            for preset in Self.shelfPresets {
+            for preset in presets {
                 targets.append(.compress(presetID: preset.id))
                 if sendOn { targets.append(.compressThenSend(presetID: preset.id)) }
             }
@@ -31,9 +31,10 @@ extension AppModel {
         targets(for: DragState(items: items, isAdding: adding))
     }
 
-    /// Whether the icon takes a drag of these items: only when the zone would offer something.
+    /// Whether the icon takes a drag of these items: only when the zone would offer something, and
+    /// never one of the app's own.
     func acceptsDrop(of items: [URL], adding: Bool) -> Bool {
-        !targets(for: items, adding: adding).isEmpty
+        !isDraggingOut && !targets(for: items, adding: adding).isEmpty
     }
 
     /// The drop zone opens once a file drag comes near the menu-bar icon (`DragMonitor`) or onto
@@ -62,7 +63,11 @@ extension AppModel {
     /// would raise macOS's permission prompt in the middle of the drag. Sizes come from the
     /// files' metadata (a folder has none to show), and the presets' estimates from
     /// `CompressService.quickInfo`, both off the main actor.
+    ///
+    /// Not for a drag out of the app's own bubble or panel: it's on its way somewhere else, and a
+    /// zone would only be in its way.
     func beginDrag(_ items: [URL], adding: Bool) {
+        guard !isDraggingOut else { return }
         // The click that starts a drag has closed these already; a drag played by the Debug tools
         // closes them here, as the prototype does when a drag starts.
         if isPanelOpen { closePanel() }
@@ -80,7 +85,7 @@ extension AppModel {
         }
         if compressOn, state.isAllMedia {
             let service = CompressServiceBox(compressService)
-            let settings = Dictionary(uniqueKeysWithValues: Self.shelfPresets.map { ($0.id, $0.settings) })
+            let settings = Dictionary(uniqueKeysWithValues: presets.map { ($0.id, $0.settings) })
             dragEstimating = Task {
                 let estimates = await Self.estimates(for: items, settings: settings, service: service)
                 guard !Task.isCancelled, self.drag?.items == items else { return }
@@ -94,9 +99,12 @@ extension AppModel {
         drag?.isZoneOpen = true
     }
 
-    /// The drag moved over one of the zone's targets, or off the zone (nil).
+    /// The drag moved over one of the zone's targets, or off the zone (nil). Each new target is a
+    /// tick of the trackpad, so where the drop would go can be felt as well as seen.
     func dragOver(_ target: DropTarget?) {
-        if let drag, drag.over != target { self.drag?.over = target }
+        guard let drag, drag.over != target else { return }
+        self.drag?.over = target
+        if target != nil { environment.tick() }
     }
 
     /// A file drag came over the menu-bar icon (true) or left it (false). Reaching the icon opens

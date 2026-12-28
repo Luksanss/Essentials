@@ -44,6 +44,10 @@ nonisolated struct SurfaceIcon: Shape {
         case upDown
         /// ‹, back from the presets level (viewBox 8 × 12).
         case back
+        /// ˄ and ˅, for moving a preset in its list (viewBox 12). Not in the design.
+        case moveUp, moveDown
+        /// A QR code's three corners and a few of its squares (viewBox 14). Not in the design.
+        case code
     }
 
     let kind: Kind
@@ -93,6 +97,20 @@ nonisolated struct SurfaceIcon: Shape {
             return (CGSize(width: 8, height: 12), path)
         case .back:
             return (CGSize(width: 8, height: 12), stroke([(6, 1.5), (2, 6), (6, 10.5)], width: 1.7))
+        case .moveUp:
+            return (CGSize(width: 12, height: 12), stroke([(2.5, 8), (6, 4.5), (9.5, 8)], width: 1.6))
+        case .moveDown:
+            return (CGSize(width: 12, height: 12), stroke([(2.5, 4.5), (6, 8), (9.5, 4.5)], width: 1.6))
+        case .code:
+            let path = CGMutablePath()
+            for corner in [CGPoint(x: 1.7, y: 1.7), CGPoint(x: 8.3, y: 1.7), CGPoint(x: 1.7, y: 8.3)] {
+                path.addPath(CGPath(roundedRect: CGRect(x: corner.x, y: corner.y, width: 4, height: 4), cornerWidth: 0.8, cornerHeight: 0.8, transform: nil)
+                    .copy(strokingWithWidth: 1.4, lineCap: .round, lineJoin: .round, miterLimit: 4))
+            }
+            for square in [CGPoint(x: 7.6, y: 7.6), CGPoint(x: 11, y: 7.6), CGPoint(x: 9.3, y: 9.3), CGPoint(x: 7.6, y: 11), CGPoint(x: 11, y: 11)] {
+                path.addRect(CGRect(x: square.x, y: square.y, width: 1.7, height: 1.7))
+            }
+            return (CGSize(width: 14, height: 14), path)
         }
     }
 
@@ -200,10 +218,12 @@ struct SectionTitle: View {
     }
 }
 
-/// The design's text field for an email address: `--field`, a hairline ring and a 3 pt accent ring
+/// The design's text field, for an email address and for a preset's name: `--field`, a hairline ring and a 3 pt accent ring
 /// at 40 %. The rings always show, because the field is only on screen while it's being typed in.
 /// It takes focus as soon as its surface comes in, which needs its window to be key.
-struct EmailField: View {
+struct SurfaceField: View {
+    /// What it's for, for VoiceOver.
+    let label: String
     @Binding var text: String
     var placeholder = ""
     let fontSize: CGFloat
@@ -231,7 +251,7 @@ struct EmailField: View {
             .opacity(tokens.fieldTextOpacity)
             .autocorrectionDisabled()
             .focusEffectDisabled()
-            .accessibilityLabel("Sender email")
+            .accessibilityLabel(label)
             .focused($isFocused)
             .onSubmit(onSubmit)
             .background(alignment: .leading) {

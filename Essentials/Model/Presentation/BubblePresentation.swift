@@ -40,11 +40,19 @@ enum BubblePresentation {
         case .linkCopied(let label, let bytes, let expires, _):
             return .linkCopied(name: Format.splitName(label), size: Format.size(bytes),
                                expires: "Expires \(Format.day(expires))")
-        case .filesCopied(let label, let bytes, let originalBytes, let files, let folder):
-            let place = folder.map { "in “\($0.lastPathComponent)”" } ?? "next to the original"
-            return .fileCopied(title: files.count > 1 ? "Files copied" : "File copied",
-                               name: Format.splitName(label), size: Format.size(bytes),
-                               line: "From \(Format.size(originalBytes)) · \(place)")
+        case .filesCopied(let label, let bytes, let originalBytes, let files, let folder, let kept):
+            let name = Format.splitName(label), size = Format.size(bytes)
+            guard kept < files.count else {
+                // Nothing was made: what's on the clipboard is what was dropped.
+                return .fileCopied(title: files.count > 1 ? "They already fit" : "Already fits", name: name, size: size,
+                                   line: files.count > 1 ? "Copied the originals" : "Copied the original",
+                                   place: "Show in Finder", files: files)
+            }
+            let saving = Format.saving(ratio: originalBytes > 0 ? Double(bytes) / Double(originalBytes) : 1)
+            let place = folder.map { "Show in Finder, in “\($0.lastPathComponent)”" } ?? "Show in Finder, next to the original"
+            return .fileCopied(title: files.count > 1 ? "Files copied" : "File copied", name: name, size: size,
+                               line: "\(saving) · " + (kept > 0 ? "\(kept) already fit" : "from \(Format.size(originalBytes))"),
+                               place: place, files: files)
         case .email(let label):
             if let emailError { return .email(hint: emailError, isError: true) }
             return .email(hint: "Press Return to send \(label).", isError: false)
@@ -54,6 +62,9 @@ enum BubblePresentation {
             return .notAnswering(name: Format.splitName(label))
         case .failed(let title, let line):
             return .failed(title: title, line: line)
+        case .wontFit(let title, let line, let items):
+            // Nothing was made of the others either, so they all go, and it says so.
+            return .wontFit(title: title, line: line, sendLabel: items.count > 1 ? "Send All \(items.count) as Link" : "Send as Link")
         }
     }
 

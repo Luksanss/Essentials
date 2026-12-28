@@ -32,7 +32,7 @@ jobs:
       # Actions are pinned by commit, because the signing key is unlocked while later steps run.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the version counts every commit, and the notes start at the last tag
+          fetch-depth: 0 # the build number counts every commit, and the notes start at the last tag
 
       - name: Select Xcode 27
         run: |
@@ -56,13 +56,12 @@ jobs:
           marketing=$(xcodebuild -project Essentials.xcodeproj -target Essentials -configuration Release \
             -showBuildSettings | awk '$1 == "MARKETING_VERSION" { print $3 }')
           [[ -n $marketing ]] || { echo "::error::The Essentials target has no MARKETING_VERSION."; exit 1; }
-          build=$(git rev-list --count HEAD)
-          version=$marketing.$build
+          version=$(scripts/next-version.sh "$marketing")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "build=$build" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+          echo "build=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+          if [[ -z $version ]]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "v$version already exists, so there's nothing to release." >> "$GITHUB_STEP_SUMMARY"
+            echo "This commit has been released already, so there's nothing to do." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Import the signing certificate

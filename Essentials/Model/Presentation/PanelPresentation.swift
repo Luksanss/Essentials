@@ -5,8 +5,10 @@ import Foundation
 extension AppModel {
     /// The panel's content. Each section has something only when there's something to show.
     var panelContent: PanelContent {
-        PanelContent(
-            level: panelLevel,
+        let code = PanelPresentation.code(for: history.first { $0.id == codeRecordID })
+        return PanelContent(
+            // A link that ran out while its code was up has nothing to show any more.
+            level: panelLevel == .code && code == nil ? .main : panelLevel,
             ready: collected.isEmpty || !isOn(.send) ? nil : PanelContent.Ready(
                 name: Format.splitName(Format.packageLabel(for: collected.map(\.url))),
                 size: Format.size(collectedBytes)),
@@ -26,10 +28,14 @@ extension AppModel {
             tools: [sendRow, compressRow, windowsRow],
             launchAtLogin: launchAtLogin,
             quitConfirmation: isConfirmingQuit ? PanelPresentation.quitDetail(for: jobs, arriving: arriving) : nil,
-            presets: CompressPreset.shipped.map {
-                PanelContent.PresetRow(id: $0.id, name: $0.name,
-                                       hint: $0.videoHint == $0.photoHint ? $0.videoHint : "\($0.videoHint) · \($0.photoHint)")
-            })
+            presets: presets.enumerated().map { index, preset in
+                PanelContent.PresetRow(
+                    id: preset.id, name: preset.name,
+                    hint: preset.videoHint == preset.photoHint ? preset.videoHint : "\(preset.videoHint) · \(preset.photoHint)",
+                    isKept: preset.isKept, canMoveUp: index > 0, canMoveDown: index < presets.count - 1,
+                    isAsking: deletingPresetID == preset.id)
+            },
+            code: code)
     }
 
     /// quickUschovna's row: its sender on a second line while it's on, or why it's paused.
@@ -54,7 +60,7 @@ extension AppModel {
     private var compressRow: PanelContent.ToolRow {
         let isOn = isOn(.compress)
         return PanelContent.ToolRow(tool: .compress, isOn: isOn, isBusy: isBusy(.compress),
-                                    status: isOn ? "\(CompressPreset.shipped.count) presets  ›" : "Off",
+                                    status: isOn ? "\(presets.count) presets  ›" : "Off",
                                     statusStyle: isOn ? .secondary : .tertiary, statusOpensPresets: isOn,
                                     sender: nil, note: nil)
     }
@@ -99,7 +105,7 @@ enum PanelPresentation {
     /// about a second into an upload or a compression, as in quickUschovna today.
     static func activityRow(for job: Job, isRunning: Bool, speeds: SpeedGuess) -> PanelContent.ActivityRow {
         let progress = IconPresentation.progress(of: job, speeds: speeds)
-        let presetName = job.compression.map { CompressPreset.name(for: $0.presetID) } ?? ""
+        let presetName = job.compression?.label ?? ""
         let sent = Format.size(job.sent), total = Format.size(job.uploadBytes)
         var row = PanelContent.ActivityRow(
             id: job.id, mark: job.stage == .compress ? .compress : .send,
@@ -174,10 +180,18 @@ enum PanelPresentation {
                 id: record.id, isLink: false, name: name,
                 meta: isCopied
                     ? (several ? "✓ Files copied" : "✓ File copied")
-                    : "\(count)\(Format.size(record.bytes)) · \(CompressPreset.name(for: presetID)) · \(Format.when(record.date, now: now))",
+                    : "\(count)\(Format.size(record.bytes)) · \(record.presetName ?? CompressPreset.name(for: presetID)) · \(Format.when(record.date, now: now))",
                 style: isCopied ? .confirmed : .normal,
-                tooltip: several ? "Copy the files again" : "Copy the file again")
+                tooltip: several ? "Copy the files again" : "Copy the file again",
+                files: urls)
         }
+    }
+
+    /// The QR code's level for a link's record; nil for anything else, or once the link is gone.
+    static func code(for record: HistoryRecord?) -> PanelContent.Code? {
+        guard let record, record.isValid(), case .link(let url, let expires) = record.content else { return nil }
+        return PanelContent.Code(text: url.absoluteString, name: Format.splitName(record.label, limit: 30),
+                                 expires: "Expires \(Format.day(expires))")
     }
 
     /// What Recent says while it's empty, for the tools that are on.

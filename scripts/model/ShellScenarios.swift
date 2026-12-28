@@ -405,7 +405,7 @@ func shellScenarios() -> [Scenario] {
             try expectEqual(world.jobs[0].compression?.presetID, "discord", "with the first preset")
             try await world.finish()
             // The same bubble as a drop.
-            if case .fileCopied(let title, _, _, _) = model.bubbleContent {
+            if case .fileCopied(let title, _, _, _, _, _) = model.bubbleContent {
                 try expectEqual(title, "Files copied", "the bubble")
             } else {
                 throw Failure(description: "expected the files bubble, got \(String(describing: model.bubbleContent))")
@@ -536,7 +536,7 @@ func shellScenarios() -> [Scenario] {
         try expectEqual([timings.copiedBubble, timings.bubbleLingerAfterHover, timings.tooBigBubble, timings.done,
                          timings.copiedRowAfterJob, timings.copiedRowAfterClick], [3, 1.5, 5, 2.5, 1.8, 1.4], "the spec sheet's § Timing")
         try expectEqual(Limits.retentionDays, 14, "how long Recent keeps")
-        try expectEqual(AppModel.shelfPresets.map(\.id), ["discord", "instagram", "email"], "the shelf's presets")
+        try expectEqual(CompressPreset.shipped.map(\.id), ["discord", "instagram", "email"], "the presets Essentials comes with")
     }))
 
     scenarios.append(("what closes what", {

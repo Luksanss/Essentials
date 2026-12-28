@@ -58,6 +58,7 @@ enum DesignGallery {
                     let file = "\(state.name)-\(scheme.name).png"
                     let canvas = SurfaceCanvas(scheme: scheme) { state.view() }
                         .environment(\.showsBubbleHovered, state.isHovered)
+                        .environment(\.showsRowHovered, state.hoveredRow)
                     size = try write(canvas, scheme: scheme, to: directory.appending(path: file))
                     files.append(file)
                 }

@@ -210,7 +210,7 @@ final class World {
         let needsSizes = !items.contains(where: FileMeasure.isDirectory)
         let needsEstimates = model.compressOn && (model.drag?.isAllMedia ?? false)
         try await until("the drag is measured") {
-            (!needsSizes || model.drag?.sizes != nil) && (!needsEstimates || model.drag?.estimates.count == 3)
+            (!needsSizes || model.drag?.sizes != nil) && (!needsEstimates || model.drag?.estimates.count == model.presets.count)
         }
     }
 

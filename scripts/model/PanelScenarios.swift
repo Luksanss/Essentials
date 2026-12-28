@@ -53,9 +53,9 @@ func panelScenarios() -> [Scenario] {
             model.showPresets()
             try expectEqual(world.panel.level, .presets, "the presets level")
             try expectEqual(world.panel.presets, [
-                PanelContent.PresetRow(id: "discord", name: "Discord", hint: "Up to 10 MB"),
-                PanelContent.PresetRow(id: "instagram", name: "Instagram", hint: "1080p · 1080 px"),
-                PanelContent.PresetRow(id: "email", name: "Email", hint: "Up to 25 MB"),
+                PanelContent.PresetRow(id: "discord", name: "Discord", hint: "Up to 20 MB", canMoveDown: true),
+                PanelContent.PresetRow(id: "instagram", name: "Instagram", hint: "1080p · 1080 px wide", canMoveUp: true, canMoveDown: true),
+                PanelContent.PresetRow(id: "email", name: "Email", hint: "Up to 15 MB", canMoveUp: true),
             ], "the presets")
             model.showMainPanel()
             try expectEqual(world.panel.level, .main, "back on the main level")

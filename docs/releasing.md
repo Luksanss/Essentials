@@ -56,8 +56,9 @@ back:
    two Quick Actions with your Apple Development certificate (§ Signing), packs `Essentials.app`
    into a disk image (§ The disk image), signs that for Sparkle and writes the appcast
    (§ Updates), and publishes both as `v<version>`. The release notes are the `feat`, `fix` and
-   `perf` commits since the last release.
-3. If that version's tag already exists, the run does nothing. To run it again by hand, use
+   `perf` commits since the last release: their subjects, or, for a commit that brings several
+   things, its `Release-note:` trailers (one line each, at the end of the message).
+3. If the commit already has a version's tag, the run does nothing. To run it again by hand, use
    Actions → Release → Run workflow, on `main`. It refuses any other branch.
 4. If the merge is on `main` and no run starts, start it by hand the same way. On 2026-12-26 GitHub
    answered the merge with a 502, wrote the merge commit and started nothing. A run that turns up
@@ -78,16 +79,20 @@ Nothing is published when any of these is true:
 
 ## Versions
 
-A version is `MARKETING_VERSION` plus the number of commits on `main`: `1.0.87` means
-`MARKETING_VERSION = 1.0` at the 87th commit. The build number (`CFBundleVersion`) is the commit
-count alone. For a new minor, bump `MARKETING_VERSION` in the Essentials target's Build Settings;
-the workflow reads it from there. The build sets both numbers in all three targets, so the Quick
-Actions always carry the app's version. The last part is automatic and never resets.
+A version is `MARKETING_VERSION` and a number that starts at 0 and goes up with each release:
+with `MARKETING_VERSION = 1.5`, the first release is `1.5.0`, the next one `1.5.1`.
+`scripts/next-version.sh 1.5` prints which one is next, from the tags on GitHub. For a new minor,
+bump `MARKETING_VERSION` in all three targets' Build Settings; the workflow reads it from the
+Essentials target. The build number (`CFBundleVersion`) is the number of commits on `main`: it's
+what Sparkle compares, so it must never go down. The build sets both numbers in all three targets,
+so the Quick Actions always carry the app's version.
 
-To build a release disk image locally: `scripts/build-release.sh 1.0.87 87`. It lands in
+Until 1.5 the last part was the commit count too, which is why `1.0.41` comes before `1.5.0`.
+
+To build a release disk image locally: `scripts/build-release.sh 1.5.0 87`. It lands in
 `build/release/`. That's ad hoc; pass an identity (`security find-identity -v -p codesigning`
 lists them) as a third argument to sign it. `scripts/make-release-notes.sh` then writes the notes
-the release would get to `build/release/notes.md`, and `scripts/make-appcast.sh 1.0.87 87` signs
+the release would get to `build/release/notes.md`, and `scripts/make-appcast.sh 1.5.0 87` signs
 the image with the Sparkle key in your keychain and writes `build/release/appcast.xml`.
 
 The app in `build/release-DerivedData.noindex` is the real app, and macOS puts its Quick Actions

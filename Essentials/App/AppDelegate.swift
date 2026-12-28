@@ -142,10 +142,10 @@ struct AppParts {
         Migration.runIfNeeded(into: store)
         #if DEBUG
         return AppParts(uploadService: UschovnaService(), compressService: MediaCompressor(), windowsEngine: BetterTabEngine(),
-                        oldApps: OldApps(), store: store, environment: MacEnvironment(), simulation: nil)
+                        oldApps: OldApps(), store: store, environment: MacEnvironment(preview: FilePreview.shared), simulation: nil)
         #else
         return AppParts(uploadService: UschovnaService(), compressService: MediaCompressor(), windowsEngine: BetterTabEngine(),
-                        oldApps: OldApps(), store: store, environment: MacEnvironment())
+                        oldApps: OldApps(), store: store, environment: MacEnvironment(preview: FilePreview.shared))
         #endif
     }
 }

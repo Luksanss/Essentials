@@ -130,7 +130,7 @@ final class SurfacePresenter {
         // Clicks in our own windows never get here.
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.closesOnOutsideClick else { return }
+                guard let self, self.closesOnOutsideClick, !FilePreview.shared.covers(NSEvent.mouseLocation) else { return }
                 self.model.clickedOutside()
             }
         }
@@ -155,12 +155,21 @@ final class SurfacePresenter {
             moveMonitors.append(monitor)
         }
         // Esc reaches us while the panel, Custom compression or the first-run bubble has the
-        // keyboard. It's taken before the controls see it, so it closes whatever is focused.
+        // keyboard. It's taken before the controls see it, so it closes whatever is focused. Space
+        // is taken the same way when there's a file under the pointer to look at, and otherwise
+        // left to whatever has the focus.
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, event.keyCode == 53 else { return event }
-            let somethingOpen = self.model.hasSomethingToEscape
-            self.model.escape()
-            return somethingOpen ? nil : event
+            guard let self else { return event }
+            switch event.keyCode {
+            case 53:
+                let somethingOpen = self.model.hasSomethingToEscape
+                self.model.escape()
+                return somethingOpen ? nil : event
+            case 49 where event.modifierFlags.isDisjoint(with: [.command, .option, .control]) && !event.isARepeat:
+                return self.model.previewKeyPressed() ? nil : event
+            default:
+                return event
+            }
         }
     }
 
@@ -169,7 +178,12 @@ final class SurfacePresenter {
     private func unhandledKeyDown(_ event: NSEvent) -> Bool {
         let isReturn = event.keyCode == 36 || event.keyCode == 76
         guard isReturn, model.custom != nil else { return false }
-        model.startCustomCompression()
+        // While a preset is being named, Return is about its name.
+        if model.isNamingPreset {
+            model.keepPreset()
+        } else {
+            model.startCustomCompression()
+        }
         return true
     }
 

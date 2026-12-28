@@ -84,12 +84,14 @@ final class StatusItemController {
 
     /// Where a file drag opens the drop zone before it reaches the item: the zone's place, widened
     /// by `SurfaceMetrics.dropZoneApproach` to its sides and below, and the menu bar above it. The
-    /// zone's height changes with what it offers, so this goes by its tallest shape: the area a
-    /// drag has to reach then doesn't move with ⌥ or with what's dragged.
+    /// zone's height changes with what it offers, so this goes by its tallest shape with the
+    /// presets there are: the area a drag has to reach then doesn't move with ⌥ or with what's
+    /// dragged.
     var dropZoneApproach: NSRect? {
         guard let anchor = surfaceAnchor else { return nil }
         let margin = SurfaceMetrics.dropZoneApproach
-        let tallest = [ZoneContent.Shape.sendOnly, .shelf, .compressOnly].map(ZoneLayout.height(of:)).max() ?? 0
+        let small = max(0, model.presets.count - PresetRules.bigTiles)
+        let tallest = [ZoneContent.Shape.sendOnly, .shelf, .compressOnly].map { ZoneLayout.height(of: $0, smallTiles: small) }.max() ?? 0
         let bottom = anchor.top - tallest - margin
         return NSRect(x: anchor.left - margin, y: bottom,
                       width: SurfaceMetrics.width + 2 * margin, height: anchor.screen.maxY - bottom)

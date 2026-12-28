@@ -33,9 +33,13 @@ import os
 /// `resolution original|2160|1080|720|480`, `quality 1…5`, `codec h264|hevc`,
 /// `fps original|60|30|24`, `audio keep|mono|remove`, `side original|4096|2048|1080|720`,
 /// `format jpeg|heic|png`, `photoquality 1…5`, `location on|off`, `thensend on|off`) · `go`
-/// (Compress) · `cancelcustom`.
+/// (Compress) · `cancelcustom` · `namepreset` (Keep as Preset) · `keeppreset <name>` (Keep, with
+/// that name in the field).
 ///
-/// **The panel:** `panel` (a click on the icon) · `presets` / `mainpanel` (its two levels) ·
+/// **The panel:** `panel` (a click on the icon) · `presets` / `mainpanel` (its levels) ·
+/// `code <index>` (a Recent link's QR button) · `hoverrecent <index|none>` (the pointer is on a
+/// Recent row, for Space) · `movepreset <preset> <up|down>` · `askdelete <preset>` (its ×) ·
+/// `deletepreset <preset>` (Delete) ·
 /// `tool <send|compress|windows> <on|off>` · `note <tool>` (the row's Quit It or Open Settings) ·
 /// `editemail` · `email <address>` (typed into whichever email field is open, then Return; with
 /// none open the sender is simply set) · `blur` (the panel's field loses focus) · `copy <index>` /
@@ -44,9 +48,10 @@ import os
 /// `cancelquit` · `quitnow`.
 ///
 /// **The bubble:** `hover` / `unhover` · `click` · `quitold` / `keepold` (the first launch's Quit
-/// Both and Not Now).
+/// Both and Not Now) · `sendinstead` / `notinstead` (Send as Link and Not Now) · `dragout
+/// <on|off>` (files are being dragged out of it, or were let go).
 ///
-/// **Everywhere:** `outside` (a click in another app) · `escape` · `key <esc|return>` (a real key
+/// **Everywhere:** `outside` (a click in another app) · `escape` · `key <esc|return|space>` (a real key
 /// press, delivered to this app only) · `type <text>` (the same, one press per character, into
 /// whatever has the keyboard).
 ///
@@ -158,11 +163,26 @@ final class DebugControl {
         case "set": setCustom(args.first ?? "", rest.first ?? "")
         case "go": model.startCustomCompression()
         case "cancelcustom": model.cancelCustomCompression()
+        case "namepreset": model.startNamingPreset()
+        case "keeppreset":
+            if !model.isNamingPreset { model.startNamingPreset() }
+            model.presetNameDraft = args.first ?? ""
+            model.keepPreset()
 
         // The panel
         case "panel": model.togglePanel()
         case "presets": model.showPresets()
         case "mainpanel": model.showMainPanel()
+        case "code": if let id = recentID(args) { model.showCode(id) }
+        case "hoverrecent":
+            if let id = recentID(args) {
+                model.setRecentHovered(id, true)
+            } else if let id = model.hoveredRecordID {
+                model.setRecentHovered(id, false)
+            }
+        case "movepreset": model.movePreset(args.first ?? "", by: rest.first == "up" ? -1 : 1)
+        case "askdelete": model.askToDeletePreset(args.first ?? "")
+        case "deletepreset": model.deletePreset(args.first ?? "")
         case "tool":
             if let tool = args.first.flatMap(Tool.init(rawValue:)) { model.setTool(tool, on: rest.first == "on") }
         case "note": if let tool = args.first.flatMap(Tool.init(rawValue:)) { model.toolNoteAction(tool) }
@@ -197,6 +217,9 @@ final class DebugControl {
         case "click": model.bubbleClicked()
         case "quitold": model.quitOldApps()
         case "keepold": model.keepOldApps()
+        case "sendinstead": model.sendInstead()
+        case "notinstead": model.dontSendInstead()
+        case "dragout": model.setDraggingOut(args.first != "off")
 
         // Everywhere
         case "outside": model.clickedOutside()
@@ -300,7 +323,7 @@ final class DebugControl {
     /// (the local key monitor, then the key window and its controls) without posting anything
     /// system-wide, which would need Accessibility and reach other apps.
     private func pressKey(_ name: String) {
-        let codes: [String: (code: UInt16, characters: String)] = ["esc": (53, "\u{1B}"), "return": (36, "\r")]
+        let codes: [String: (code: UInt16, characters: String)] = ["esc": (53, "\u{1B}"), "return": (36, "\r"), "space": (49, " ")]
         guard let key = codes[name] else {
             logger.error("No key is called \(name, privacy: .public)")
             return
@@ -338,7 +361,7 @@ final class DebugControl {
     private func failure(named name: String) -> CompressFailure {
         switch name {
         case "unreadable": .unreadable(name: "report.mov")
-        case "wontfit": .wontFit(name: "report.mov", limitBytes: 10_000_000, bestBytes: 31_400_000)
+        case "wontfit": .wontFit(name: "report.mov", limitBytes: 20_000_000, bestBytes: 31_400_000)
         case "nospace": .noSpace
         case "notallowed": .notAllowed(folder: "Downloads")
         default: .failed(name: "report.mov", detail: "Simulated failure")

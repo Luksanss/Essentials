@@ -12,9 +12,20 @@ final class RecordingEnvironment: AppEnvironment {
     /// Each Finder Quick Action switched: the tool, and whether it was shown.
     private(set) var finderActions: [(tool: Tool, visible: Bool)] = []
     private(set) var loginItemsOpenedCount = 0
+    /// What Quick Look shows, and everything it was asked to show.
+    private(set) var previewed: [URL] = []
+    private(set) var previews: [[URL]] = []
+    private(set) var tickCount = 0
     private(set) var beepCount = 0
     private(set) var quitCount = 0
     var isLaunchAtLoginOn = true
+    /// The real Quick Look, for a scripted run that looks at it. It's shown besides being written
+    /// down.
+    private let preview: (any FilePreviewing)?
+
+    init(preview: (any FilePreviewing)? = nil) {
+        self.preview = preview
+    }
 
     func copy(link: URL) { copiedLinks.append(link) }
     func copy(files: [URL]) { copiedFiles.append(files) }
@@ -23,6 +34,17 @@ final class RecordingEnvironment: AppEnvironment {
     func toggleLaunchAtLogin() { isLaunchAtLoginOn.toggle() }
     func setFinderAction(of tool: Tool, visible: Bool) { finderActions.append((tool, visible)) }
     func openLoginItemsSettings() { loginItemsOpenedCount += 1 }
+    func openPreview(of urls: [URL]) {
+        previewed = urls
+        previews.append(urls)
+        preview?.open(urls)
+    }
+    func closePreview() {
+        previewed = []
+        preview?.close()
+    }
+    var isPreviewOpen: Bool { preview?.isOpen ?? !previewed.isEmpty }
+    func tick() { tickCount += 1 }
     func beep() { beepCount += 1 }
     func quit() { quitCount += 1 }
 }

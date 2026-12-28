@@ -96,7 +96,8 @@ nonisolated enum Inspect {
         for format in try await asset.load(.availableMetadataFormats) {
             for item in try await asset.loadMetadata(for: format) {
                 let identifier = item.identifier?.rawValue.lowercased() ?? ""
-                if identifier.contains("location") || identifier.contains("xyz") { facts.hasLocation = true }
+                // Apple's key, QuickTime's ©xyz, and the loci box an MP4 has instead.
+                if ["location", "xyz", "loci"].contains(where: identifier.contains) { facts.hasLocation = true }
             }
         }
         return facts

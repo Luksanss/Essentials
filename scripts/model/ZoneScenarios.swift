@@ -214,21 +214,21 @@ func zoneScenarios() -> [Scenario] {
             try says("Drop here to send", "report.mov · 2.4 GB", .send, speaking: false, "a video, nothing under it")
             try expectEqual(try world.zone().detail, SplitName(head: "report.mov", tail: " · 2.4 GB"), "the line's two parts")
             try expectEqual(try world.zone().tiles, [
-                ZoneContent.Tile(presetID: "discord", name: "Discord", hint: "Up to 10 MB"),
+                ZoneContent.Tile(presetID: "discord", name: "Discord", hint: "Up to 20 MB"),
                 ZoneContent.Tile(presetID: "instagram", name: "Instagram", hint: "1080p"),
-                ZoneContent.Tile(presetID: "email", name: "Email", hint: "Up to 25 MB"),
+                ZoneContent.Tile(presetID: "email", name: "Email", hint: "Up to 15 MB"),
             ], "the tiles for a video")
             model.dragOver(.send)
             try says("Release to send", "report.mov · 2.4 GB", .sendOpen, speaking: true, "over the send area")
             try expectEqual(try world.zone().over, .send, "what's under the drag")
             model.dragOver(.compress(presetID: "discord"))
-            try says("Release to compress for Discord", "report (Discord).mp4 · about 9.6 MB", .compress, speaking: true, "over Discord")
+            try says("Release to compress for Discord", "report (Discord).mp4 · about 19.2 MB", .compress, speaking: true, "over Discord")
             model.dragOver(.compress(presetID: "instagram"))
             try says("Release to compress for Instagram", "report (Instagram).mp4 · about 363.1 MB", .compress, speaking: true, "over Instagram")
             model.dragOver(.compressThenSend(presetID: "email"))
-            try says("Release to compress, then send", "Email size · about 24 MB · one link", .compress, speaking: true, "over Email's strip")
+            try says("Release to compress, then send", "Email size · about 14.4 MB · one link", .compress, speaking: true, "over Email's strip")
             model.dragOver(.compressThenSend(presetID: "discord"))
-            try says("Release to compress, then send", "Discord size · about 9.6 MB · one link", .compress, speaking: true, "over Discord's strip")
+            try says("Release to compress, then send", "Discord size · about 19.2 MB · one link", .compress, speaking: true, "over Discord's strip")
             model.dragOver(.custom)
             try says("Release to choose settings", "report.mov · 2.4 GB", .custom, speaking: true, "over Custom…")
             // Over the icon is over the first target.
@@ -258,7 +258,7 @@ func zoneScenarios() -> [Scenario] {
             // Photos: the tiles show their photo hints, and several results go into a new folder.
             try await world.drag(Files.photos)
             try says("Drop here to send", "6 files · 18.6 MB", .send, speaking: false, "six photos")
-            try expectEqual(try world.zone().tiles.map(\.hint), ["Up to 10 MB", "1080 px", "Up to 25 MB"], "the tiles for photos")
+            try expectEqual(try world.zone().tiles.map(\.hint), ["Up to 20 MB", "1080 px wide", "Up to 15 MB"], "the tiles for photos")
             model.dragOver(.compress(presetID: "instagram"))
             try says("Release to compress for Instagram", "6 files in a new folder · about 2.1 MB", .compress, speaking: true, "photos over Instagram")
             model.dragOver(.compressThenSend(presetID: "instagram"))
@@ -268,7 +268,7 @@ func zoneScenarios() -> [Scenario] {
             try says("Release to compress for Discord", "IMG_2041 (Discord).jpg · about 3 MB", .compress, speaking: true, "one photo over Discord")
             // A video and photos together keep the video hints.
             try await world.drag([Files.report] + Files.photos)
-            try expectEqual(try world.zone().tiles.map(\.hint), ["Up to 10 MB", "1080p", "Up to 25 MB"], "the tiles for a mix of both")
+            try expectEqual(try world.zone().tiles.map(\.hint), ["Up to 20 MB", "1080p", "Up to 15 MB"], "the tiles for a mix of both")
 
             // Over 30 GB: the send area's line turns orange; the tiles and Custom… still take it.
             try await world.drag([Files.wedding])
@@ -278,7 +278,9 @@ func zoneScenarios() -> [Scenario] {
             try says("Release to send", "45 GB, over the 30 GB limit", .sendOpen, speaking: true, "over the limit, over the send area")
             try expect(try world.zone().isWarning, "still orange over the send area")
             model.dragOver(.compress(presetID: "discord"))
-            try says("Release to compress for Discord", "wedding-4k-master (Discord).mp4 · about 9.6 MB", .compress, speaking: true, "over the limit, over Discord")
+            try says("Won’t fit in 20 MB", "168.8 MB at best", .compress, speaking: true, "over the limit, over Discord: a link isn't an answer either")
+            model.dragOver(.compress(presetID: "instagram"))
+            try says("Release to compress for Instagram", "wedding-4k-master (Instagram).mp4 · about 6.81 GB", .compress, speaking: true, "over the limit, over Instagram")
             try expect(!(try world.zone().isWarning), "a tile's line isn't a warning")
             model.dragAdding(true)
             try expect(!(try world.zone().isWarning), "no warning while ⌥ is held")
@@ -315,10 +317,10 @@ func zoneScenarios() -> [Scenario] {
             try await world.drag([Files.report])
             try says("Drop on a preset to compress", "report.mov · 2.4 GB", .compress, speaking: false, "quickUschovna off")
             model.dragOver(.compress(presetID: "email"))
-            try says("Release to compress for Email", "report (Email).mp4 · about 24 MB", .compress, speaking: true, "quickUschovna off, over Email")
+            try says("Release to compress for Email", "report (Email).mp4 · about 14.4 MB", .compress, speaking: true, "quickUschovna off, over Email")
             model.dragOver(nil)
             model.dragOverIcon(true)
-            try says("Release to compress for Discord", "report (Discord).mp4 · about 9.6 MB", .compress, speaking: true, "quickUschovna off, over the icon")
+            try says("Release to compress for Discord", "report (Discord).mp4 · about 19.2 MB", .compress, speaking: true, "quickUschovna off, over the icon")
             model.endDrag()
             // And over 30 GB means nothing there: nothing is being sent.
             try await world.drag([Files.wedding])

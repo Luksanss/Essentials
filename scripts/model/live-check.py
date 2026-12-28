@@ -16,8 +16,9 @@ What to know before running it:
 - It sends nothing: every copy it launches has `--simulate`, and it never runs one without.
 - The clipboard, the browser and Finder are only written down (`--simulate-desktop`), except in the
   last scenario, which needs Quit to really quit and lets nothing finish.
-- Its windows are real: for about two minutes surfaces come and go under the menu bar, and for a
-  few seconds (the keyboard scenarios) one of them takes the keyboard and is typed into. Clicks
+- Its windows are real: for about two minutes surfaces come and go under the menu bar, and for
+  some of it (the keyboard scenarios) one of them takes the keyboard and is typed into, and Quick
+  Look opens. Clicks
   elsewhere don't disturb it (`--ignore-outside-clicks`). A file drag near the menu bar would open
   its zone too.
 - It stops only the copies it started, by pid, and removes the files it made (build/live-check).
@@ -67,6 +68,8 @@ def make_files():
     f["photos"] = [sparse(f"IMG_{2041+i}.heic", s) for i, s in enumerate([3_100_000, 2_800_000, 3_400_000, 2_900_000, 3_300_000, 3_100_000])]
     f["invoice"] = sparse("invoice-september.pdf", 212_000)
     f["wedding"] = sparse("wedding-4k-master.mov", 45_000_000_000)
+    f["talk"] = sparse("talk.mov", 7_000_000_000)
+    f["clip"] = sparse("clip.mp4", 8_400_000)
     (FILES / "Raw footage" / "A001.mov").write_bytes(b"A" * 300_000)
     f["folder"] = str(FILES / "Raw footage")
     return f
@@ -260,7 +263,7 @@ def drag_across_the_zone():
     dc("at", 50, 120)
     s = state()
     eq(s["zone"]["title"], "Release to compress for Discord", "over Discord")
-    eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "report (Discord).mp4 · about 9.6 MB", "Discord's line")
+    eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "report (Discord).mp4 · about 19.2 MB", "Discord's line")
     # ⌥ down: the zone shrinks to the send area; up: the shelf is back.
     dc("option")
     s = wait(lambda s: zone_is(s, 88), "the zone shrinks with ⌥")
@@ -344,8 +347,9 @@ def drop_on_a_tile():
     b = s["bubble"]["fileCopied"]
     eq(b["title"], "File copied", "the bubble's title")
     eq(b["name"]["head"] + b["name"]["tail"], "report (Discord).mp4", "its name")
-    eq(b["size"], "9.6 MB", "its size")
-    eq(b["line"], "From 2.4 GB · next to the original", "its line")
+    eq(b["size"], "19.2 MB", "its size")
+    eq(b["line"], "−99 % · from 2.4 GB", "its line")
+    eq(b["place"], "Show in Finder, next to the original", "where it is, in the tooltip")
     check(s["bubbleVisible"], "the bubble is out")
     check_window(s, "bubble", None, "the bubble")
     hidden(s, "zone", "panel", "custom")
@@ -353,7 +357,7 @@ def drop_on_a_tile():
     files = s["lastClipboard"]["files"]["_0"] if isinstance(s["lastClipboard"]["files"], dict) else s["lastClipboard"]["files"]
     check(len(files) == 1 and files[0].endswith("/report (Discord).mp4") and os.path.exists(files[0]), f"the clipboard has the file: {files}")
     eq(s["simulation"]["desktop"]["copiedFiles"], [files], "what went to the clipboard")
-    eq(s["panel"]["recent"]["rows"][0]["meta"], "9.6 MB · Discord · today", "Recent's row")
+    eq(s["panel"]["recent"]["rows"][0]["meta"], "19.2 MB · Discord · today", "Recent's row")
     dc("click")
     s = wait(lambda s: not s["bubble"], "a click closes the bubble")
     eq(s["simulation"]["desktop"]["shownInFinder"], [files], "and shows the file in Finder")
@@ -472,13 +476,132 @@ def chain_ring():
     dc("speed", 600, 400)
     wait(lambda s: not s["bubble"] and s["icon"] == "idle", "everything settles")
 
+def middle(s, target):
+    """The middle of a zone target, as `at` and `dropat` take it."""
+    f = next(f for f in s["zone"]["frames"] if f["target"] == target)
+    return f["x"] + f["width"] / 2, f["y"] + f["height"] / 2
+
+@scenario
+def a_video_that_wont_fit():
+    """A long video: its tiles say so, a drop there gets the bubble, and Send as Link uploads the original."""
+    dc("drag", F["talk"]); dc("near")
+    s = wait(lambda s: s["zone"] and len(s["drag"]["estimates"]) == 3, "the zone is ready")
+    eq([t["hint"] for t in s["zone"]["tiles"]], ["Won’t fit", "1080p", "Won’t fit"], "the tiles")
+    ticks = s["simulation"]["desktop"]["ticks"]
+    dc("at", *middle(s, "cz:discord"))
+    s = state()
+    eq(s["zone"]["title"], "Won’t fit in 20 MB", "over Discord")
+    eq(s["zone"]["detail"]["tail"], "26.3 MB at best · send a link instead", "and what there is instead")
+    check(s["zone"]["isWarning"], "in orange")
+    dc("at", *middle(s, "cz:discord"))
+    dc("at", *middle(s, "czs:discord"))
+    eq(state()["simulation"]["desktop"]["ticks"], ticks + 2, "a tick for each new target, and none for staying")
+    dc("dropat", *middle(s, "cz:discord"))
+    s = wait(lambda s: s["bubble"] and "wontFit" in s["bubble"], "the bubble says why")
+    eq(s["bubble"]["wontFit"]["title"], "talk.mov won’t fit in 20 MB", "its title")
+    check_window(s, "bubble", None, "the bubble with two buttons")
+    dc("sendinstead")
+    s = wait(lambda s: s["jobs"], "Send as Link starts a job")
+    eq(s["jobs"][0]["kind"], "send", "it sends")
+    eq(s["jobs"][0]["label"], "talk.mov", "the original")
+    dc("cancelall")
+    wait(lambda s: not s["jobs"] and not s["bubble"], "everything settles")
+
+@scenario
+def an_original_that_fits_and_dragging_it():
+    """A small MP4 is copied as it is; while it's dragged out of the bubble, the bubble stays and no zone opens."""
+    before = len(state()["simulation"]["desktop"]["copiedFiles"])
+    dc("compress", "discord", F["clip"])
+    s = wait(lambda s: s["bubble"] and "fileCopied" in s["bubble"], "it's copied")
+    eq(s["bubble"]["fileCopied"]["title"], "Already fits", "the bubble's title")
+    eq(s["simulation"]["desktop"]["copiedFiles"][before:], [[F["clip"]]], "the original is on the clipboard")
+    dc("dragout", "on")
+    dc("drag", F["clip"]); dc("near")
+    time.sleep(3.6)
+    s = state()
+    check(s["windows"]["bubble"]["visible"], "the bubble waits for the drag")
+    hidden(s, "zone")
+    eq(s["drag"], None, "the app's own drag isn't one to catch")
+    dc("dragout", "off")
+    wait(lambda s: not s["windows"]["bubble"]["visible"], "it goes a moment after")
+    dc("drag", F["report"]); dc("near")
+    wait(lambda s: s["windows"]["zone"]["visible"], "another app's drag opens the zone again")
+    dc("enddrag")
+
+@scenario
+def presets_of_your_own():
+    """Keep as Preset: the tile beside Custom…, a row more for a fifth, the panel's list, and deleting."""
+    dc("custom", F["report"])
+    wait(lambda s: s["windows"]["custom"]["visible"], "Custom compression opens")
+    dc("set", "limit", "50")
+    s = wait(lambda s: s["custom"]["estimate"].startswith("About"), "it's ready")
+    tall = s["windows"]["custom"]["frame"]["height"]
+    dc("namepreset")
+    s = wait(lambda s: isinstance(s["custom"]["keeping"], dict) and "naming" in s["custom"]["keeping"], "the name is asked for")
+    near(s["windows"]["custom"]["frame"]["height"], tall, "in the buttons' place, so nothing moves")
+    dc("keeppreset", "Client")
+    s = wait(lambda s: len(s["presets"]) == 4, "it's kept")
+    kept = s["presets"][3]["id"]
+    eq(s["presets"][3], {"id": kept, "name": "Client", "kept": True}, "at the end of the list")
+    eq(s["custom"]["keeping"], {"kept": {"name": "Client"}} if isinstance(s["custom"]["keeping"]["kept"], dict) else {"kept": "Client"}, "Custom… says so")
+    dc("cancelcustom")
+    dc("drag", F["report"]); dc("near")
+    s = wait(lambda s: s["zone"] and len(s["drag"]["estimates"]) == 4, "the zone is ready")
+    check_window(s, "zone", 199.5, "four presets, as tall as three")
+    for target in [f"cz:{kept}", f"czs:{kept}", "custom"]:
+        dc("at", *middle(s, target))
+        eq(state()["zone"]["over"], target, f"over the middle of {target}")
+    dc("dropat", *middle(s, f"cz:{kept}"))
+    s = wait(lambda s: s["bubble"] and "fileCopied" in s["bubble"], "a drop on it compresses")
+    eq(s["bubble"]["fileCopied"]["name"]["head"] + s["bubble"]["fileCopied"]["name"]["tail"], "report (Client).mp4", "under its name")
+    # A fifth adds a row, and the area a drag has to reach grows with it.
+    approach = s["approach"]["height"]
+    dc("custom", F["report"]); dc("keeppreset", "Archive"); dc("cancelcustom")
+    s = wait(lambda s: len(s["presets"]) == 5, "a fifth is kept")
+    near(s["approach"]["height"], approach + 36, "the approach area is a row taller")
+    dc("drag", F["report"]); dc("near")
+    s = wait(lambda s: s["zone"] and len(s["drag"]["estimates"]) == 5, "the zone is ready")
+    check_window(s, "zone", 235.5, "five presets")
+    dc("at", *middle(s, "custom"))
+    eq(state()["zone"]["over"], "custom", "over Custom… in its own row")
+    dc("enddrag")
+    # The panel's list.
+    dc("panel"); dc("presets")
+    s = wait(lambda s: s["panel"]["level"] == "presets" and s["windows"]["panel"]["visible"], "the presets level")
+    check_window(s, "panel", None, "the presets level")
+    dc("movepreset", kept, "up")
+    eq([p["name"] for p in state()["panel"]["presets"]], ["Discord", "Instagram", "Client", "Email", "Archive"], "one up")
+    for preset in [p for p in state()["presets"] if p["kept"]]:
+        dc("askdelete", preset["id"])
+        check(any(p["isAsking"] for p in state()["panel"]["presets"]), "the row asks first")
+        dc("deletepreset", preset["id"])
+    eq([p["name"] for p in state()["presets"]], ["Discord", "Instagram", "Email"], "both are gone")
+    dc("panel")
+    wait(lambda s: not s["panelOpen"] and not s["bubble"], "everything settles")
+
+@scenario
+def a_links_code():
+    """The QR button of a link in Recent goes a level down, to its code."""
+    dc("send", F["invoice"])
+    wait(lambda s: not s["jobs"] and s["bubble"] and "linkCopied" in s["bubble"], "a link is made")
+    dc("panel")
+    s = wait(lambda s: s["windows"]["panel"]["visible"], "the panel opens")
+    dc("code", 0)
+    s = wait(lambda s: s["panel"]["level"] == "code", "the code level")
+    check(s["panel"]["code"]["text"].startswith("https://www.uschovna.cz/zasilka/SIMULATED-"), f"the link: {s['panel']['code']['text']}")
+    check_window(s, "panel", None, "the code level")
+    dc("mainpanel")
+    eq(state()["panel"]["level"], "main", "back")
+    dc("panel")
+    wait(lambda s: not s["windows"]["panel"]["visible"], "the panel closes")
+
 @scenario
 def photos_and_folder():
     """Photos get their own hints, a folder is only offered sending, and over 30 GB the send area refuses."""
     dc("drag", *F["photos"]); dc("near")
     s = wait(lambda s: s["zone"] and s["drag"]["bytes"] and len(s["drag"]["estimates"]) == 3, "the zone is ready")
     eq(s["zone"]["detail"]["head"] + s["zone"]["detail"]["tail"], "6 files · 18.6 MB", "six photos")
-    eq([t["hint"] for t in s["zone"]["tiles"]], ["Up to 10 MB", "1080 px", "Up to 25 MB"], "the photo hints")
+    eq([t["hint"] for t in s["zone"]["tiles"]], ["Up to 20 MB", "1080 px wide", "Up to 15 MB"], "the photo hints")
     dc("enddrag")
     dc("drag", F["folder"]); dc("near")
     s = wait(lambda s: s["zone"], "the zone opens for a folder")
@@ -643,6 +766,66 @@ def keyboard_focus():
     eq(s["windows"]["bubble"]["key"], False, "an ordinary bubble doesn't take the keyboard")
 
 @keys
+def naming_a_preset():
+    """The preset's name takes real typing; Return keeps it, and doesn't compress."""
+    dc("custom", F["recording"])
+    wait(lambda s: s["windows"]["custom"]["key"], "Custom compression takes the keyboard")
+    dc("namepreset")
+    time.sleep(0.5)
+    dc("type", "discord")
+    dc("key", "return")
+    s = wait(lambda s: "taken" in json.dumps(s["custom"]["keeping"]) or "already" in json.dumps(s["custom"]["keeping"]), "a name that's taken is refused")
+    eq(s["jobs"], [], "and nothing compresses")
+    dc("key", "esc")
+    s = wait(lambda s: s["custom"] and s["custom"]["keeping"] == "offered", "Esc leaves the name, not Custom compression")
+    dc("namepreset")
+    time.sleep(0.5)
+    dc("type", "Talks hd")
+    dc("key", "return")
+    s = wait(lambda s: len(s["presets"]) == 4, "Return keeps it")
+    eq(s["presets"][3]["name"], "Talks hd", "under the name that was typed")
+    check(s["custom"] is not None and not s["jobs"], "Custom compression is still open")
+    dc("deletepreset", s["presets"][3]["id"])
+    dc("key", "esc")
+    wait(lambda s: s["custom"] is None, "Esc closes it")
+
+@keys
+def quick_look():
+    """Space on a Recent row opens the real Quick Look over the panel, which keeps the keyboard: Space closes it, Esc closes it before the panel."""
+    if state()["panel"]["recent"]["rows"] == [] or state()["panel"]["recent"]["rows"][0]["isLink"]:
+        dc("compress", "discord", F["clip"])
+        wait(lambda s: s["panel"]["recent"]["rows"] and not s["jobs"], "a file is in Recent")
+    wait(lambda s: not s["bubble"], "its bubble goes")
+    dc("panel")
+    wait(lambda s: s["windows"]["panel"]["key"], "the panel takes the keyboard")
+    dc("key", "space")
+    time.sleep(0.2)
+    eq(state()["preview"]["open"], False, "nothing without a row under the pointer")
+    dc("hoverrecent", 0)
+    dc("key", "space")
+    wait(lambda s: s["preview"]["open"] and "window" in s["preview"], "Quick Look opens")
+    # It says what it shows a moment after it opens.
+    s = wait(lambda s: s["preview"]["window"]["shows"] == s["preview"]["files"][0], "it shows the row's first file")
+    w = s["preview"]["window"]
+    eq(w["items"], len(s["preview"]["files"]), "it has all the row's files")
+    check(w["frame"]["width"] > 100 and w["frame"]["height"] > 100, f"its window is there: {w['frame']}")
+    check(w["level"] >= 25, f"as high as the panel: {w['level']}")
+    check(s["windows"]["panel"]["visible"], "the panel stays")
+    eq(s["windows"]["panel"]["key"], True, "and keeps the keyboard")
+    dc("key", "space")
+    wait(lambda s: not s["preview"]["open"], "Space closes it")
+    dc("key", "space")
+    wait(lambda s: s["preview"]["open"], "and opens it again")
+    dc("key", "esc")
+    s = wait(lambda s: not s["preview"]["open"], "Esc closes it")
+    check(s["panelOpen"], "and leaves the panel")
+    dc("key", "space")
+    wait(lambda s: s["preview"]["open"], "once more")
+    dc("panel")
+    s = wait(lambda s: not s["panelOpen"], "the panel closes")
+    wait(lambda s: not s["preview"]["open"], "and takes Quick Look along")
+
+@keys
 def typing_the_sender():
     """The panel's email field takes real typing: Return saves an address and refuses what isn't
     one, in place; Esc leaves the field with the address as it was."""
@@ -764,7 +947,7 @@ def group(fns, *launch_args, desktop=True, sender=True):
 try:
     group(scenarios, "--no-keyboard")
     group(first_launch, "--no-keyboard", "--simulate-old-apps", "both", "--simulate-no-accessibility", sender=False)
-    group(keyboard)
+    group(keyboard, "--real-quick-look")
     # Without the written-down desktop, so Quit really quits. Nothing finishes here, so the
     # clipboard, the browser and Finder aren't touched.
     group(quitting, "--no-keyboard", "--simulate-compress", "20", desktop=False)

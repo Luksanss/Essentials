@@ -57,7 +57,8 @@ nonisolated struct CompressTuning: Sendable {
 /// startup disk, `.TemporaryItems` on another volume) and renamed into place once it's whole, which
 /// on one volume is a single step. If the run fails or is cancelled, the results it had already
 /// put in place are removed again, and so is the folder it made if nothing else is in it. An
-/// original is only ever read.
+/// original is only ever read, one that already fits and stands for its own result included: it's
+/// never among the files a failed run removes.
 nonisolated enum CompressRun {
     /// How many times a video is encoded to get under its size limit before giving up.
     static let attempts = 3
@@ -70,8 +71,10 @@ nonisolated enum CompressRun {
         let url: URL
         let name: String
         let bytes: Int64
+        /// It already fits (`AlreadyFits`), so there's nothing to make of it.
+        var isKept = false
         /// Its part of the bar: files share it by size, which is about how long each takes.
-        var weight: Double { Double(max(bytes, 1)) }
+        var weight: Double { isKept ? 0 : Double(max(bytes, 1)) }
     }
 
     /// Where in an item's handling something went wrong, which decides what the failure means: a
@@ -89,13 +92,27 @@ nonisolated enum CompressRun {
 
     @concurrent static func perform(_ request: CompressRequest, progress: CompressProgress,
                                     tuning: CompressTuning = CompressTuning()) async throws -> CompressResult {
-        let items = request.items.map { url in
+        var items = request.items.map { url in
             Item(url: url, name: url.lastPathComponent, bytes: MediaProbe.fileSize(url) ?? 0)
         }
-        guard let last = items.last else { return CompressResult(files: [], folder: nil) }
-        let isSeveral = items.count > 1
+        if request.keepsWhatFits {
+            // Known for all of them first, because where the results go depends on how many
+            // there will be.
+            for index in items.indices {
+                items[index].isKept = await AlreadyFits.check(items[index].url, bytes: items[index].bytes, settings: request.settings.video)
+            }
+            guard !Task.isCancelled else { throw CancellationError() }
+        }
+        let toMake = items.filter { !$0.isKept }
+        guard let last = toMake.last else {
+            // Nothing to make: the originals are the result. (Or nothing was asked for.)
+            compressLog.info("\(items.count, privacy: .public) file(s) already fit")
+            if !items.isEmpty { progress.report(1, always: true) }
+            return CompressResult(files: items.map(kept), folder: nil)
+        }
+        let isSeveral = toMake.count > 1
         // One result lands next to its original; several go into a new folder beside the last.
-        let parent = (isSeveral ? last : items[0]).url.deletingLastPathComponent()
+        let parent = last.url.deletingLastPathComponent()
         let total = items.reduce(0) { $0 + $1.weight }
         var placed: [URL] = []
         var folder: URL?
@@ -112,6 +129,10 @@ nonisolated enum CompressRun {
             var done = 0.0
             for item in items {
                 try Task.checkCancellation()
+                guard !item.isKept else {
+                    files.append(kept(item))
+                    continue
+                }
                 progress.reading(item.name)
                 guard let kind = MediaKind.of(item.url) else { throw CompressFailure.unreadable(name: item.name) }
                 let name = OutputNaming.fileName(for: item.url, label: request.label, kind: kind, settings: request.settings)
@@ -139,7 +160,7 @@ nonisolated enum CompressRun {
                 progress.report(done / total, always: true)
             }
             progress.report(1, always: true)
-            compressLog.info("Compressed \(files.count, privacy: .public) file(s): \(items.reduce(0) { $0 + $1.bytes }, privacy: .public) → \(files.reduce(0) { $0 + $1.bytes }, privacy: .public) bytes")
+            compressLog.info("Compressed \(toMake.count, privacy: .public) file(s) of \(files.count, privacy: .public): \(items.reduce(0) { $0 + $1.bytes }, privacy: .public) → \(files.reduce(0) { $0 + $1.bytes }, privacy: .public) bytes")
             return CompressResult(files: files, folder: folder)
         } catch {
             for url in placed { try? FileManager.default.removeItem(at: url) }
@@ -156,6 +177,11 @@ nonisolated enum CompressRun {
     }
 
     // MARK: One file
+
+    /// An original that already fits, as its own result.
+    private static func kept(_ item: Item) -> CompressedFile {
+        CompressedFile(url: item.url, bytes: item.bytes, originalBytes: item.bytes, isOriginal: true)
+    }
 
     /// Encodes a video into `temporary` and returns its size. Under a size limit, a result that
     /// comes out over it is encoded again with a smaller budget, up to `attempts` times in all.

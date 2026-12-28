@@ -76,12 +76,21 @@ nonisolated enum PhotoCompressor {
             typeIdentifier: CGImageSourceGetType(source) as String? ?? "")
     }
 
-    /// The size a photo of `width` × `height` comes out at under `settings`: the longest side
-    /// capped, never enlarged.
+    /// The size a photo of `width` × `height` comes out at under `settings`: the longest side and
+    /// the width capped, never enlarged.
     static func outputSize(width: Int, height: Int, settings: PhotoSettings) -> (width: Int, height: Int) {
+        scaled(width: width, height: height, longestSide: outputLongestSide(width: width, height: height, settings: settings))
+    }
+
+    /// How long the result's longest side is: whichever of the two caps is tighter. ImageIO scales
+    /// by the longest side alone, so a cap on the width is turned into one on that.
+    static func outputLongestSide(width: Int, height: Int, settings: PhotoSettings) -> Int {
         let longest = max(width, height, 1)
-        let side = min(longest, settings.longestSide.pixels ?? longest)
-        return scaled(width: width, height: height, longestSide: side)
+        var side = min(longest, settings.longestSide.pixels ?? longest)
+        if let maxWidth = settings.maxWidth, width > maxWidth {
+            side = min(side, Int((Double(longest) * Double(maxWidth) / Double(width)).rounded()))
+        }
+        return max(1, side)
     }
 
     private static func scaled(width: Int, height: Int, longestSide side: Int) -> (width: Int, height: Int) {
@@ -102,8 +111,7 @@ nonisolated enum PhotoCompressor {
         case .png: .png
         }
         let isLossy = settings.format != .png
-        let longest = max(opened.width, opened.height)
-        var side = min(longest, settings.longestSide.pixels ?? longest)
+        var side = outputLongestSide(width: opened.width, height: opened.height, settings: settings)
         var level = quality(for: settings.quality)
         let limit = settings.sizeLimit.bytes
         // A lossy file re-encoded in its own format shouldn't grow.

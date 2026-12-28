@@ -49,18 +49,19 @@ extension AppModel {
     /// Sends what was dropped (or picked in Finder) as one package, together with anything
     /// collected. The collection is taken at once, so a second Send while a big folder is still
     /// being measured can't take it again; it's put back if the send doesn't go ahead (too big,
-    /// or no sender yet), as the prototype leaves it.
-    func send(_ urls: [URL]) {
-        let taken = collected
-        let items = withCollected(urls.filter(\.isFileURL))
+    /// or no sender yet), as the prototype leaves it. `alone` leaves the collection where it is:
+    /// Send as Link is about the files that didn't fit and nothing else.
+    func send(_ urls: [URL], alone: Bool = false) {
+        let taken = alone ? [] : collected
+        let items = alone ? urls : withCollected(urls.filter(\.isFileURL))
         guard !items.isEmpty, !isQuitting else { return }
         closeForDrop()
-        collected = []
+        if !alone { collected = [] }
         let drop = arrive(.send, items)
         Task {
             let bytes = await FileMeasure.totalSize(of: items)
             guard self.arrived(drop) else { return }
-            if !self.enqueueSend(items, bytes: bytes) {
+            if !self.enqueueSend(items, bytes: bytes, alone: alone) {
                 let returned = Set(taken.map { Self.identity(of: $0.url) })
                 self.collected = taken + self.collected.filter { !returned.contains(Self.identity(of: $0.url)) }
             }
@@ -99,7 +100,7 @@ extension AppModel {
     /// Queues a send, once its size is known: refused over 30 GB, held for the first-run email
     /// bubble without a sender, and otherwise a job at the back of the upload queue. Says whether
     /// a job was queued.
-    private func enqueueSend(_ items: [URL], bytes: Int64) -> Bool {
+    private func enqueueSend(_ items: [URL], bytes: Int64, alone: Bool) -> Bool {
         let label = Format.packageLabel(for: items)
         if bytes > Limits.freePackageBytes {
             logger.info("Refused \(items.count, privacy: .public) items: \(bytes, privacy: .public) bytes is over the limit")
@@ -107,7 +108,7 @@ extension AppModel {
             return false
         }
         guard !senderEmail.isEmpty else {
-            askForEmail(before: .send(items: items), label: label)
+            askForEmail(before: .send(items: items, alone: alone), label: label)
             return false
         }
         keepOnlyLastingBubble()
@@ -203,7 +204,7 @@ extension AppModel {
         emailError = nil
         hideBubble()
         switch waiting {
-        case .send(let items): send(items)
+        case .send(let items, let alone): send(items, alone: alone)
         case .chain(let items, let compression): compress(items, compression: compression, thenSend: true)
         case nil: break
         }
