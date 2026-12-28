@@ -227,13 +227,17 @@ failed upload shows on its row.
 
 ## BetterTab
 
-As BetterTab v1.0.97 (`../betterTab/docs/spec.md`), unchanged: ⌘§ (the key above Tab) switches
-between the front app's windows, drawn as tiles with each window's outline and a home-row letter; a
-quick tap flips to the previous window; the native ⌘⇥ switcher shows each app's window count from
-two up. It needs Accessibility, and only that.
+As BetterTab v1.0.97 (`../betterTab/docs/spec.md`), but for the points below: ⌘§ (the key above
+Tab) switches between the front app's windows, drawn as tiles with each window's outline and a
+home-row letter; a quick tap flips to the previous window; the native ⌘⇥ switcher shows each app's
+window count from two up. It needs Accessibility, and only that.
 
 - *Differs from BetterTab:* its menu is gone, and with it the line "Can’t find the ⌘⇥ switcher".
   The design has no place for that state; it's still logged.
+- *Differs from BetterTab:* ⌘§ is meant to work in a password field too, where macOS keeps key
+  presses from every app but the one being typed in. There, holding § down doesn't walk on (each
+  press moves one window), ⌘-shortcuts the switcher doesn't use still reach the app, and ⌘⇥ during
+  ⌘§ doesn't close its switcher. On an ANSI keyboard ⌘\` in a password field stays macOS's own.
 
 ## Finder
 
@@ -266,8 +270,7 @@ Each is hidden while its tool is off.
 
 Check for Updates… in the panel, as both apps had it: only when chosen, never by itself; Sparkle's
 windows. While something is running, Install and Relaunch waits until the jobs are done. Debug
-builds only beep, so a dev build never replaces itself with a release. Until the first release
-there's no feed to read, so a Release build's check ends in Sparkle's own error window.
+builds only beep, so a dev build never replaces itself with a release.
 
 ## For everything
 

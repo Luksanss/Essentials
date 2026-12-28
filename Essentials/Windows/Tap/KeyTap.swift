@@ -83,6 +83,24 @@ nonisolated final class KeyTap: Sendable {
     func endWindows(session: UInt64) -> Bool {
         machine.endWindows(session: session)
     }
+
+    // MARK: For `WindowHotKey`; `TapMachine` says what each does.
+
+    func windowHotKeyPressed(backwards: Bool, secure: Bool) -> UInt64? {
+        machine.windowHotKeyPressed(backwards: backwards, secure: secure)
+    }
+
+    func switcherHotKeyPressed(_ keyCode: UInt16) {
+        machine.switcherHotKeyPressed(keyCode)
+    }
+
+    func commandReleased(session: UInt64) {
+        machine.commandReleased(session: session)
+    }
+
+    func isRunningWindows(session: UInt64) -> Bool {
+        machine.isRunningWindows(session: session)
+    }
 }
 
 // CFMachPort and CFRunLoop are safe to enable, disable, stop and wake from any thread.

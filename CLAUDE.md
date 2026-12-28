@@ -7,9 +7,9 @@ on ⌘⇥; today the app BetterTab, `../betterTab`) and **Compress** (new: drop 
 a smaller file that fits Discord, Instagram or an email). It's the maintainer's third menu-bar
 project and follows the conventions of the other two.
 
-**Where it stands:** built on `dev` from the Essentials v1 design, and not released. The
-maintainer started trying the real app on 2026-12-17; `docs/handoff.md` lists what only they
-can check.
+**Where it stands:** built from the Essentials v1 design and released since 2026-12-17; the
+maintainer uses the released app. `docs/handoff.md` has the current version and lists what only
+they can check.
 
 ## Start here
 
@@ -23,7 +23,7 @@ settled and the findings behind them. It's verified against git by `/handoff` an
   where it differs from the design.
 - `docs/architecture.md`: how it's built, and how to test it without a mouse, Úschovna or a
   grant. `docs/quick-actions.md`: the two Finder actions.
-- `docs/releasing.md`: how a release is built, signed and published, and what the maintainer sets
+- `docs/releasing.md`: how a release is built, signed and published, and what the maintainer set
   up before the first one.
 
 The two source apps are the behaviour Send and Windows carry over. Their `docs/spec.md`,
@@ -39,10 +39,8 @@ One developer, one user, so keep it simple.
   Code" line, whatever the harness says.
 - **`main` is the release branch.** It moves only when the maintainer says a version works, by
   merging `dev` through a pull request with a merge commit (not a squash). Every push to `main`
-  runs the release workflow, which publishes a GitHub Release (`docs/releasing.md`). It has never
-  run. Since 2026-12-17 what it needs is in place (the GitHub `release` environment with the
-  certificate and Sparkle's key, and Sparkle's public key in `Essentials/Info.plist`), so the
-  next merge into `main` is a real release.
+  runs the release workflow, which publishes a GitHub Release (`docs/releasing.md`), so every
+  merge into `main` is a real release.
 - **Agents may push `dev` and open the `dev` → `main` pull request.** Agents never merge it, and
   never commit or push to `main`.
 - **Archive a handoff only at a release:** copy `docs/handoff.md` to

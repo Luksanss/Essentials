@@ -7,6 +7,9 @@ final class SwitchController {
     /// Sendable, so any thread can stop it.
     private(set) lazy var tap: KeyTap = KeyTap { [weak self] message in self?.handle(message) }
 
+    /// ⌘§ in password fields, where the tap hears nothing. Runs exactly while the tap does.
+    private lazy var hotKey = WindowHotKey(tap: tap)
+
     private let watcher = SwitcherWatcher()
     private let index = WindowIndex()
     private let stackEdges = StackEdgesOverlay()
@@ -18,7 +21,10 @@ final class SwitchController {
     }
 
     private var phase = Phase.idle {
-        didSet { publishForSelfTest() }
+        didSet {
+            hotKey.isPaused = phase == .cycling
+            publishForSelfTest()
+        }
     }
     /// The newest tap generation seen. Messages older than it are late and dropped.
     private var latestGeneration: UInt64 = 0
@@ -39,8 +45,10 @@ final class SwitchController {
     func statusChanged() {
         if AppStatus.shared.state == .needsPermission {
             tap.stop()
+            hotKey.stop()
         } else {
             tap.start()
+            hotKey.start()
             // Once only: the index ignores later calls.
             index.warmUp(pids: Self.regularAppPids())
         }
@@ -50,6 +58,7 @@ final class SwitchController {
     /// switcher and the counts, without waiting for the tap's own message to say so.
     func stop() {
         tap.stop()
+        hotKey.stop()
         reset()
     }
 

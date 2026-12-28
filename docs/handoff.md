@@ -1,12 +1,13 @@
 # Handoff
 
-Written 2026-12-17, at the end of the session that built the app. The design (Claude Design's
+Written 2026-12-17, at the end of the session that built the app; brought up to date on 2026-12-26
+after the second release. The design (Claude Design's
 "Essentials v1", direction A · Shelf, with Custom…) was picked on 2026-12-16 and all of it is
-implemented on `dev`: the three tools, the four surfaces, the two Finder Quick Actions and the
+implemented: the three tools, the four surfaces, the two Finder Quick Actions and the
 icon. A later session the same day brought the release pipeline over from the two source apps
-(`docs/releasing.md`). Nothing is released and the pipeline has never run. On 2026-12-17 the
-maintainer set the pipeline's secrets up and started trying the real app; nothing has been
-reported back from that yet.
+(`docs/releasing.md`), and `v1.0.35`, the first release, went out that day. `v1.0.37` followed on
+2026-12-26: the drop zone now opens for a file dragged from the Dock's Downloads stack, the first
+fault the maintainer reported, and they confirmed the fix in the released app.
 
 **The brief.** One macOS menu-bar app, Essentials, replaces quickUschovna (`../quickUschovna`,
 v1.0.54) and BetterTab (`../betterTab`, v1.0.97), and adds a third tool, the Compressor: drop a
@@ -28,18 +29,22 @@ ticket tracker; the next action below is the backlog.
 
 ## Working copy state
 
-- **`main`** holds only GitHub's initial commit (`442b64f`). The repository is public, at
-  `github.com/Luksanss/Essentials`.
-- **`dev`** holds everything and is pushed to `origin/dev`. There are no other branches and no
-  worktrees; the five the build's agents worked in were removed once their commits were on `dev`.
+- **`main`** is at `08d0c0f`, the merge that `v1.0.37` was released from. The repository is public,
+  at `github.com/Luksanss/Essentials`.
+- **Pull request 2 (`dev` → `main`) shows as closed, not merged, although `v1.0.37` came from it:**
+  GitHub answered the merge with a 502, wrote the merge commit and never finished its own side, so
+  the maintainer had it closed. The next release gets a new pull request.
+- **`dev`** is ahead of `main` by ⌘§'s hot key (2026-12-28), which no release has yet, and is
+  pushed to `origin/dev`. There are no other branches and no worktrees; the five the build's
+  agents worked in were removed once their commits were on `dev`.
 - **Builds** are in `build/DerivedData.noindex` (Debug and Release), signed with the maintainer's
   Apple Development certificate. macOS has registered both builds' Quick Actions, so **Finder's
   menu already has "Send with Úschovna" and "Compress with Essentials" from them**; the first
   launches the real app and sends.
-- **The maintainer runs the Release build from that folder** since 2026-12-17, and its first
-  launch registered that path as the login item. While it runs, build Release for the checks
-  somewhere else (a `-derivedDataPath` of its own, then `lsregister -u` and delete it), so the
-  app isn't replaced under the running one. That's this session's caution, not a measured fault.
+- **The maintainer runs the released app from `/Applications`,** so building in
+  `build/DerivedData.noindex` doesn't touch it. On 2026-12-17 they ran the Release build from that
+  folder first, and its first launch registered that path as the login item; whether the login
+  item points at `/Applications` now hasn't been checked.
 - **The source apps** are untouched and were running the whole time: quickUschovna's `dev` is at
   `09576dc` (v1.0.54), BetterTab's at `c42bcbf` (v1.0.97).
 
@@ -70,19 +75,27 @@ All on 2026-12-17, on `dev`, by the commands in `CLAUDE.md` § Branches, commits
   `scripts/make-appcast.sh` and `scripts/check-update-signature.swift` both stop without a key or
   with the empty `SUPublicEDKey`. The builds were unregistered and deleted afterwards.
 
-**Never run, on purpose:** a Debug or Release build without `--simulate` (it's the real app, with
-the real Úschovna and the maintainer's address), and any real upload.
+On 2026-12-26, for the drag from the Dock: both builds, the four suites with the same counts, and
+`live-check.py` with 288 checks. After the release: the run's every step passed, the appcast offers
+1.0.37, and Sparkle updated the maintainer's 1.0.35 to it and started it again.
+
+On 2026-12-28, for ⌘§ in password fields: both builds and the four suites, `scripts/windows` now
+with 98 checks. They send the hot key's event by hand; no one has pressed the real key yet.
+
+**Never run by an agent, on purpose:** a Debug or Release build without `--simulate` (it's the real
+app, with the real Úschovna and the maintainer's address), and any real upload.
 
 ## Next action
 
-1. **The maintainer tries the real app.** Open
-   `build/DerivedData.noindex/Build/Products/Release/Essentials.app` (or run the scheme in Xcode).
-   The first launch should offer to quit quickUschovna and BetterTab, then ask for Accessibility.
-   What only a person at the Mac can check, none of it verified yet:
+1. **The maintainer tries ⌘§ with the cursor in a password field,** in a build that has the hot key
+   (`dev`, not `v1.0.37`): a quick tap, and held with a letter. In 1.0.37 it did nothing in a Chrome
+   incognito window with a sign-in page. That the password field is the cause is inferred from the
+   log (Findings), not seen. If the switch works, the log has "⌘§ by hot key, past the tap"; if
+   it's missing, the press never came as a hot key either. A release follows once it works.
+2. **The maintainer goes on trying the app.** They use the released one. What only a person at the
+   Mac can check; nothing has been reported back on any of it yet:
    - a real mouse drag onto the icon and each target, ⌥ during a drag, the zone on a second
      display and over a full-screen app;
-   - the same drag from the Dock's Downloads stack, which showed no zone in v1.0.35 (reported
-     2026-12-26, fixed on `dev` since; the fix has only been played, never dragged by hand);
    - one real upload, when the maintainer wants one (it sends from their address);
    - ⌘§ and the ⌘⇥ counts, after granting Accessibility to Essentials (a new bundle ID, so
      BetterTab's grant doesn't count); then BetterTab's `--self-test`;
@@ -90,22 +103,11 @@ the real Úschovna and the maintainer's address), and any real upload.
    - macOS's folder prompt the first time a copy is saved in Desktop, Documents or Downloads;
    - real iPhone footage: HDR (Dolby Vision), slow motion, a long 4K clip;
    - that the sender address and links came over from quickUschovna;
-   - Launch at Login in the Release build.
-2. **The release pipeline is set up;** the maintainer did steps 1 to 7 of `docs/releasing.md`
-   § Before the first release on 2026-12-17. The GitHub `release` environment exists and only
-   `main` can use it; it holds `SIGNING_CERT_P12`, `SIGNING_CERT_PASSWORD` and
-   `SPARKLE_ED_PRIVATE_KEY`; Essentials' public key is in `Essentials/Info.plist`. Only the
-   secrets' names can be read back (`gh secret list --env release --repo Luksanss/Essentials`),
-   so whether their values fit shows in the first run.
-3. **The first release is the pipeline's first run.** The merge of `dev` into `main` is a real
-   release now: it publishes `v1.0.<commits>`, or fails without publishing if the certificate's
-   password or Sparkle's key doesn't fit. Watch that run; Known gaps lists what nothing has
-   tried yet. With it, take the README's "Not released yet" line out: its Install section
-   already points at the latest release.
-4. **One last release of each old app** that unregisters its login item when it finds Essentials,
+   - Launch at Login, now that the app is in `/Applications`.
+3. **One last release of each old app** that unregisters its login item when it finds Essentials,
    so "Quitting also stops them opening at login" becomes true. Today Quit Both opens System
    Settings › Login Items instead.
-5. **The Compressor's own design** (`docs/design-brief-compress-v1.md`): editing, adding and
+4. **The Compressor's own design** (`docs/design-brief-compress-v1.md`): editing, adding and
    reordering presets, and how a failure looks. Today the presets are the three shipped ones,
    read-only, and a failure borrows "Úschovna isn’t answering"'s bubble.
 
@@ -118,7 +120,10 @@ the real Úschovna and the maintainer's address), and any real upload.
 - **Design before code** (same day); the design was picked on 2026-12-16: direction **A · Shelf,
   with Custom…**, the tools named **quickUschovna**, **Compressor** and **BetterTab**.
 - **Branch policy as quickUschovna's** (the maintainer, 2026-12-12): work on `dev`; agents push
-  `dev` and open the `dev` → `main` pull request at a release; only the maintainer merges.
+  `dev` and open the `dev` → `main` pull request at a release; only the maintainer merges. On
+  2026-12-26 they had the agent merge pull request 2 and start its release run, for that release.
+- **⌘§ is a hot key as well as a tap** (the maintainer, 2026-12-28), as a fallback for password
+  fields only. The tap stays first because a hot key gives neither the ⌘ release nor repeats.
 - **BetterTab's two overlays aren't redesigned;** its engine came over whole, its menu didn't.
 - **Compress with Essentials hands over a link, Send with Úschovna hands over files**
   (2026-12-16). Opened files mean *send*, a real upload; if a compression came the same way with a
@@ -170,12 +175,20 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
 - **A local release build is one more live copy in Finder:** `pluginkit` listed its two actions as
   `1.0.27` beside the dev builds' within seconds. `lsregister -u` on the app, then deleting
   `build/release-DerivedData.noindex`, took them out again.
-- **Agent worktrees are cut from `main`, not `dev`.** `main` has one commit, so every agent had to
-  fast-forward to `dev` first. Their work came back by cherry-pick, which keeps `dev` linear.
+- **Agent worktrees are cut from `main`, not `dev`,** so an agent has to fast-forward to `dev`
+  first. During the build their work came back by cherry-pick, which keeps `dev` linear.
 - **The Accessibility grant follows the bundle ID and the signing certificate.** Sign every build,
   Debug included, with the Apple Development certificate (Team `5KDU5HYH35`) or the grant is lost
   on each rebuild. Automatic signing took the three new bundle IDs without any change in the
   developer account.
+- **⌘§ goes silent while an app has secure input on, and nothing logs it.** That a password field did
+  it here is the likely cause, not a seen one. On 2026-12-28 the maintainer reported it dead in an
+  incognito window, and the unified log showed this much: every
+  ⌘§ the tap got had switched windows (`log show --info`, category `windows-switch`; WindowServer
+  logs "current space changed" beside it), two of them from that very window, and during the 18 s
+  and 16 s they were stuck there the tap got none. In the first stretch Chrome had asked for Touch
+  ID to fill a password. Chrome imports `EnableSecureEventInput`. So incognito itself isn't it.
+- **macOS lets ⌘§ be registered as a hot key** beside a running copy of the app whose tap has it.
 - **Nothing may be opened before a drop.** In Desktop, Documents or Downloads, opening a dragged
   file raises macOS's permission prompt in the middle of the drag. The zone's estimates therefore
   come from the file's size and Spotlight's metadata only.
@@ -209,13 +222,12 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
 
 ## Known gaps
 
-- Nothing in § Next action 1 is verified; the app has never run for real.
-- The release workflow has never run, and no agent can run it. Untried anywhere: the certificate
-  imported from the secret into the job's keychain, Xcode 27 on the `xcode-27` runner,
-  `sign_update` with a real key and its check against `SUPublicEDKey`, `gh release create`, and
-  an update installed through Sparkle. The steps are the other two apps', which release this way.
-- Check for Updates… in a Release build hasn't been tried. Before the first release there's no
-  feed, so Sparkle's own error window is what's expected.
+- Nothing in § Next action 1 and 2 is confirmed, though the maintainer has used the app since
+  2026-12-17.
+- A drag from another app that keeps its files on a pasteboard of its own opens the zone only once
+  it's on the icon: the catcher waits for the Dock's alone.
+- In a password field, ⌘⇥ pressed while ⌘§'s switcher is open doesn't close it, because no tap sees
+  the Tab: letting go of ⌘ then opens a window and switches app. ANSI keyboards have no hot key.
 - No CI for the checks; they run locally.
 - The first launch of a release needs Open Anyway: nothing is notarized.
 - Presets can't be edited. Photo copies lose HDR gain maps, maker notes and XMP.
