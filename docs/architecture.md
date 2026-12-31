@@ -118,9 +118,10 @@ an `NSDraggingSource` that only allows a copy) pass through the same drag pasteb
 same icon. `AppModel.isDraggingOut` is on from the start of such a drag to its end; while it is,
 `DragMonitor` follows nothing and the zone doesn't open, and the bubble doesn't go.
 
-**The zone's height depends on the number of presets** (`ZoneLayout.height(of:smallTiles:)`), and
-so does the area a drag has to reach (`StatusItemController.dropZoneApproach`), which always
-allows for the tallest zone the presets can give.
+**The zone's height depends on the number of presets and on what's dragged**
+(`ZoneLayout.height(of:smallTiles:hasFormats:)`). The area a drag has to reach
+(`StatusItemController.dropZoneApproach`) follows the presets alone. It doesn't know the files yet,
+and the formats' row, 36 pt, lies inside the 80 pt around it.
 
 **Surfaces wait for the status item.** At launch the item's window starts at `{0,0,48,0}` and
 slides into the menu bar over about 100 ms, so a bubble due at launch would land in the screen's
@@ -153,6 +154,21 @@ item moves.
   sound names a place. The place is looked for as bytes, because there are several ways to write
   one. The result then *is* the original (`CompressedFile.isOriginal`), so whatever clears up
   after a cancel or a failure must only touch what the run made.
+- **Converting is a compression with settings of its own** (`Conversion`, `CompressRequest.converts`):
+  the same queue, temporary folder and naming, without a label. `Conversion.offered(for:)` goes by
+  file names only, because it's asked during the drag. After the drop `AlreadyFits.isConverted`
+  reads the file.
+  - A video that can stay as it is goes through `VideoCompressor.copy`: an `AVMutableComposition`
+    of the picture and at most one AAC track, exported with the passthrough preset. Nothing else
+    goes in, so a camera's location track and metadata stay behind. The result is read back
+    (`MP4Outline.isPlainAndPlaceless`, its length, size and sound), and if anything is off, it's
+    encoded instead.
+  - A picture that isn't encoded again takes along what a camera wrote among its frames. Some dash
+    cams put the position there, so `PictureNotes` reads the first 300 frames' SEI messages and
+    anything in them but Apple's or x264's own signature means encoding. `AlreadyFits` asks the
+    same before it leaves an MP4 alone.
+  - An encoded one gets more bits than a preset would give it: `VideoPlanner` holds a copy under its
+    original's bitrate, which is right for a smaller file but too little for HEVC turned into H.264.
 - **Presets** are the three in `CompressPreset.shipped` and up to three `KeptPreset`s. Settings
   keep the order by ID and the kept ones whole, so a shipped one's settings always come
   from the build; one that's missing from what was saved is put back.
@@ -228,10 +244,10 @@ Each script builds the app's own sources with the app's Swift settings into a ha
 Xcode's test runner, and none sends anything.
 
 - `scripts/uschovna/run-tests.sh`: the Úschovna client against a local mock, as in quickUschovna.
-- `scripts/model/run-tests.sh`: the model's logic and wording on stand-ins, 57 scenarios, about
+- `scripts/model/run-tests.sh`: the model's logic and wording on stand-ins, 62 scenarios, about
   15 s.
 - `scripts/compress/run-tests.sh`: the real compressors on videos and photos the harness makes
-  itself, 25 scenarios, about a minute.
+  itself, 29 scenarios, about a minute.
 - `scripts/windows/run-tests.sh`: BetterTab's tap machine, ⌘§'s hot key and the switcher model, which
   need no grant.
 - `--render-gallery <dir> [--check-interactions]` (Debug): every surface and icon state as PNGs

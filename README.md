@@ -7,7 +7,7 @@ Three small everyday tools behind one menu-bar icon. For macOS 27.
 | Tool | What it does |
 |---|---|
 | **quickUschovna** | Drop files, get an [Úschovna](https://www.uschovna.cz) link on your clipboard. |
-| **Compressor** | Drop a video or photos, get a smaller copy that fits Discord, Instagram or an email. |
+| **Compressor** | Drop a video or photos, get a smaller copy that fits Discord, Instagram or an email. Or the same one as JPG, PNG, HEIC or MP4. |
 | **BetterTab** | ⌘§, the key above Tab, switches between the front app's windows. ⌘⇥ shows which apps have several. |
 
 ## Install
@@ -25,7 +25,7 @@ To update, click the icon → Check for Updates….
 ## Use
 
 - **Drop:** drag files towards the menu-bar icon and drop them where the zone says: send, a
-  preset, or Custom… for your own settings, which you can keep as a preset.
+  preset, Custom… for your own settings, which you can keep as a preset, or another format.
 - **Drag out:** pull the finished file straight from the bubble, or from the icon's Recent list.
 - **Finder:** right-click → Quick Actions.
 - **⌘§:** hold ⌘ and press the key above Tab.
@@ -36,7 +36,7 @@ To update, click the icon → Check for Updates….
 
 - **Sending is unofficial and can break any day.** Úschovna has no API, so the app uploads the way
   their website does. Recipients see your email address.
-- **Your original is never changed.** The smaller copy lands next to it and on your clipboard.
+- **Your original is never changed.** The copy lands next to it and on your clipboard.
 - **It goes online only to send, and when you choose Check for Updates….** No analytics.
 
 ## Build
