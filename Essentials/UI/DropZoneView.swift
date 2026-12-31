@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The drop zone that fades in under the icon once a file drag comes near it (spec sheet § The
 /// drop zone, final design A · Shelf), including its chrome and shadow room. Three shapes: the
-/// send area alone; the send area over a shelf of preset tiles and Custom…; or, with quickUschovna
-/// off, a header line over the tiles and Custom….
+/// send area alone; the send area over a shelf of preset tiles, Custom… and the formats; or, with
+/// quickUschovna off, a header line over those.
 ///
 /// Every target is laid out with `ZoneLayout`'s numbers, the ones the drop's hit-testing uses, so
 /// what's drawn under the pointer is what the drop lands on. The view takes no events itself: the
@@ -24,14 +24,16 @@ struct DropZoneView: View {
                 ZoneSendArea(content: content, height: ZoneLayout.mainHeightOnShelf, spacing: 3)
                 ZoneShelf(content: content, hasStrip: true)
                 ZoneBottomRows(content: content, hasStrip: true)
+                ZoneFormats(content: content)
             case .compressOnly:
                 ZoneHeader(content: content)
                 ZoneShelf(content: content, hasStrip: false)
                 ZoneBottomRows(content: content, hasStrip: false)
+                ZoneFormats(content: content)
             }
         }
         .surfaceChrome(padding: EdgeInsets(all: ZoneLayout.padding), entrance: .fade)
-        // The shelf is 199.5 pt tall, and a window is a whole number of points: the odd half point
+        // The shelf is some points and a half tall, and a window is a whole number of points: the odd half point
         // goes under the shadow's room, so the surface keeps its top and every target stays at
         // `ZoneLayout.frames(for:)`, on whole pixels.
         .padding(.bottom, height.rounded(.up) - height)
@@ -330,6 +332,42 @@ private struct ZoneCustomTarget: View {
         .overlay { ZoneBorder(isAccent: isOver) }
         .help("Choose the settings after you let go")
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The formats, in a row of their own at the bottom: "to JPG", "to PNG", "to HEIC". One alone, as
+/// for a video, has the whole row and room to say what it keeps.
+private struct ZoneFormats: View {
+    let content: ZoneContent
+
+    @Environment(\.surfaceTokens) private var tokens
+
+    var body: some View {
+        if !content.formats.isEmpty {
+            HStack(spacing: ZoneLayout.gap) {
+                ForEach(content.formats, id: \.self) { format in
+                    let isOver = content.over == .convert(format)
+                    HStack(spacing: 6) {
+                        GlyphLine(.convert, size: 14)
+                        Text("to \(format.name)")
+                            .surfaceFont(12, .semibold)
+                        if content.formats.count == 1 {
+                            Text("full size")
+                                .surfaceFont(11)
+                                .foregroundStyle(tokens.fg2)
+                        }
+                    }
+                    .lineLimit(1)
+                    .foregroundStyle(tokens.fg)
+                    .frame(width: ZoneLayout.formatWidth(of: content.formats.count), height: ZoneLayout.customHeight)
+                    .background { ZoneTint(isOn: isOver).clipShape(RoundedRectangle(cornerRadius: ZoneBorder.radius, style: .circular)) }
+                    .overlay { ZoneBorder(isAccent: isOver) }
+                    .help("The same in another format, at full size")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Convert to \(format.name)")
+                }
+            }
+        }
     }
 }
 

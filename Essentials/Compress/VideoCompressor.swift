@@ -2,6 +2,7 @@ import AVFoundation
 import CoreMedia
 import Foundation
 import VideoToolbox
+import os
 
 /// Makes a video smaller: reads it with AVFoundation, redraws every frame at the planned size and
 /// the right way up, and writes an MP4 through the Mac's hardware encoder. It knows nothing about
@@ -32,6 +33,10 @@ nonisolated enum VideoCompressor {
         let displayTransform: CGAffineTransform
         let displaySize: CGSize
         let dynamics: Dynamics
+        let isHEVC: Bool
+        /// The picture and the sound can go into an MP4 as they are (`copy`): H.264 that plays
+        /// everywhere, with one AAC track or none.
+        let canCopy: Bool
         let audioSampleRate: Double
         /// When the file says it was shot, as it says it: "2026-10-04T09:41:00+0200".
         let creationDate: String?
@@ -81,6 +86,7 @@ nonisolated enum VideoCompressor {
         guard displayed.width >= 2, displayed.height >= 2 else { throw OpenError.notAVideo }
 
         var audioTracks: [AVAssetTrack] = []
+        var audioIsAAC = true
         var channels = 0
         var sampleRate = 48_000.0
         let groups = try await asset.load(.trackGroups)
@@ -98,6 +104,7 @@ nonisolated enum VideoCompressor {
                 if audioTracks.isEmpty, description.mSampleRate > 0 { sampleRate = description.mSampleRate }
                 channels = max(channels, Int(description.mChannelsPerFrame))
             }
+            audioIsAAC = audioIsAAC && !audioFormats.isEmpty && audioFormats.allSatisfy { $0.mediaSubType == .mpeg4AAC }
             audioTracks.append(track)
         }
 
@@ -118,11 +125,14 @@ nonisolated enum VideoCompressor {
             framesPerSecond: nominalRate > 0 ? Double(nominalRate) : 30,
             audioChannels: audioTracks.isEmpty ? 0 : max(1, channels),
             videoBitsPerSecond: dataRate > 0 ? Double(dataRate) : nil)
+        let dynamics = dynamics(of: formats.first)
+        let canCopy = dynamics == .standard && !formats.isEmpty && formats.allSatisfy(AlreadyFits.isPlainH264)
+            && audioTracks.count <= 1 && audioIsAAC
         return Opened(
             asset: asset, videoTrack: videoTrack, audioTracks: audioTracks, source: source, duration: duration,
             displayTransform: transform.concatenating(CGAffineTransform(translationX: -displayed.minX, y: -displayed.minY)),
-            displaySize: displayed.size, dynamics: dynamics(of: formats.first), audioSampleRate: sampleRate,
-            creationDate: creationDate)
+            displaySize: displayed.size, dynamics: dynamics, isHEVC: formats.first?.mediaSubType == .hevc, canCopy: canCopy,
+            audioSampleRate: sampleRate, creationDate: creationDate)
     }
 
     private static func dynamics(of format: CMFormatDescription?) -> Dynamics {
@@ -132,6 +142,65 @@ nonisolated enum VideoCompressor {
         if transfer == kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG as String { return .hlg }
         if transfer == kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ as String { return .pq }
         return .standard
+    }
+
+    // MARK: Copying
+
+    /// Puts the picture and the sound of `opened`, as they are, into an MP4 at `output`: nothing is
+    /// lost, and it takes as long as copying the file. Only for one that `canCopy`. Everything else
+    /// in the original (a camera's GPS trail, a second sound, its metadata) stays behind, except
+    /// when it was shot. A clip that's stored on its side stays so, with its note to turn it:
+    /// turning the pixels would mean encoding them.
+    ///
+    /// Returns whether the result is what it should be: a whole MP4 that says no place, as long and
+    /// as big a picture as what was put in. When it isn't, or AVFoundation wouldn't write it, there's
+    /// no file, and the caller encodes instead. Throws only `CancellationError`.
+    static func copy(_ opened: Opened, to output: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> Bool {
+        guard await !PictureNotes.mayBeIn(opened.videoTrack, of: opened.asset) else { return false }
+        do {
+            let composition = AVMutableComposition()
+            for track in [opened.videoTrack] + opened.audioTracks {
+                let (range, transform) = try await track.load(.timeRange, .preferredTransform)
+                guard let copy = composition.addMutableTrack(withMediaType: track.mediaType, preferredTrackID: kCMPersistentTrackID_Invalid) else { return false }
+                try copy.insertTimeRange(range, of: track, at: range.start)
+                if track.mediaType == .video { copy.preferredTransform = transform }
+            }
+            // Not the file's own length: a track that stays behind can be the longest.
+            let length = composition.duration.seconds
+            guard let made = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough) else { return false }
+            // Used by this call alone; the task beside it only reads how far it is.
+            nonisolated(unsafe) let session = made
+            session.shouldOptimizeForNetworkUse = true
+            if let creationDate = opened.creationDate { session.metadata = [dateItem(creationDate)] }
+            let watching = Task {
+                for await state in session.states(updateInterval: 0.1) {
+                    if case .exporting(let done) = state { progress(done.fractionCompleted) }
+                }
+            }
+            defer { watching.cancel() }
+            try await session.export(to: output, as: .mp4)
+            try Task.checkCancellation()
+            if MP4Outline.isPlainAndPlaceless(output), let copy = try? await open(output),
+               abs(copy.source.duration - length) < 0.1, copy.displaySize == opened.displaySize,
+               copy.audioTracks.count == opened.audioTracks.count {
+                return true
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: output)
+            if Task.isCancelled { throw CancellationError() }
+            compressLog.notice("Couldn't rewrap a video: \(error.localizedDescription, privacy: .private)")
+            return false
+        }
+        try? FileManager.default.removeItem(at: output)
+        return false
+    }
+
+    /// When a video was shot, as the one piece of metadata a copy carries.
+    private static func dateItem(_ creationDate: String) -> AVMetadataItem {
+        let item = AVMutableMetadataItem()
+        item.identifier = .commonIdentifierCreationDate
+        item.value = creationDate as NSString
+        return item
     }
 
     // MARK: Encoding
@@ -147,12 +216,7 @@ nonisolated enum VideoCompressor {
         let reader = try AVAssetReader(asset: opened.asset)
         let writer = try AVAssetWriter(outputURL: output, fileType: .mp4)
         writer.shouldOptimizeForNetworkUse = true
-        if let creationDate = opened.creationDate {
-            let item = AVMutableMetadataItem()
-            item.identifier = .commonIdentifierCreationDate
-            item.value = creationDate as NSString
-            writer.metadata = [item]
-        }
+        if let creationDate = opened.creationDate { writer.metadata = [dateItem(creationDate)] }
 
         let pixelFormat = keepsHDR ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         let videoOutput = AVAssetReaderVideoCompositionOutput(

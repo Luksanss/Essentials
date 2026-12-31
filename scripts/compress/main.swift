@@ -146,13 +146,33 @@ func names(in folder: URL) -> [String] {
 }
 
 func run(_ items: [URL], _ settings: CompressSettings, label: String = CompressPreset.customName, date: Date = Date(),
-         keepsWhatFits: Bool = false, log: EventLog = EventLog(), with service: MediaCompressor? = nil) async -> Result<CompressResult, any Error> {
-    let session = (service ?? compressor).makeSession(for: CompressRequest(items: items, settings: settings, label: label, date: date, keepsWhatFits: keepsWhatFits))
+         keepsWhatFits: Bool = false, converts: Bool = false, log: EventLog = EventLog(), with service: MediaCompressor? = nil) async -> Result<CompressResult, any Error> {
+    let session = (service ?? compressor).makeSession(for: CompressRequest(items: items, settings: settings, label: label, date: date,
+                                                                           keepsWhatFits: keepsWhatFits, converts: converts))
     do {
         return .success(try await session.run { log.record($0) })
     } catch {
         return .failure(error)
     }
+}
+
+/// Converts files as a drop on a format tile does.
+func convert(_ items: [URL], to conversion: Conversion, date: Date = Date(), log: EventLog = EventLog()) async -> Result<CompressResult, any Error> {
+    await run(items, conversion.settings, label: conversion.name, date: date, converts: true, log: log)
+}
+
+/// Converts one file, with the checks every run of one file must pass.
+func convertOne(_ url: URL, to conversion: Conversion) async throws -> CompressedFile {
+    let before = try Inspect.sha256(url), log = EventLog()
+    let result = try await convert([url], to: conversion, log: log).get()
+    try expect(result.files.count == 1 && result.folder == nil && result.keptCount == 0, "one file should give one result and no folder: \(result)")
+    let file = result.files[0]
+    try expect(file.url.deletingLastPathComponent().standardizedFileURL == url.deletingLastPathComponent().standardizedFileURL,
+               "the result isn't next to its original: \(file.url.path)")
+    try expect(file.bytes == Inspect.fileSize(file.url) && file.bytes > 0, "reported \(file.bytes) bytes, the file has \(Inspect.fileSize(file.url))")
+    try expect(try Inspect.sha256(url) == before, "the original changed")
+    try expectOrderly(log, names: [url.lastPathComponent])
+    return file
 }
 
 /// `.reading` for each file in order, progress that never goes back and stays in 0…1, and 1 last.
@@ -237,6 +257,8 @@ let videoFixtures = [
     VideoFixture(name: "not-two-sounds.mp4", width: 640, height: 360, seconds: 1, hasSecondAudioTrack: true, bitsPerSecond: 2_000_000),
     VideoFixture(name: "not-placeless.mp4", width: 640, height: 360, seconds: 1, hasCaptureMetadata: true, bitsPerSecond: 2_000_000),
     VideoFixture(name: "not-mp4.mov", width: 640, height: 360, seconds: 1, bitsPerSecond: 2_000_000),
+    // HEVC at a bitrate that H.264 can't look the same at.
+    VideoFixture(name: "slim.mov", width: 1280, height: 720, seconds: 2, codec: .hevc, bitsPerSecond: 2_000_000),
     VideoFixture(name: "blink.mov", width: 1280, height: 720, seconds: 0.2, bitsPerSecond: 8_000_000),
     VideoFixture(name: "still.mov", width: 1280, height: 720, seconds: 0.03, bitsPerSecond: 8_000_000),
 ]
@@ -245,6 +267,8 @@ let photoFixtures = [
     PhotoFixture(name: "phone.heic", width: 4032, height: 3024, type: .heic, isWideColor: true),
     PhotoFixture(name: "shot.png", width: 1600, height: 1000, type: .png, orientation: 1, hasLocation: false, hasAlpha: true, noise: 0),
     PhotoFixture(name: "little.jpg", width: 800, height: 600, orientation: 1),
+    PhotoFixture(name: "web.jpg", width: 800, height: 600, orientation: 1, hasLocation: false),
+    PhotoFixture(name: "scan.tiff", width: 900, height: 700, type: .tiff, orientation: 1),
 ]
 
 let fixturesStarted = clock.now
@@ -825,6 +849,134 @@ scenarios.append(("location: gone unless it's kept", {
             try expect(facts.hasLocation, "\(source.lastPathComponent) as \(format.label) lost its location though it was to be kept")
         }
     }
+}))
+
+scenarios.append(("converting photos", {
+    let files = try stage("convert-photos", ["phone.heic", "phone.jpg", "shot.png", "scan.tiff", "web.jpg", "little.jpg"])
+    let folder = files[0].deletingLastPathComponent()
+
+    // HEIC to JPG: the whole picture, upright, in its own colours, with its date and without its place.
+    var file = try await convertOne(files[0], to: .jpg)
+    var facts = try Inspect.photo(file.url)
+    try expect(file.url.lastPathComponent == "phone 2.jpg", "there was a phone.jpg already, so this one gets a 2: \(file.url.lastPathComponent)")
+    try expect(facts.type == "public.jpeg" && facts.width == 3024 && facts.height == 4032 && facts.orientation == 1, "HEIC to JPG: \(facts)")
+    try expect(facts.captureDate == Fixtures.captureDate && !facts.hasLocation && facts.city == nil && facts.profileName == "Display P3", "HEIC to JPG: \(facts)")
+    let source = Inspect.corners(try Inspect.picture(files[0]), side: 64), corners = Inspect.corners(try Inspect.picture(file.url), side: 64)
+    try expect(zip(source, corners).allSatisfy { abs($0 - $1) < 8 }, "the JPG looks different: \(corners) against \(source)")
+
+    // JPG to HEIC comes out smaller, which is what it's for.
+    file = try await convertOne(files[1], to: .heic)
+    facts = try Inspect.photo(file.url)
+    try expect(file.url.lastPathComponent == "phone 2.heic" && facts.type == "public.heic" && facts.height == 4032 && !facts.hasLocation, "JPG to HEIC: \(facts)")
+    try expect(file.bytes < file.originalBytes, "the HEIC is bigger than its JPG: \(file)")
+
+    // PNG loses nothing: every pixel of a scan is as it was.
+    file = try await convertOne(files[3], to: .png)
+    facts = try Inspect.photo(file.url)
+    try expect(file.url.lastPathComponent == "scan.png" && facts.type == "public.png" && !facts.hasLocation, "TIFF to PNG: \(facts)")
+    try expect(try Inspect.pixels(file.url) == Inspect.pixels(files[3]), "the PNG's pixels aren't the scan's")
+    // Transparency goes on white in a JPG and stays in a HEIC.
+    file = try await convertOne(files[2], to: .jpg)
+    try expect(try Inspect.picture(file.url)[64 * 19 + 32] > 240 && file.url.lastPathComponent == "shot.jpg", "PNG to JPG: \(file)")
+    try expect(try Inspect.photo(try await convertOne(files[2], to: .heic).url).hasAlpha, "PNG to HEIC lost its transparency")
+
+    // Among others: a JPG that's fine stays where it is; one that says where it was taken, and a
+    // HEIC that's only called .jpg, are made again.
+    let mislabelled = folder.appending(path: "mislabelled.jpg")
+    try FileManager.default.copyItem(at: files[0], to: mislabelled)
+    let settings = Conversion.jpg.settings
+    try expect(await AlreadyFits.isConverted(files[4], settings: settings), "web.jpg is a JPG")
+    for url in [files[0], files[2], files[5], mislabelled] {
+        try expect(await !AlreadyFits.isConverted(url, settings: settings), "\(url.lastPathComponent) was taken for a finished JPG")
+    }
+    let before = try [files[0], files[4], files[5], mislabelled].map(Inspect.sha256)
+    let result = try await convert([files[0], files[4], files[5], mislabelled], to: .jpg).get()
+    let dated = try require(result.folder, "a folder for three results")
+    try expect(names(in: dated) == ["little.jpg", "mislabelled.jpg", "phone.jpg"], "the folder has \(names(in: dated))")
+    try expect(result.files.map(\.isOriginal) == [false, true, false, false] && result.files[1].url == files[4], "\(result)")
+    for name in names(in: dated) {
+        facts = try Inspect.photo(dated.appending(path: name))
+        try expect(facts.type == "public.jpeg" && !facts.hasLocation && facts.city == nil, "\(name): \(facts)")
+    }
+    try expect(try [files[0], files[4], files[5], mislabelled].map(Inspect.sha256) == before, "an original changed")
+    // One to make goes next to its original, however many were fine.
+    let one = try await convert([files[4], files[2]], to: .jpg).get()
+    try expect(one.folder == nil && one.files.map(\.url.lastPathComponent) == ["web.jpg", "shot 2.jpg"], "\(one)")
+}))
+
+scenarios.append(("notes among a video's frames", {
+    // A part's length, then what it is: 6 for notes, 5 for the picture. In a note: type, size, bytes.
+    func frame(_ parts: [UInt8]...) -> Data { Data(parts.flatMap { [0, 0, 0, UInt8($0.count)] + $0 }) }
+    let picture: [UInt8] = [0x65, 1, 2, 3], place = [UInt8]("50.08 14.42 here".utf8)
+    let x264: [UInt8] = [0xDC, 0x45, 0xE9, 0xBD, 0xE6, 0xD9, 0x48, 0xB7, 0x96, 0x2C, 0xD8, 0x20, 0xD9, 0x23, 0xEE, 0xEF]
+    func has(_ data: Data) -> Bool { PictureNotes.areIn(data, lengthBytes: 4) }
+    try expect(!has(frame(picture)) && !has(frame([9, 0xF0], picture)), "a frame without notes has some")
+    try expect(!has(frame([6, 1, 2, 0xAA, 0xBB, 0x80], picture)), "a note about timing was taken for a camera's")
+    try expect(has(frame([6, 5, 16] + place + [0x80], picture)), "a camera's note was missed")
+    try expect(has(frame([9, 0xF0], [6, 1, 1, 0xAA, 5, 16] + place + [0x80], picture)), "a camera's note after another was missed")
+    try expect(has(frame([6, 1, 4, 0, 0, 3, 1, 7, 5, 16] + place + [0x80], picture)), "a camera's note after a 3 that's only padding was missed")
+    try expect(!has(frame([6, 5, 18] + x264 + [0x41, 0x42, 0x80], picture)), "x264's signature was taken for a camera's note")
+    try expect(has(frame([6, 5, 200] + place)) && has(frame([6, 5, 16] + place + [0x80]).dropLast(5)) && has(Data([0, 0, 0, 0, 0])), "what can't be read was let through")
+}))
+
+scenarios.append(("converting videos", {
+    let files = try stage("convert-videos", ["mid.mov", "portrait.mov", "phone.mov", "vfr.mov", "two-tracks.mov", "hdr.mov", "slim.mov", "odd.mov", "fits.mp4",
+                                             "not-placeless.mp4", "silent.mov", "clip.mov"])
+    let folder = files[0].deletingLastPathComponent()
+
+    // H.264 in a MOV is only rewrapped: the very same picture and sound, in no time.
+    var file = try await convertOne(files[0], to: .mp4)
+    var facts = try await Inspect.video(file.url), source = try await Inspect.video(files[0])
+    try expect(file.url.lastPathComponent == "mid.mp4" && facts.videoCodec == "avc1" && facts.audioCodec == "aac " && facts.isFastStart, "MOV to MP4: \(facts)")
+    try expect(abs(file.bytes - file.originalBytes) < file.originalBytes / 50 && abs(facts.seconds - source.seconds) < 0.01, "a rewrapped video changed: \(facts)")
+    try expect(try await Inspect.streams(file.url) == Inspect.streams(files[0]), "the picture or the sound was encoded again")
+    try expect(try await Inspect.frameTimes(file.url) == Inspect.frameTimes(files[0]), "the frames' times moved")
+    try expect(MP4Outline.isPlainAndPlaceless(file.url), "it isn't a plain MP4")
+
+    // A clip that was filmed upright still plays upright, and one with uneven frames keeps them.
+    file = try await convertOne(files[1], to: .mp4)
+    facts = try await Inspect.video(file.url)
+    try expect(facts.displayWidth == 1080 && facts.displayHeight == 1920, "portrait: \(facts)")
+    let turned = try await Inspect.frame(file.url, at: 1)
+    try expect(turned == (try await Inspect.frame(files[1], at: 1)), "the portrait clip looks different")
+    file = try await convertOne(files[3], to: .mp4)
+    let before = try await Inspect.frameTimes(files[3]), after = try await Inspect.frameTimes(file.url)
+    try expect(before.count == after.count && zip(before, after).allSatisfy { abs($0 - $1) < 0.001 }, "the uneven frames moved")
+    try expect(try await Inspect.video(try await convertOne(files[10], to: .mp4).url).audioTracks == 0, "a silent clip got a sound")
+
+    // A phone's: when it was shot stays, where doesn't, and neither does the second sound.
+    file = try await convertOne(files[2], to: .mp4)
+    facts = try await Inspect.video(file.url)
+    source = try await Inspect.video(files[2])
+    try expect(source.hasLocation && source.audioTracks == 2, "the fixture isn't a phone's: \(source)")
+    try expect(!facts.hasLocation && facts.audioTracks == 1 && facts.creationDate == source.creationDate && facts.creationDate != nil, "a phone's clip: \(facts)")
+    file = try await convertOne(files[9], to: .mp4)
+    try expect(file.url.lastPathComponent == "not-placeless 2.mp4" && MP4Outline.isPlainAndPlaceless(file.url), "an MP4 with a place: \(file)")
+
+    // What an MP4 that plays everywhere can't hold is encoded, at its full size.
+    for (index, size) in [(4, (640, 360)), (5, (1920, 1080)), (6, (1280, 720)), (7, (640, 360))] {
+        facts = try await Inspect.video(try await convertOne(files[index], to: .mp4).url)
+        try expect(facts.videoCodec == "avc1" && facts.transferFunction == "ITU_R_709_2" && facts.width == size.0 && facts.height == size.1 && facts.audioTracks == 1,
+                   "\(files[index].lastPathComponent): \(facts)")
+        // HEVC at 2 Mbit/s needs more than that as H.264.
+        if index == 6 { try expect(facts.videoBitsPerSecond > 2_500_000, "slim.mov got \(facts.videoBitsPerSecond) bit/s") }
+    }
+
+    // With photos: each becomes what it should, and what's an MP4 already stays.
+    let photo = try stage("convert-both", ["phone.heic"])[0]
+    let result = try await convert([photo, files[8], files[2]], to: .jpgAndMP4).get()
+    let dated = try require(result.folder, "a folder for two results")
+    try expect(names(in: dated) == ["phone.jpg", "phone.mp4"] && result.files[1].isOriginal && result.files[1].url == files[8], "\(result)")
+
+    // Cancelled while it's rewrapped: nothing is left, and the original is whole.
+    let settled = names(in: folder), hash = try Inspect.sha256(files[11]), log = EventLog()
+    let task = Task { await convert([files[11]], to: .mp4, log: log) }
+    while log.readings.isEmpty { try await Task.sleep(for: .milliseconds(1)) }
+    task.cancel()
+    let cancelled = await task.value
+    guard case .failure(let error) = cancelled, error is CancellationError else { throw Failure(description: "expected CancellationError, got \(cancelled)") }
+    try expect(names(in: folder) == settled && scratchWatch.remaining.isEmpty, "a cancelled conversion left \(names(in: folder))")
+    try expect(try Inspect.sha256(files[11]) == hash, "the original changed")
 }))
 
 scenarios.append(("a photo's size limit", {

@@ -29,6 +29,7 @@ xcrun swiftc -O -warnings-as-errors \
   "$root"/Essentials/Model/*.swift \
   "$root"/Essentials/Model/Presentation/*.swift \
   "$root/Essentials/Compress/CompressTypes.swift" \
+  "$root/Essentials/Compress/Conversion.swift" \
   "$root/Essentials/Windows/WindowsEngine.swift" \
   "$root/Essentials/Send/UploadService.swift" \
   "$root/Essentials/Send/Limits.swift" \

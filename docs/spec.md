@@ -9,6 +9,7 @@ designed, so those parts are the smallest thing that works.
 
 **Built** on 2026-12-16 and 17. **1.5** (2026-12-28) added what the maintainer picked from
 `docs/ideas/2026-12-28-ideas.html`; none of that is in the design, and it's marked *Since 1.5*.
+**1.5.1** adds converting to another format (§ Converting), marked the same way.
 What was checked and what only the maintainer can check is in `docs/handoff.md`.
 
 Three tools behind one menu-bar icon, named after the apps they replace: **quickUschovna** (send
@@ -31,20 +32,20 @@ tool is a step slower than its standalone app.
 
 | What's dragged | The zone |
 |---|---|
-| Only videos and images | The send area (64 pt), a tile per preset (its body compresses, its "then send" strip compresses and then sends), and Custom…: 300 × 200. The first three presets are the big tiles; more of them share Custom…'s row (§ Presets of your own). |
+| Only videos and images | The send area (64 pt), a tile per preset (its body compresses, its "then send" strip compresses and then sends), and Custom…: 300 × 200. The first three presets are the big tiles; more of them share Custom…'s row (§ Presets of your own). Under them, 36 pt more, the formats the files can have (§ Converting). |
 | A folder, a PDF, anything else, or a mix with one | Sending only: quickUschovna's zone, 300 × 88. |
 | Anything, with ⌥ held | Adding only: "Drop here to add". The tiles and Custom… come back when ⌥ is let go. |
 | Over 30 GB | The send area's line turns orange ("45 GB, over the 30 GB limit") and a drop on it is refused with the too-big bubble. The tiles and Custom… still take it. |
-| quickUschovna off, or paused | A header line, a tile per preset without its strip, and Custom…: 300 × 155. A folder or a PDF opens no zone. |
+| quickUschovna off, or paused | A header line, a tile per preset without its strip, and Custom…: 300 × 155, and 36 pt more with formats. A folder or a PDF opens no zone. |
 | Compressor off | quickUschovna's zone, for everything. |
 | Only BetterTab on | No zone, and the icon takes no drops. |
 
-The send area always says what the drop would make: "Drop here to send" with what's dragged and
-its size; over a target, in the accent colour, "Release to send", "Release to compress for
-Discord" with the result's name and about how big it will be, "Release to compress, then send"
-("Email size · about 14.1 MB · one link"), "Release to choose settings", or with ⌥ "Release to
-add". The target under the pointer gets an accent border and a 14 % accent tint. A drop in a gap
-between targets goes to the nearest one.
+The send area always says what the drop would make: "Drop here to send" with what's dragged and its
+size; over a target, in the accent colour, "Release to send", "Release to compress for Discord"
+with the result's name and about how big it will be, "Release to compress, then send" ("Email size
+· about 14.1 MB · one link"), "Release to choose settings", "Release to convert to JPG"
+("IMG_2041.jpg · full size"), or with ⌥ "Release to add". The target under the pointer gets an
+accent border and a 14 % accent tint. A drop in a gap between targets goes to the nearest one.
 
 - *Since 1.5:* the trackpad gives a tick when the drag gets onto another target, so a drop can be
   aimed without looking. None when it leaves the last one, and none for staying on the same one.
@@ -154,6 +155,40 @@ from several folders go out as one link; a drop without ⌥, or Send, takes the 
   little less with stereo sound; a longer one fails before it's encoded, with the "won’t fit"
   bubble.
 
+### Converting
+
+*Since 1.5.1; not in the design.* For a file whose format is the problem, not its size: a HEIC that
+a website or a Windows PC won't take, a .mov, a WebP.
+
+- **A row of formats at the bottom of the zone,** under Custom…, so everything above stays where it
+  was. Photos: **to JPG**, **to PNG**, **to HEIC**. Videos: **to MP4**. Photos and videos together:
+  one tile, **to JPG and MP4**, and each becomes its own.
+- **Only what would change something is offered.** A format every dragged photo already has, by its
+  extension, is left out, so a HEIC gets JPG and PNG; an MP4 gets no row at all and the zone is as
+  tall as before. The names are all that's known before the drop.
+- **Full size and high quality.** No limit, no smaller picture, except that a video over 4096 ×
+  2304 that has to be encoded comes out at that size, the most H.264 takes here. PNG loses nothing
+  and is several times bigger. What's transparent becomes white in a JPG. An animated image gives
+  its first frame.
+- **A video made of H.264 and AAC is only put into an MP4,** not encoded: it takes a moment and
+  loses nothing. A screen recording often is one. Anything else (HEVC, HDR, ProRes, other sound) is
+  encoded as H.264 at its own size and frame rate, so it plays everywhere, and an HEVC original
+  can come out bigger.
+- **Results** are where a preset's are, named by the format alone: "IMG_2041.jpg" next to
+  "IMG_2041.heic", " 2" if that's taken, several in a new folder. The original stays. Where it was
+  taken is left out, as from every copy.
+- **A file that already has the format** is left alone and goes on the clipboard with the rest. The
+  file itself is looked at for that, not only its name: a HEIC called .jpg is converted, and so is
+  a JPG that says where it was taken. That's known only after the drop, so over a format that some
+  of the files have by name the send area says just "6 files · full size".
+- **The words.** Activity: "Converting to JPG · 25 sec left", "Waiting · to JPG". The bubble's line
+  isn't about size: "Converted from HEIC", "Converted to JPG" when they came from several formats,
+  "18 converted · 12 unchanged" when some already had the format. Recent: "5.2 MB · Converted ·
+  today". A failure: "Couldn’t convert {name}".
+- **No "then send" on these tiles:** the link would be a second drop on the send area, and a strip
+  would make small tiles too small to hit. Other formats (WebP, AVIF, TIFF, GIF) can be converted
+  from but not to; macOS can't write WebP.
+
 ### Custom compression
 
 A drop on Custom… closes the zone and opens the settings in its place, hanging from the icon.
@@ -254,9 +289,10 @@ each section only when it has something:
 - **Ready to send:** the collection, with × to clear it, its size and Send.
 - **Activity:** every job, the running ones first. A tool mark, the name, a bar, a status and a
   cancel button: "Zipping “Raw footage”…", "Connecting to Úschovna…", "1.1 GB of 2.4 GB · 3 min
-  left", "Reconnecting… 1.4 GB of 2.4 GB sent", "Úschovna isn’t answering" with Try Again,
-  "Reading “report.mov”…", "Compressing for Discord · 25 sec left", "Compressing, then sending ·
-  1 min left"; waiting jobs have no bar: "Waiting · 1.2 GB", "Waiting · Discord, then send".
+  left", "Reconnecting… 1.4 GB of 2.4 GB sent", "Úschovna isn’t answering" with Try Again, "Reading
+  “report.mov”…", "Compressing for Discord · 25 sec left", "Compressing, then sending · 1 min
+  left", "Converting to JPG · 25 sec left"; waiting jobs have no bar: "Waiting · 1.2 GB", "Waiting
+  · Discord, then send".
 - **Recent:** one list, newest first, about five rows and then it scrolls. quickUschovna's links
   for the 14 days Úschovna keeps them ("212 MB · 13 days left", "expires tomorrow" in orange), and
   Compressor's results for 14 days while the file is still where it was made ("18.8 MB · Discord ·

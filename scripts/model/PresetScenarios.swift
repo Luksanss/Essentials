@@ -190,7 +190,7 @@ func presetScenarios() -> [Scenario] {
                 return frames
             }
             var all = try await frames()
-            try expectEqual(all.count, 14, "six tiles in two parts each, the send area and Custom…")
+            try expectEqual(all.count, 15, "six tiles in two parts each, the send area, Custom… and a format")
             try expectEqual(all["cz:\(ids[0])"], CGRect(x: 6, y: 163.5, width: 109, height: 30), "the fourth")
             try expectEqual(all["czs:\(ids[0])"], CGRect(x: 115, y: 163.5, width: 32, height: 30), "its arrow")
             try expectEqual(all["cz:\(ids[1])"], CGRect(x: 153, y: 163.5, width: 109, height: 30), "the fifth")

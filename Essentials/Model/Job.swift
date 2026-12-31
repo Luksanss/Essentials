@@ -37,13 +37,16 @@ nonisolated struct Job: Identifiable, Equatable, Sendable {
 
     /// What a compression is asked to do. A send has none.
     struct Compression: Equatable, Sendable {
-        /// "discord", or `CompressPreset.customID`.
+        /// "discord", `CompressPreset.customID` or `Conversion.recordID`.
         var presetID: String
-        /// "Discord", or "Custom": what goes in the results' names and the status lines.
+        /// "Discord", "Custom", or a format's name: what goes in the status lines, and all but the
+        /// last in the results' names.
         var label: String
         var settings: CompressSettings
         /// When the files were dropped: names the folder several results go into.
         var date: Date
+        /// Set when the drop was on a format tile.
+        var conversion: Conversion?
     }
 
     let id: UUID
@@ -122,7 +125,7 @@ nonisolated struct Job: Identifiable, Equatable, Sendable {
     /// "report (Discord).mp4" for one item, "6 files" for several: the prototype's `outLabel`.
     static func outputLabel(for items: [URL], compression: Compression) -> String {
         guard items.count == 1, let item = items.first else { return "\(items.count) files" }
-        return OutputNaming.fileName(for: item, label: compression.label, kind: MediaKind.of(item) ?? .video,
+        return OutputNaming.fileName(for: item, label: compression.conversion == nil ? compression.label : nil, kind: MediaKind.of(item) ?? .video,
                                      settings: compression.settings)
     }
 }

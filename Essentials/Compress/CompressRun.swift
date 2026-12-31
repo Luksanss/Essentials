@@ -71,7 +71,7 @@ nonisolated enum CompressRun {
         let url: URL
         let name: String
         let bytes: Int64
-        /// It already fits (`AlreadyFits`), so there's nothing to make of it.
+        /// It already fits, or already has the format (`AlreadyFits`): there's nothing to make of it.
         var isKept = false
         /// Its part of the bar: files share it by size, which is about how long each takes.
         var weight: Double { isKept ? 0 : Double(max(bytes, 1)) }
@@ -95,18 +95,20 @@ nonisolated enum CompressRun {
         var items = request.items.map { url in
             Item(url: url, name: url.lastPathComponent, bytes: MediaProbe.fileSize(url) ?? 0)
         }
-        if request.keepsWhatFits {
+        if request.keepsWhatFits || request.converts {
             // Known for all of them first, because where the results go depends on how many
             // there will be.
             for index in items.indices {
-                items[index].isKept = await AlreadyFits.check(items[index].url, bytes: items[index].bytes, settings: request.settings.video)
+                items[index].isKept = request.converts
+                    ? await AlreadyFits.isConverted(items[index].url, settings: request.settings)
+                    : await AlreadyFits.check(items[index].url, bytes: items[index].bytes, settings: request.settings.video)
             }
             guard !Task.isCancelled else { throw CancellationError() }
         }
         let toMake = items.filter { !$0.isKept }
         guard let last = toMake.last else {
             // Nothing to make: the originals are the result. (Or nothing was asked for.)
-            compressLog.info("\(items.count, privacy: .public) file(s) already fit")
+            compressLog.info("\(items.count, privacy: .public) file(s) are fine as they are")
             if !items.isEmpty { progress.report(1, always: true) }
             return CompressResult(files: items.map(kept), folder: nil)
         }
@@ -135,17 +137,18 @@ nonisolated enum CompressRun {
                 }
                 progress.reading(item.name)
                 guard let kind = MediaKind.of(item.url) else { throw CompressFailure.unreadable(name: item.name) }
-                let name = OutputNaming.fileName(for: item.url, label: request.label, kind: kind, settings: request.settings)
+                let name = OutputNaming.fileName(for: item.url, label: request.nameLabel, kind: kind, settings: request.settings)
                 let temporary = scratchFolder.appending(path: "\(UUID().uuidString).\((name as NSString).pathExtension)")
                 let base = done, weight = item.weight
                 let bytes: Int64
                 switch kind {
                 case .video:
-                    bytes = try await compressVideo(item, settings: request.settings.video, to: temporary, budgetScale: tuning.firstBudgetScale) { fraction in
+                    bytes = try await compressVideo(item, settings: request.settings.video, converts: request.converts, to: temporary,
+                                                    budgetScale: tuning.firstBudgetScale) { fraction in
                         progress.report((base + weight * fraction) / total)
                     }
                 case .image:
-                    bytes = try compressPhoto(item, settings: request.settings.photo, to: temporary)
+                    bytes = try compressPhoto(item, settings: request.settings.photo, converts: request.converts, to: temporary)
                 }
                 try Task.checkCancellation()
                 do {
@@ -185,7 +188,11 @@ nonisolated enum CompressRun {
 
     /// Encodes a video into `temporary` and returns its size. Under a size limit, a result that
     /// comes out over it is encoded again with a smaller budget, up to `attempts` times in all.
-    private static func compressVideo(_ item: Item, settings: VideoSettings, to temporary: URL, budgetScale firstBudgetScale: Double,
+    ///
+    /// When it only `converts`, a video that can go into an MP4 as it is isn't encoded at all, and
+    /// one that can't gets the bits it needs: a copy that's meant to be smaller is held under the
+    /// original's own bitrate, which for an HEVC original is too little for H.264 to look the same.
+    private static func compressVideo(_ item: Item, settings: VideoSettings, converts: Bool, to temporary: URL, budgetScale firstBudgetScale: Double,
                                       progress: @escaping @Sendable (Double) -> Void) async throws -> Int64 {
         let opened: VideoCompressor.Opened
         do {
@@ -193,11 +200,25 @@ nonisolated enum CompressRun {
         } catch {
             throw Trouble(error: error, item: item, stage: .reading)
         }
+        var source = opened.source
+        if converts {
+            do {
+                if opened.canCopy, try await VideoCompressor.copy(opened, to: temporary, progress: progress) {
+                    compressLog.info("Rewrapped a \(source.duration, privacy: .public) s video as MP4")
+                    return MediaProbe.fileSize(temporary) ?? 0
+                }
+            } catch {
+                throw Trouble(error: error, item: item, stage: .encoding)
+            }
+            source.videoBitsPerSecond = source.videoBitsPerSecond.map {
+                $0 / VideoPlanner.sourceShare / (opened.isHEVC ? VideoPlanner.hevcFactor : 1)
+            }
+        }
         var budgetScale = firstBudgetScale
         var smallest: Int64?
         for attempt in 0..<attempts {
             let plan: VideoPlan
-            switch VideoPlanner.plan(for: opened.source, settings: settings, budgetScale: budgetScale) {
+            switch VideoPlanner.plan(for: source, settings: settings, budgetScale: budgetScale) {
             case .success(let fitting):
                 plan = fitting
             case .failure(let wontFit):
@@ -230,7 +251,7 @@ nonisolated enum CompressRun {
     }
 
     /// Compresses a photo into `temporary` and returns its size.
-    private static func compressPhoto(_ item: Item, settings: PhotoSettings, to temporary: URL) throws -> Int64 {
+    private static func compressPhoto(_ item: Item, settings: PhotoSettings, converts: Bool, to temporary: URL) throws -> Int64 {
         let opened: PhotoCompressor.Opened
         do {
             opened = try PhotoCompressor.open(item.url)
@@ -238,7 +259,7 @@ nonisolated enum CompressRun {
             throw Trouble(error: error, item: item, stage: .reading)
         }
         do {
-            let data = try PhotoCompressor.compress(opened, settings: settings, originalBytes: item.bytes)
+            let data = try PhotoCompressor.compress(opened, settings: settings, originalBytes: item.bytes, mayGrow: converts)
             try data.write(to: temporary)
             return Int64(data.count)
         } catch let wontFit as PhotoCompressor.WontFit {

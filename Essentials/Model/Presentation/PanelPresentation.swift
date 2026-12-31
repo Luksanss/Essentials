@@ -105,7 +105,7 @@ enum PanelPresentation {
     /// about a second into an upload or a compression, as in quickUschovna today.
     static func activityRow(for job: Job, isRunning: Bool, speeds: SpeedGuess) -> PanelContent.ActivityRow {
         let progress = IconPresentation.progress(of: job, speeds: speeds)
-        let presetName = job.compression?.label ?? ""
+        let presetName = job.compression.map { $0.conversion == nil ? $0.label : "to \($0.label)" } ?? ""
         let sent = Format.size(job.sent), total = Format.size(job.uploadBytes)
         var row = PanelContent.ActivityRow(
             id: job.id, mark: job.stage == .compress ? .compress : .send,
@@ -127,6 +127,8 @@ enum PanelPresentation {
                 row.status = "Reading “\(job.readingName)”…"
                 row.fraction = 0
                 row.isMuted = true
+            } else if let conversion = job.compression?.conversion {
+                row.status = withTimeLeft("Converting to \(conversion.name)")
             } else if job.kind == .chain {
                 row.status = withTimeLeft("Compressing, then sending")
             } else if job.compression?.presetID == CompressPreset.customID {
@@ -203,15 +205,15 @@ enum PanelPresentation {
     // MARK: Quit
 
     /// What "Quit while working?" has under it: "report.mov hasn’t finished uploading.",
-    /// "report.mov hasn’t finished compressing.", or "3 jobs haven’t finished." A drop that's
+    /// "report.mov hasn’t finished compressing." (or "converting."), or "3 jobs haven’t finished." A drop that's
     /// still being measured counts as the job it's about to become.
     static func quitDetail(for jobs: [Job], arriving: [ArrivingDrop] = []) -> String {
         let count = jobs.count + arriving.count
         if count == 1, let job = jobs.first {
-            return "\(job.label) hasn’t finished \(job.stage == .compress ? "compressing" : "uploading")."
+            return "\(job.label) hasn’t finished \(job.stage == .upload ? "uploading" : job.compression?.conversion == nil ? "compressing" : "converting")."
         }
         if count == 1, let drop = arriving.first {
-            return "\(drop.label) hasn’t finished \(drop.kind == .send ? "uploading" : "compressing")."
+            return "\(drop.label) hasn’t finished \(drop.kind == .send ? "uploading" : drop.converts ? "converting" : "compressing")."
         }
         return "\(count) jobs haven’t finished."
     }

@@ -63,6 +63,8 @@ enum GlyphGeometry {
             squeeze.map { GlyphLayer(path: stroke($0, width: 1.5)) }
         case .custom:
             sliders.map { GlyphLayer(path: stroke($0, width: 1.5)) }
+        case .convert:
+            exchange.map { GlyphLayer(path: stroke($0, width: 1.5)) }
         case .windows:
             keycap
         }
@@ -145,6 +147,18 @@ enum GlyphGeometry {
         tracks.addPath(polyline((2.5, 12.5), (3.4, 12.5)))
         tracks.addPath(polyline((9, 12.5), (15.5, 12.5)))
         return [tracks, circle(x: 11.8, y: 5.5, radius: 2.3), circle(x: 6.2, y: 12.5, radius: 2.3)]
+    }()
+
+    /// Another format: an arrow to the right over one to the left. Not in the design, drawn like its
+    /// other arrows.
+    private static let exchange: [CGPath] = {
+        let there = CGMutablePath()
+        there.addPath(polyline((3, 6), (14.6, 6)))
+        there.addPath(polyline((11.9, 3.2), (14.8, 6), (11.9, 8.8)))
+        let back = CGMutablePath()
+        back.addPath(polyline((15, 12), (3.4, 12)))
+        back.addPath(polyline((6.1, 9.2), (3.2, 12), (6.1, 14.8)))
+        return [there, back]
     }()
 
     /// BetterTab's keycap: the key's side showing at 45 % under its face, and an A knocked out of

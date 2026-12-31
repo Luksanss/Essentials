@@ -29,6 +29,7 @@ extension AppModel {
         case .compress(let presetID): compress(items, presetID: presetID, thenSend: false)
         case .compressThenSend(let presetID): compress(items, presetID: presetID, thenSend: true)
         case .custom: openCustom(items)
+        case .convert(let conversion): convert(items, to: conversion)
         }
     }
 
@@ -69,8 +70,8 @@ extension AppModel {
     }
 
     /// A drop has been accepted and is being measured: from here it counts as work.
-    func arrive(_ kind: Job.Kind, _ items: [URL]) -> ArrivingDrop {
-        let drop = ArrivingDrop(kind: kind, label: Format.packageLabel(for: items))
+    func arrive(_ kind: Job.Kind, _ items: [URL], converts: Bool = false) -> ArrivingDrop {
+        let drop = ArrivingDrop(kind: kind, label: Format.packageLabel(for: items), converts: converts)
         arriving.append(drop)
         return drop
     }

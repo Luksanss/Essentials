@@ -9,6 +9,8 @@ nonisolated struct DragState: Equatable, Sendable {
     /// What each item is, by its type alone (`MediaKind.of`): nil for anything that's neither a
     /// video nor an image, a folder included. Worked out once, when the drag starts.
     var kinds: [MediaKind?]
+    /// The formats the items can be converted to, worked out with the kinds.
+    var conversions: [Conversion]
     /// One of the items is a folder: its size isn't known before the drop, so the zone shows the
     /// label alone.
     var hasFolder: Bool
@@ -34,6 +36,7 @@ nonisolated struct DragState: Equatable, Sendable {
         self.items = items
         kinds = zip(items, folders).map { $1 ? nil : MediaKind.of($0) }
         hasFolder = folders.contains(true)
+        conversions = kinds.contains(nil) ? [] : Conversion.offered(for: items)
         self.isAdding = isAdding
     }
 

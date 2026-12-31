@@ -147,7 +147,8 @@ private final class SimulatedCompressSession: CompressSession {
     private func compress(_ onEvent: @escaping @MainActor (CompressEvent) -> Void) async throws -> CompressResult {
         let sizes = request.items.map { FileMeasure.fileSize(of: $0) }
         let kept = zip(request.items, sizes).map {
-            request.keepsWhatFits && service.alreadyFits($0, bytes: $1, settings: request.settings.video)
+            request.converts ? request.settings.isFormat(of: $0)
+                : request.keepsWhatFits && service.alreadyFits($0, bytes: $1, settings: request.settings.video)
         }
         let total = Double(max(zip(sizes, kept).reduce(0) { $0 + ($1.1 ? 0 : $1.0) }, 1))
         let stepSeconds = Double(service.step.components.attoseconds) / 1e18 + Double(service.step.components.seconds)
@@ -182,7 +183,7 @@ private final class SimulatedCompressSession: CompressSession {
                 onEvent(.progress(done / total))
             } while done < end
             let name = OutputNaming.unique(
-                OutputNaming.fileName(for: item, label: request.label, kind: info.kind, settings: request.settings),
+                OutputNaming.fileName(for: item, label: request.nameLabel, kind: info.kind, settings: request.settings),
                 isTaken: { names.contains($0.lowercased()) })
             names.insert(name.lowercased())
             let output = (folder ?? directory).appending(path: name)

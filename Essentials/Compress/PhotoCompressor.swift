@@ -76,6 +76,20 @@ nonisolated enum PhotoCompressor {
             typeIdentifier: CGImageSourceGetType(source) as String? ?? "")
     }
 
+    /// IPTC's names for a place.
+    private static var placeNames: [CFString] {
+        [kCGImagePropertyIPTCCity, kCGImagePropertyIPTCSubLocation, kCGImagePropertyIPTCProvinceState,
+         kCGImagePropertyIPTCCountryPrimaryLocationCode, kCGImagePropertyIPTCCountryPrimaryLocationName,
+         kCGImagePropertyIPTCContentLocationCode, kCGImagePropertyIPTCContentLocationName]
+    }
+
+    /// Whether the photo says where it was taken.
+    static func hasPlace(_ opened: Opened) -> Bool {
+        if opened.properties[kCGImagePropertyGPSDictionary] != nil { return true }
+        let iptc = opened.properties[kCGImagePropertyIPTCDictionary] as? [CFString: Any] ?? [:]
+        return placeNames.contains { iptc[$0] != nil }
+    }
+
     /// The size a photo of `width` × `height` comes out at under `settings`: the longest side and
     /// the width capped, never enlarged.
     static func outputSize(width: Int, height: Int, settings: PhotoSettings) -> (width: Int, height: Int) {
@@ -102,20 +116,18 @@ nonisolated enum PhotoCompressor {
 
     // MARK: Compressing
 
-    /// The compressed photo's bytes. `originalBytes` is the source file's size. Throws `WontFit`,
+    /// The compressed photo's bytes. `originalBytes` is the source file's size, which a photo that
+    /// keeps its format doesn't grow past, unless it `mayGrow`: one that's converted is made again
+    /// only to leave out where it was taken, and shouldn't look worse for it. Throws `WontFit`,
     /// `PhotoError`, or `CancellationError` between attempts.
-    static func compress(_ opened: Opened, settings: PhotoSettings, originalBytes: Int64) throws -> Data {
-        let type: UTType = switch settings.format {
-        case .jpeg: .jpeg
-        case .heic: .heic
-        case .png: .png
-        }
+    static func compress(_ opened: Opened, settings: PhotoSettings, originalBytes: Int64, mayGrow: Bool = false) throws -> Data {
+        let type = settings.format.type
         let isLossy = settings.format != .png
         var side = outputLongestSide(width: opened.width, height: opened.height, settings: settings)
         var level = quality(for: settings.quality)
         let limit = settings.sizeLimit.bytes
         // A lossy file re-encoded in its own format shouldn't grow.
-        let ceiling: Int64? = isLossy && opened.typeIdentifier == type.identifier ? originalBytes : nil
+        let ceiling: Int64? = !mayGrow && isLossy && opened.typeIdentifier == type.identifier ? originalBytes : nil
 
         var image = try render(opened, longestSide: side, flattened: settings.format == .jpeg)
         var best: Data?
@@ -207,11 +219,7 @@ nonisolated enum PhotoCompressor {
         if var iptc = opened.properties[kCGImagePropertyIPTCDictionary] as? [CFString: Any] {
             iptc[kCGImagePropertyIPTCImageOrientation] = nil
             if !keepLocation {
-                for key in [kCGImagePropertyIPTCCity, kCGImagePropertyIPTCSubLocation, kCGImagePropertyIPTCProvinceState,
-                            kCGImagePropertyIPTCCountryPrimaryLocationCode, kCGImagePropertyIPTCCountryPrimaryLocationName,
-                            kCGImagePropertyIPTCContentLocationCode, kCGImagePropertyIPTCContentLocationName] {
-                    iptc[key] = nil
-                }
+                for key in placeNames { iptc[key] = nil }
             }
             if !iptc.isEmpty { output[kCGImagePropertyIPTCDictionary] = iptc }
         }

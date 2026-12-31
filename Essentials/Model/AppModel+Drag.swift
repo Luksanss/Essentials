@@ -9,7 +9,8 @@ extension AppModel {
     /// The targets a drag is offered, in the zone's order: the prototype's `targets`. With ⌥ held
     /// and quickUschovna taking drops, only adding. Otherwise sending while quickUschovna takes
     /// drops, and, when the Compressor is on and every item is a video or an image, a tile per
-    /// preset (with its "then send" strip while quickUschovna takes drops) and Custom….
+    /// preset (with its "then send" strip while quickUschovna takes drops), Custom…, and the
+    /// formats the items don't have yet.
     /// Empty when there's nothing to offer: no zone opens and the icon takes no drop.
     func targets(for drag: DragState) -> [DropTarget] {
         guard !drag.items.isEmpty else { return [] }
@@ -22,6 +23,7 @@ extension AppModel {
                 if sendOn { targets.append(.compressThenSend(presetID: preset.id)) }
             }
             targets.append(.custom)
+            targets += drag.conversions.map(DropTarget.convert)
         }
         return targets
     }

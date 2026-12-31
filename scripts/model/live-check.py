@@ -237,16 +237,16 @@ def drag_across_the_zone():
     dc("drag", F["report"])
     s = wait(lambda s: s["drag"] and s["drag"]["bytes"] and len(s["drag"]["estimates"]) == 3, "the drag is measured")
     hidden(s, "zone")
-    eq(s["drag"]["targets"], ["send", "cz:discord", "czs:discord", "cz:instagram", "czs:instagram", "cz:email", "czs:email", "custom"], "what's offered")
+    eq(s["drag"]["targets"], ["send", "cz:discord", "czs:discord", "cz:instagram", "czs:instagram", "cz:email", "czs:email", "custom", "to:mp4"], "what's offered")
     dc("near")
     s = wait(lambda s: s["windows"]["zone"]["visible"], "the zone opens")
-    check_window(s, "zone", 199.5, "the shelf")
+    check_window(s, "zone", 235.5, "the shelf")
     hidden(s, "bubble", "panel", "custom")
     z = s["zone"]
     eq(z["title"], "Drop here to send", "the zone's title")
     eq(z["detail"]["head"] + z["detail"]["tail"], "report.mov · 2.4 GB", "the zone's line")
     eq(z["shape"], "shelf", "the zone's shape")
-    eq(len(z["frames"]), 8, "the zone's targets")
+    eq(len(z["frames"]), 9, "the zone's targets")
     # Move over every target through the window's real geometry.
     for f in z["frames"]:
         dc("at", f["x"] + f["width"] / 2, f["y"] + f["height"] / 2)
@@ -254,9 +254,9 @@ def drag_across_the_zone():
         eq(s["zone"]["over"], f["target"], f"over the middle of {f['target']}")
         eq(s["icon"], "target", "the icon while over a target")
         check(s["zone"]["isSpeaking"], "the zone speaks")
-    eq(s["zone"]["title"], "Release to choose settings", "over Custom…")
+    eq(s["zone"]["title"], "Release to convert to MP4", "over the format, the last of them")
     # Corners and gaps.
-    for (x, y, target) in [(1, 1, "send"), (299, 198, "custom"), (100, 120, "cz:discord"), (102.5, 120, "cz:instagram"),
+    for (x, y, target) in [(1, 1, "send"), (299, 195, "custom"), (299, 234, "to:mp4"), (100, 120, "cz:discord"), (102.5, 120, "cz:instagram"),
                            (50, 71, "send"), (50, 75, "czs:discord"), (250, 100, "czs:email"), (250, 103, "cz:email")]:
         dc("at", x, y)
         eq(state()["zone"]["over"], target, f"at {x},{y}")
@@ -273,8 +273,8 @@ def drag_across_the_zone():
     dc("at", 150, 44)
     eq(state()["zone"]["over"], "add", "over the send area with ⌥")
     dc("unoption")
-    s = wait(lambda s: zone_is(s, 199.5), "the shelf is back")
-    check_window(s, "zone", 199.5, "after ⌥")
+    s = wait(lambda s: zone_is(s, 235.5), "the shelf is back")
+    check_window(s, "zone", 235.5, "after ⌥")
     # Over the icon: the first target.
     dc("over", "icon")
     s = state()
@@ -301,10 +301,10 @@ def drag_from_the_dock():
     eq(s["drag"], None, "nothing is known of the drag yet")
     hidden(s, "zone")
     dc("arrive", "catcher", F["report"])
-    s = wait(lambda s: zone_is(s, 199.5) and s["windows"]["zone"]["visible"], "the zone opens")
-    check_window(s, "zone", 199.5, "the shelf")
+    s = wait(lambda s: zone_is(s, 235.5) and s["windows"]["zone"]["visible"], "the zone opens")
+    check_window(s, "zone", 235.5, "the shelf")
     eq(s["drag"]["items"], ["report.mov"], "what's dragged")
-    eq(s["drag"]["targets"], ["send", "cz:discord", "czs:discord", "cz:instagram", "czs:instagram", "cz:email", "czs:email", "custom"], "what's offered")
+    eq(s["drag"]["targets"], ["send", "cz:discord", "czs:discord", "cz:instagram", "czs:instagram", "cz:email", "czs:email", "custom", "to:mp4"], "what's offered")
     wait(lambda s: not s["catcher"]["visible"], "the catcher is out of the zone's way")
     dc("at", 50, 120)
     eq(state()["zone"]["over"], "cz:discord", "the tiles answer")
@@ -314,7 +314,7 @@ def drag_from_the_dock():
     # Straight onto the icon.
     dc("dockdrag")
     dc("arrive", "icon", F["report"])
-    s = wait(lambda s: zone_is(s, 199.5) and s["windows"]["zone"]["visible"], "the zone opens from the icon")
+    s = wait(lambda s: zone_is(s, 235.5) and s["windows"]["zone"]["visible"], "the zone opens from the icon")
     eq(s["drag"]["over"], "icon", "over the icon")
     dc("dockup")
     s = wait(lambda s: not s["windows"]["zone"]["visible"] and not s["catcher"]["visible"], "nothing stays out")
@@ -547,7 +547,7 @@ def presets_of_your_own():
     dc("cancelcustom")
     dc("drag", F["report"]); dc("near")
     s = wait(lambda s: s["zone"] and len(s["drag"]["estimates"]) == 4, "the zone is ready")
-    check_window(s, "zone", 199.5, "four presets, as tall as three")
+    check_window(s, "zone", 235.5, "four presets, as tall as three")
     for target in [f"cz:{kept}", f"czs:{kept}", "custom"]:
         dc("at", *middle(s, target))
         eq(state()["zone"]["over"], target, f"over the middle of {target}")
@@ -561,7 +561,7 @@ def presets_of_your_own():
     near(s["approach"]["height"], approach + 36, "the approach area is a row taller")
     dc("drag", F["report"]); dc("near")
     s = wait(lambda s: s["zone"] and len(s["drag"]["estimates"]) == 5, "the zone is ready")
-    check_window(s, "zone", 235.5, "five presets")
+    check_window(s, "zone", 271.5, "five presets")
     dc("at", *middle(s, "custom"))
     eq(state()["zone"]["over"], "custom", "over Custom… in its own row")
     dc("enddrag")
@@ -596,6 +596,25 @@ def a_links_code():
     wait(lambda s: not s["windows"]["panel"]["visible"], "the panel closes")
 
 @scenario
+def drop_on_a_format():
+    """Photos dropped on a format become it, at full size: the row, the names, the bubble's line and Recent."""
+    dc("drag", *F["photos"][:2]); dc("near")
+    s = wait(lambda s: s["zone"] and len(s["drag"]["estimates"]) == 3, "the zone is ready")
+    check_window(s, "zone", 235.5, "two photos")
+    for target in ["to:jpg", "to:png", "custom"]:
+        dc("at", *middle(s, target))
+        eq(state()["zone"]["over"], target, f"over the middle of {target}")
+    dc("dropat", *middle(s, "to:jpg"))
+    s = wait(lambda s: not s["jobs"] and s["bubble"] and "fileCopied" in s["bubble"], "they're converted")
+    b = s["bubble"]["fileCopied"]
+    eq(b["title"], "Files copied", "the bubble's title")
+    eq(b["line"], "Converted from HEIC", "its line")
+    check_window(s, "bubble", None, "the bubble")
+    files = s["simulation"]["desktop"]["copiedFiles"][-1]
+    eq([os.path.basename(f) for f in files], ["IMG_2041.jpg", "IMG_2042.jpg"], "their names")
+    check("· Converted · today" in s["panel"]["recent"]["rows"][0]["meta"], "Recent's row")
+
+@scenario
 def photos_and_folder():
     """Photos get their own hints, a folder is only offered sending, and over 30 GB the send area refuses."""
     dc("drag", *F["photos"]); dc("near")
@@ -627,10 +646,10 @@ def tools_off():
     dc("panel"); dc("tool", "send", "off"); dc("panel")
     dc("drag", F["report"]); dc("near")
     s = wait(lambda s: s["zone"] and len(s["drag"]["estimates"]) == 3, "the zone opens without quickUschovna")
-    check_window(s, "zone", 155, "Compressor alone")
+    check_window(s, "zone", 191, "Compressor alone")
     eq(s["zone"]["shape"], "compressOnly", "its shape")
     eq(s["zone"]["title"], "Drop on a preset to compress", "its header")
-    eq(s["drag"]["targets"], ["cz:discord", "cz:instagram", "cz:email", "custom"], "what's offered")
+    eq(s["drag"]["targets"], ["cz:discord", "cz:instagram", "cz:email", "custom", "to:mp4"], "what's offered")
     dc("at", 150, 20)
     eq(state()["zone"]["over"], "cz:instagram", "the header belongs to the nearest tile")
     dc("over", "icon")

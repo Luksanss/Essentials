@@ -128,13 +128,14 @@ private extension GalleryState {
         GalleryState(name: name, note: note) { AnyView(DropZoneView(content: content)) }
     }
 
-    /// The shelf for a dragged video, as the spec sheet's figures: report.mov, 2.4 GB.
+    /// The shelf for a dragged video, as the spec sheet's figures: report.mov, 2.4 GB. A row taller
+    /// than there, for the format a video can be converted to.
     static func shelf(glyph: Glyph = .send, title: String = "Drop here to send",
                       detail: SplitName = SplitName(head: "report.mov", tail: " · 2.4 GB"),
                       isWarning: Bool = false, tiles: [ZoneContent.Tile] = Sample.videoTiles,
-                      small: [ZoneContent.Tile] = [], over: DropTarget? = nil) -> ZoneContent {
+                      small: [ZoneContent.Tile] = [], formats: [Conversion] = [.mp4], over: DropTarget? = nil) -> ZoneContent {
         ZoneContent(shape: .shelf, glyph: glyph, title: title, detail: detail, isSpeaking: over != nil,
-                    isWarning: isWarning, mainTarget: .send, tiles: tiles, smallTiles: small, over: over)
+                    isWarning: isWarning, mainTarget: .send, tiles: tiles, smallTiles: small, formats: formats, over: over)
     }
 
     static func sendOnly(glyph: Glyph = .send, title: String, detail: SplitName, main: DropTarget = .send,
@@ -145,7 +146,7 @@ private extension GalleryState {
 
     static func compressOnly(title: String, detail: SplitName, small: [ZoneContent.Tile] = [], over: DropTarget? = nil) -> ZoneContent {
         ZoneContent(shape: .compressOnly, glyph: .compress, title: title, detail: detail, isSpeaking: over != nil,
-                    isWarning: false, mainTarget: nil, tiles: Sample.videoTiles, smallTiles: small, over: over)
+                    isWarning: false, mainTarget: nil, tiles: Sample.videoTiles, smallTiles: small, formats: [.mp4], over: over)
     }
 
     static let zone: [GalleryState] = {
@@ -155,7 +156,12 @@ private extension GalleryState {
         }
         let longResult = Sample.split(Sample.longName.replacingOccurrences(of: ".mov", with: " (Discord).mp4"), max: 26)
         return [
-            zone("zone-video", "Opened for a video: the send area, a tile per preset, Custom…. 300 × 199.5.", shelf()),
+            zone("zone-video", "Opened for a video: the send area, a tile per preset, Custom…, and the format it can have. 300 × 235.5.", shelf()),
+            zone("zone-mp4", "An MP4 has nothing to be converted to: 300 × 199.5, as in the design.",
+                 shelf(detail: SplitName(head: "teaser.mp4", tail: " · 140 MB"), formats: [])),
+            zone("zone-over-mp4", "Over the format: a MOV becomes an MP4.",
+                 shelf(glyph: .convert, title: "Release to convert to MP4", detail: SplitName(head: "report.mp4", tail: " · full size"),
+                       over: .convert(.mp4))),
             zone("zone-over-send", "Over the send area: it tints and speaks.",
                  shelf(glyph: .sendOpen, title: "Release to send", over: .send)),
             zone("zone-over-discord", "Over a preset: its part tints, the tile’s border turns accent, the send area speaks.",
@@ -175,7 +181,7 @@ private extension GalleryState {
             zone("zone-option-over", "⌥ held, over the area.",
                  sendOnly(glyph: .sendOpen, title: "Release to add", detail: SplitName(head: "report.mov", tail: " · 2.4 GB"),
                           main: .add, over: .add)),
-            zone("zone-compress-only", "quickUschovna off or paused: a header, tiles without strips, Custom…. 300 × 155.",
+            zone("zone-compress-only", "quickUschovna off or paused: a header, tiles without strips, Custom…, the format. 300 × 191.",
                  compressOnly(title: "Drop on a preset to compress", detail: SplitName(head: "report.mov", tail: " · 2.4 GB"))),
             zone("zone-compress-only-over", "quickUschovna off, over a preset.",
                  compressOnly(title: "Release to compress for Instagram",
@@ -187,11 +193,19 @@ private extension GalleryState {
                  shelf(glyph: .sendOpen, title: "Release to send",
                        detail: SplitName(head: "", tail: "45 GB, over the 30 GB limit"), isWarning: true, over: .send)),
             zone("zone-photos", "Six photos: the tiles show their photo hints.",
-                 shelf(detail: SplitName(head: "6 files", tail: " · 18.6 MB"), tiles: Sample.photoTiles)),
+                 shelf(detail: SplitName(head: "6 files", tail: " · 18.6 MB"), tiles: Sample.photoTiles, formats: [.jpg, .png])),
+            zone("zone-photos-over-jpg", "Six HEICs, over JPG.",
+                 shelf(glyph: .convert, title: "Release to convert to JPG", detail: SplitName(head: "6 files in a new folder", tail: " · full size"),
+                       tiles: Sample.photoTiles, formats: [.jpg, .png], over: .convert(.jpg))),
+            zone("zone-photo-formats", "Photos in several formats: all three are offered.",
+                 shelf(glyph: .convert, title: "Release to convert to HEIC", detail: SplitName(head: "4 files", tail: " · full size"),
+                       tiles: Sample.photoTiles, formats: [.jpg, .png, .heic], over: .convert(.heic))),
+            zone("zone-both", "Photos and a video together: one tile for both.",
+                 shelf(detail: SplitName(head: "7 files", tail: " · 2.42 GB"), formats: [.jpgAndMP4])),
             zone("zone-photos-over", "Six photos, over a preset: the results go into a new folder.",
                  shelf(glyph: .compress, title: "Release to compress for Instagram",
                        detail: SplitName(head: "6 files in a new folder", tail: " · about 2.2 MB"),
-                       tiles: Sample.photoTiles, over: .compress(presetID: "instagram"))),
+                       tiles: Sample.photoTiles, formats: [.jpg, .png], over: .compress(presetID: "instagram"))),
             zone("zone-long", "A very long name: its head truncates, its extension and the size stay.",
                  shelf(detail: SplitName(head: long.head, tail: long.tail + " · 3.2 GB"))),
             zone("zone-long-over-discord", "A very long name, over a preset: “(Discord).mp4” stays whole.",
@@ -201,7 +215,7 @@ private extension GalleryState {
             zone("zone-long-compress-only", "A very long name with quickUschovna off.",
                  compressOnly(title: "Drop on a preset to compress",
                               detail: SplitName(head: long.head, tail: long.tail + " · 3.2 GB"))),
-            zone("zone-four", "A fourth preset, one the user kept: it shares Custom…’s row, so the zone stays 300 × 199.5.",
+            zone("zone-four", "A fourth preset, one the user kept: it shares Custom…’s row, so the zone stays 300 × 235.5.",
                  shelf(small: Array(Sample.keptTiles.prefix(1)))),
             zone("zone-four-over", "Over the fourth preset.",
                  shelf(glyph: .compress, title: "Release to compress for Client",
@@ -321,6 +335,12 @@ private extension GalleryState {
             bubble("bubble-files-mixed", "Files copied, one of which already fit.",
                    .fileCopied(title: "Files copied", name: SplitName(head: "3 files"), size: "41.2 MB",
                                line: "−95 % · 1 already fit", place: "", files: Array(repeating: sample, count: 3))),
+            bubble("bubble-converted", "A converted photo: what it was, not how much it saves.",
+                   .fileCopied(title: "File copied", name: SplitName(head: "IMG_2041.jpg"), size: "5.2 MB",
+                               line: "Converted from HEIC", place: "", files: [sample])),
+            bubble("bubble-converted-mixed", "Photos and videos, some of which had the format already.",
+                   .fileCopied(title: "Files copied", name: SplitName(head: "30 files"), size: "812 MB",
+                               line: "18 converted · 12 unchanged", place: "", files: Array(repeating: sample, count: 30))),
             bubble("bubble-email", "The first send without an address.",
                    .email(hint: "Press Return to send report.mov.", isError: false)),
             bubble("bubble-email-error", "An address that doesn’t look like one.",
@@ -494,6 +514,14 @@ private extension GalleryState {
                   PanelContent.ActivityRow(id: Sample.id(105), mark: .compress, name: SplitName(head: "report.mov"), fraction: 0.625,
                                            isMuted: false, status: "Compressing for Discord · a few sec left", isFailed: false),
               ], tools: [sendTool(), compressTool(isBusy: true), windowsTool])),
+        panel("panel-converting", "A conversion running, another waiting, and one in Recent.",
+              content(activity: [
+                  PanelContent.ActivityRow(id: Sample.id(115), mark: .compress, name: SplitName(head: "7 files"), fraction: 0.4,
+                                           isMuted: false, status: "Converting to JPG and MP4 · 25 sec left", isFailed: false),
+                  PanelContent.ActivityRow(id: Sample.id(116), mark: .compress, name: SplitName(head: "IMG_2041.heic"), fraction: nil,
+                                           isMuted: false, status: "Waiting · to JPG", isFailed: false),
+              ], recent: recent([file(117, "IMG_2040.jpg", "5.2 MB · Converted · today"), mixMaster]),
+              tools: [sendTool(), compressTool(isBusy: true), windowsTool])),
         panel("panel-long", "A very long name, in Activity and in Recent.",
               content(activity: [
                   PanelContent.ActivityRow(id: Sample.id(106), mark: .send, name: Sample.split(Sample.longName, max: 30), fraction: 0.25,

@@ -38,7 +38,8 @@ func pause(_ seconds: Double) async {
 
 // MARK: Names
 
-/// A zone target as the Debug tools spell it: `send`, `add`, `cz:discord`, `czs:discord`, `custom`.
+/// A zone target as the Debug tools spell it: `send`, `add`, `cz:discord`, `czs:discord`, `custom`,
+/// `to:jpg`.
 func name(of target: DropTarget) -> String {
     switch target {
     case .send: "send"
@@ -46,10 +47,12 @@ func name(of target: DropTarget) -> String {
     case .compress(let presetID): "cz:\(presetID)"
     case .compressThenSend(let presetID): "czs:\(presetID)"
     case .custom: "custom"
+    case .convert(let conversion): "to:\(conversion.rawValue)"
     }
 }
 
-let everyTarget = ["send", "cz:discord", "czs:discord", "cz:instagram", "czs:instagram", "cz:email", "czs:email", "custom"]
+/// What every video or photo is offered, with quickUschovna and without it: the formats come after.
+let shelfTargets = ["send", "cz:discord", "czs:discord", "cz:instagram", "czs:instagram", "cz:email", "czs:email", "custom"]
 let compressTargets = ["cz:discord", "cz:instagram", "cz:email", "custom"]
 
 // MARK: The files that get dragged

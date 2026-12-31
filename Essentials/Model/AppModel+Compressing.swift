@@ -19,6 +19,14 @@ extension AppModel {
                  thenSend: thenSend)
     }
 
+    /// A drop on a format tile: every item in that format, at full size, next to the original or in
+    /// a folder as with a preset.
+    func convert(_ urls: [URL], to conversion: Conversion) {
+        compress(urls, compression: Job.Compression(presetID: Conversion.recordID, label: conversion.name,
+                                                    settings: conversion.settings, date: .now, conversion: conversion),
+                 thenSend: false)
+    }
+
     /// Finder's Quick Actions › Compress with Essentials: the first preset, for those of the items
     /// that exist and are videos or images. Only while the Compressor is on. It never sends.
     func compressFromFinder(_ urls: [URL]) {
@@ -50,7 +58,7 @@ extension AppModel {
         }
         keepOnlyLastingBubble()
         let service = CompressServiceBox(compressService)
-        let drop = arrive(thenSend ? .chain : .compress, items)
+        let drop = arrive(thenSend ? .chain : .compress, items, converts: compression.conversion != nil)
         Task {
             let bytes = await FileMeasure.totalSize(of: items)
             var job = Job.compress(items: items, label: Format.packageLabel(for: items), bytes: bytes,

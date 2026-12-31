@@ -1,12 +1,10 @@
 # Handoff
 
-Written 2026-12-28 with `v1.5.0`, the fourth release. The app was built on 2026-12-16 and 17 from
+Written 2026-12-31 for `v1.5.1`, the fifth release. The app was built on 2026-12-16 and 17 from
 Claude Design's "Essentials v1" (direction A · Shelf, with Custom…) and the maintainer has used the
-released app since. `v1.5.0` carries what they picked from the ideas of 2026-12-28
-(`docs/ideas/2026-12-28-ideas.html`): the services' limits as they are now, videos that already fit
-left alone, Send as Link for one that won't fit, the result's picture in the bubble and dragging it
-out, a trackpad tick, QR codes and Quick Look in Recent, and presets of their own. The handoff
-before it, with how the first three releases went, is `docs/archive/handoffs/2026-12-28.md`.
+released app since. `v1.5.1` adds what they asked for on 2026-12-31, converting to another format
+("HEIC to JPG and so on"): a row of formats at the bottom of the zone (`docs/spec.md` § Converting).
+The handoff before it, for `v1.5.0`, is `docs/archive/handoffs/2026-12-31.md`.
 
 **The brief.** One macOS menu-bar app, Essentials, replaces quickUschovna (`../quickUschovna`,
 v1.0.54) and BetterTab (`../betterTab`, v1.0.97), and adds a third tool, the Compressor: drop a
@@ -28,9 +26,9 @@ ticket tracker; the next action below is the backlog.
 
 ## Working copy state
 
-- **`main`** gets `v1.5.0` by merging `dev` through a pull request. The repository is public, at
-  `github.com/Luksanss/Essentials`. The maintainer asked the agent to merge this one.
-- **`dev`** is pushed to `origin/dev`. There are no other branches and no worktrees.
+- **`dev`** has `v1.5.1`'s code and is pushed to `origin/dev`; **`main`** gets it with this release's
+  pull request, which the maintainer asked to have opened and merged. The repository is public, at
+  `github.com/Luksanss/Essentials`. There are no other branches and no worktrees.
 - **Builds** are in `build/DerivedData.noindex` (Debug and Release), signed with the maintainer's
   Apple Development certificate. macOS has registered both builds' Quick Actions, so **Finder's
   menu already has "Send with Úschovna" and "Compress with Essentials" from them**; the first
@@ -44,28 +42,26 @@ ticket tracker; the next action below is the backlog.
 
 ## What was checked, and how
 
-All on 2026-12-28 for `v1.5.0`, on `dev`, by the commands in `CLAUDE.md` § Branches, commits and
+All on 2026-12-31 for `v1.5.1`, on `dev`, by the commands in `CLAUDE.md` § Branches, commits and
 handoffs:
 - Debug and Release build with no warnings of ours; `scripts/uschovna` 25 scenarios,
-  `scripts/model` 57, `scripts/compress` (now also videos that already fit, photos by width),
-  `scripts/windows` 98 checks.
-- `--render-gallery … --check-interactions`: 91 checks, among them dragging out of the bubble and
-  Recent, and reading the QR code back from its picture. The new states were looked at in light and
+  `scripts/model` 62, `scripts/compress` 29, `scripts/windows` 98 checks.
+- `--render-gallery … --check-interactions`: 91 checks. The new states were looked at in light and
   dark.
-- `scripts/model/live-check.py`: about 370 checks on a simulated copy with the real windows,
-  including the zone with four and five presets, the "won’t fit" bubble, a preset's name typed with
-  real key presses, and the real Quick Look opened and closed with Space and Esc.
-- Real compression through the whole app (`--simulate --real-compress`, uploads simulated) on
-  ffmpeg-made clips: a 12.8 MB MP4 left alone, the same one with a location encoded, 4K60 HEVC
-  beside one that fits, a 3024 × 4032 photo to Instagram (1080 × 1440), a 45-minute video refused
-  and sent as a link instead. Every original was byte-identical afterwards.
-- `scripts/next-version.sh` and the `Release-note:` trailers, in a throwaway repository.
-- A second reader went through the whole change before the release. It found five faults, all
-  fixed: the zone warned about a long MP4 that already fits, a double click on a preset's × deleted
-  it, Send as Link didn't say that everything dropped goes, a late thumbnail could show the last
-  file, and an old failure could come out with a later panel.
+- `scripts/model/live-check.py`: 397 checks on a simulated copy with the real windows, among them
+  the new row under the drag and a drop on it. An earlier run failed 4 because the maintainer was
+  typing at the time (§ Findings).
+- Real conversions through the whole app (`--simulate --real-compress`) on files ffmpeg made, which
+  aren't in the test suite: an x264 MOV and one with a longer, switched-off second sound came out
+  with the very same picture; one with a position written among its frames was encoded and lost it,
+  as a MOV, as an MP4 and for Discord. Every original was byte-identical afterwards.
+- A second reader went through the change before the release. It found six faults, all fixed or
+  written down: a photo with a place could lose quality when it was only converted, the zone
+  promised one file where several could come, a bar could stick, a rewrap spoiled the guess for the
+  next job's time, a position in the picture's own stream would have gone along, and a video over
+  4096 × 2304 isn't full size (`docs/spec.md` says so).
 
-What was checked for the releases before is in the archived handoff. Not repeated since: the
+What was checked for the releases before is in the archived handoffs. Not repeated since: the
 release scripts by hand.
 
 **Never run by an agent, on purpose:** a Debug or Release build without `--simulate` (it's the real
@@ -73,7 +69,9 @@ app, with the real Úschovna and the maintainer's address), and any real upload.
 
 ## Next action
 
-1. **What in `v1.5.0` only a hand can check:**
+1. **What in `v1.5.1` only a hand can check:** a real HEIC and a real MOV from an iPhone onto the
+   new tiles, and whether the bottom row is easy to hit in a real drag.
+   **And still from `v1.5.0`:**
    - the tick, felt on the trackpad during a real drag from Finder. macOS may keep quiet for an app
      that isn't the active one; nobody has felt it yet;
    - dragging a file from the bubble, and from a row in Recent, into Discord, Finder and a mail:
@@ -117,12 +115,19 @@ app, with the real Úschovna and the maintainer's address), and any real upload.
   would need a third row, and every row makes a drop slower to aim.
 - **Shipped presets can be moved, not changed or deleted,** so a new version can follow a
   service's new limit, as `v1.5.0` did with three of them.
+- **Formats are a row at the bottom of the zone** (2026-12-31; the maintainer asked for converting,
+  the place is the agent's choice), so the tiles people already aim at didn't move. Only formats
+  that would change something are offered, and an MP4 gets no row. No "then send" there: small
+  tiles with a strip would be too small to hit.
+- **A conversion is full size and high quality, and its result has no "(JPG)" in its name:** the
+  extension says it. HEIC is saved one quality step lower than JPG, because the top step takes
+  twice the bytes and HEIC is chosen to be small.
 - **Send as Link uploads only on that click,** and sends the originals alone. The bubble waits, so
   a 5 s timeout can't take the choice away.
 - **A video is left alone only when nothing about it could be a problem** (`AlreadyFits`); in doubt
   it's encoded. The check for a place reads bytes, so a chance match costs an encode and never
   sends a location along.
-- **Versions count releases from 1.5 on** (the maintainer named `v1.5.0`): `1.5.1` is next
+- **Versions count releases from 1.5 on** (the maintainer named `v1.5.0`): `1.5.2` is next
   (`docs/releasing.md` § Versions). The build number is still the commit count.
 - **BetterTab's two overlays aren't redesigned;** its engine came over whole, its menu didn't.
 - **Compress with Essentials hands over a link, Send with Úschovna hands over files**
@@ -188,6 +193,14 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
   logs "current space changed" beside it), two of them from that very window, and during the 18 s
   and 16 s they were stuck there the tap got none. In the first stretch Chrome had asked for Touch
   ID to fill a password. Chrome imports `EnableSecureEventInput`. So incognito itself isn't it.
+- **A camera can write its position into the picture itself.** H.264 has room for notes among the
+  frames (SEI messages with user data), and some dash cams are said to put the GPS there; no
+  container metadata shows it and a rewrap keeps it. `v1.5.0` would have left such an MP4 alone as
+  "already fits". Apple's encoder and x264 write notes there too, each with a signature of its own,
+  about their settings.
+- **macOS can't write WebP** (ImageIO reads it), so it's a format to convert from only.
+- **Someone typing at the Mac while `live-check.py` runs types into it.** Its name-a-preset scenario
+  then fails with their letters in the name; run that one again.
 - **Spotlight knows a screen recording by `kMDItemIsScreenRecording == 1`.** On macOS 27.3
   `kMDItemIsScreenCapture` is empty for one.
 - **macOS lets ⌘§ be registered as a hot key** beside a running copy of the app whose tap has it.
@@ -241,6 +254,8 @@ The source apps' findings carry over with their code: `../quickUschovna/docs/han
 - The first launch of a release needs Open Anyway: nothing is notarized.
 - A preset can't be edited in place. Photo copies lose HDR gain maps, maker notes and XMP.
 - BetterTab's "Can’t find the ⌘⇥ switcher" state is only logged; the design has no place for it.
+- Converting shows no time or size before the drop, and a video over 4096 × 2304 that has to be
+  encoded comes out smaller although the tile says "full size".
 - A small video that isn't already what the preset makes (a .mov, HEVC, one with a location) is
   still encoded and can come out about its own size: the Compressor never makes a file bigger, but
   doesn't say when there was nothing to gain.
