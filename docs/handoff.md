@@ -1,6 +1,6 @@
 # Handoff
 
-Written 2026-12-31 for `v1.5.1`, the fifth release. The app was built on 2026-12-16 and 17 from
+Written 2026-12-31 with `v1.5.1`, the fifth release. The app was built on 2026-12-16 and 17 from
 Claude Design's "Essentials v1" (direction A · Shelf, with Custom…) and the maintainer has used the
 released app since. `v1.5.1` adds what they asked for on 2026-12-31, converting to another format
 ("HEIC to JPG and so on"): a row of formats at the bottom of the zone (`docs/spec.md` § Converting).
@@ -26,9 +26,10 @@ ticket tracker; the next action below is the backlog.
 
 ## Working copy state
 
-- **`dev`** has `v1.5.1`'s code and is pushed to `origin/dev`; **`main`** gets it with this release's
-  pull request, which the maintainer asked to have opened and merged. The repository is public, at
-  `github.com/Luksanss/Essentials`. There are no other branches and no worktrees.
+- **`main`** is at `2b82bb3`, the merge of pull request 5 that `v1.5.1` was released from. The
+  repository is public, at `github.com/Luksanss/Essentials`.
+- **`dev`** has the same code as `main` and is pushed to `origin/dev`. There are no other branches
+  and no worktrees.
 - **Builds** are in `build/DerivedData.noindex` (Debug and Release), signed with the maintainer's
   Apple Development certificate. macOS has registered both builds' Quick Actions, so **Finder's
   menu already has "Send with Úschovna" and "Compress with Essentials" from them**; the first
@@ -60,6 +61,10 @@ handoffs:
   promised one file where several could come, a bar could stick, a rewrap spoiled the guess for the
   next job's time, a position in the picture's own stream would have gone along, and a video over
   4096 × 2304 isn't full size (`docs/spec.md` says so).
+
+After the release: the run's every step passed, `v1.5.1` is the latest release with its two notes,
+and the appcast offers 1.5.1 as build 53. Whether Sparkle updated the maintainer's copy to it isn't
+known yet.
 
 What was checked for the releases before is in the archived handoffs. Not repeated since: the
 release scripts by hand.
@@ -105,8 +110,9 @@ app, with the real Úschovna and the maintainer's address), and any real upload.
   with Custom…**, the tools named **quickUschovna**, **Compressor** and **BetterTab**.
 - **Branch policy as quickUschovna's** (the maintainer, 2026-12-12): work on `dev`; agents push
   `dev` and open the `dev` → `main` pull request at a release; only the maintainer merges. On
-  2026-12-26 they had the agent merge pull request 2 and start its release run, and on 2026-12-28
-  merge pull request 3 and the one for `v1.5.0`, each for that release only.
+  2026-12-26 they had the agent merge pull request 2 and start its release run, on 2026-12-28
+  merge pull request 3 and the one for `v1.5.0`, and on 2026-12-31 the one for `v1.5.1`, each for
+  that release only.
 - **⌘§ is a hot key as well as a tap** (the maintainer, 2026-12-28), as a fallback for password
   fields only. The tap stays first because a hot key gives neither the ⌘ release nor repeats.
 - **A fourth preset shares Custom…'s row** (2026-12-28; the maintainer asked for the place to be
