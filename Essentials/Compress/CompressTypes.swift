@@ -145,6 +145,14 @@ nonisolated struct PhotoSettings: Codable, Equatable, Sendable {
 
         /// "jpg", "heic", "png".
         var fileExtension: String { self == .jpeg ? "jpg" : rawValue }
+
+        var type: UTType {
+            switch self {
+            case .jpeg: .jpeg
+            case .heic: .heic
+            case .png: .png
+            }
+        }
     }
 
     var longestSide: LongestSide = .px2048
@@ -350,11 +358,12 @@ nonisolated struct MediaInfo: Equatable, Sendable {
 /// How results are named. Pure, so the zone can say "report (Discord).mp4" before the drop.
 nonisolated enum OutputNaming {
     /// "report (Discord).mp4" for "report.mov": the original's name, the preset's in parentheses,
-    /// and the extension of what comes out.
-    static func fileName(for original: URL, label: String, kind: MediaKind, settings: CompressSettings) -> String {
+    /// and the extension of what comes out. Without a label, for a conversion, it's "report.mp4":
+    /// the extension says all there is to say.
+    static func fileName(for original: URL, label: String?, kind: MediaKind, settings: CompressSettings) -> String {
         let stem = original.deletingPathExtension().lastPathComponent
         let fileExtension = kind == .video ? "mp4" : settings.photo.format.fileExtension
-        return "\(stem) (\(label)).\(fileExtension)"
+        return "\(stem)\(label.map { " (\($0))" } ?? "").\(fileExtension)"
     }
 
     /// The new folder several results go into: "04.10.2026:09.41", from the time of the drop,
@@ -384,13 +393,13 @@ nonisolated enum OutputNaming {
 
 // MARK: The service
 
-/// One drop on a preset or one Custom… run: every file is compressed on its own, into a file of
-/// its own.
+/// One drop on a preset or a format, or one Custom… run: every file is compressed on its own, into
+/// a file of its own.
 nonisolated struct CompressRequest: Sendable {
     /// Videos and images, as dropped.
     var items: [URL]
     var settings: CompressSettings
-    /// The preset's name, or "Custom": what goes in the results' names.
+    /// The preset's name, or "Custom": what goes in the results' names, except a conversion's.
     var label: String
     /// When the files were dropped, for the folder several results go into.
     var date: Date
@@ -398,6 +407,14 @@ nonisolated struct CompressRequest: Sendable {
     /// itself is its result (`AlreadyFits`). For the presets; Custom…'s settings were picked for
     /// the files at hand, so there everything is compressed.
     var keepsWhatFits = false
+    /// The files are wanted in another format (`Conversion`), not smaller. Results have the
+    /// originals' names with the new extension, a video that only needs another container isn't
+    /// encoded again, and a file that already has the format is its own result
+    /// (`AlreadyFits.isConverted`).
+    var converts = false
+
+    /// What goes in the results' names, in parentheses.
+    var nameLabel: String? { converts ? nil : label }
 }
 
 /// What a running compression reports, on the main actor.
@@ -413,8 +430,8 @@ nonisolated struct CompressedFile: Equatable, Sendable {
     var url: URL
     var bytes: Int64
     var originalBytes: Int64
-    /// Nothing was made: it already fit, and this is the original, where it was. It's the user's
-    /// file, so nothing here may ever move it or remove it.
+    /// Nothing was made: it already fit, or already had the format, and this is the original,
+    /// where it was. It's the user's file, so nothing here may ever move it or remove it.
     var isOriginal = false
 }
 
@@ -425,7 +442,7 @@ nonisolated struct CompressResult: Equatable, Sendable {
     /// The new folder the files are in, when several were made; nil for one file, which is next
     /// to its original.
     var folder: URL?
-    /// How many of the files are originals that already fit.
+    /// How many of the files are originals that were fine as they are.
     var keptCount: Int { files.count { $0.isOriginal } }
 
     var bytes: Int64 { files.reduce(0) { $0 + $1.bytes } }

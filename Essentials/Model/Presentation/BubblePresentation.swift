@@ -40,7 +40,7 @@ enum BubblePresentation {
         case .linkCopied(let label, let bytes, let expires, _):
             return .linkCopied(name: Format.splitName(label), size: Format.size(bytes),
                                expires: "Expires \(Format.day(expires))")
-        case .filesCopied(let label, let bytes, let originalBytes, let files, let folder, let kept):
+        case .filesCopied(let label, let bytes, let originalBytes, let files, let folder, let kept, let converted):
             let name = Format.splitName(label), size = Format.size(bytes)
             guard kept < files.count else {
                 // Nothing was made: what's on the clipboard is what was dropped.
@@ -49,10 +49,16 @@ enum BubblePresentation {
                                    place: "Show in Finder", files: files)
             }
             let saving = Format.saving(ratio: originalBytes > 0 ? Double(bytes) / Double(originalBytes) : 1)
+            // A conversion is about the format: the file may well have grown, and that's fine.
+            let line = if let converted {
+                kept > 0 ? "\(files.count - kept) converted · \(kept) unchanged"
+                    : converted.from.map { "Converted from \($0)" } ?? "Converted to \(converted.to.name)"
+            } else {
+                "\(saving) · " + (kept > 0 ? "\(kept) already fit" : "from \(Format.size(originalBytes))")
+            }
             let place = folder.map { "Show in Finder, in “\($0.lastPathComponent)”" } ?? "Show in Finder, next to the original"
             return .fileCopied(title: files.count > 1 ? "Files copied" : "File copied", name: name, size: size,
-                               line: "\(saving) · " + (kept > 0 ? "\(kept) already fit" : "from \(Format.size(originalBytes))"),
-                               place: place, files: files)
+                               line: line, place: place, files: files)
         case .email(let label):
             if let emailError { return .email(hint: emailError, isError: true) }
             return .email(hint: "Press Return to send \(label).", isError: false)

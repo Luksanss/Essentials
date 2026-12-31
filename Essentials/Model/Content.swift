@@ -30,6 +30,8 @@ nonisolated enum DropTarget: Hashable, Sendable {
     case compressThenSend(presetID: String)
     /// Custom…: the drop opens the settings; nothing compresses yet.
     case custom
+    /// A format tile: the same files in another format, at full size.
+    case convert(Conversion)
 }
 
 /// The drop zone, final design A · Shelf (spec sheet § The drop zone).
@@ -37,10 +39,12 @@ nonisolated struct ZoneContent: Equatable, Sendable {
     enum Shape: Equatable, Sendable {
         /// The send area alone, 300 × 88: a folder, a PDF or a mixed drag, ⌥ held, or Compressor off.
         case sendOnly
-        /// The send area, a tile per preset with its "then send" strip, and Custom…: 300 × 199.5,
-        /// as the design's CSS adds up; its window comes out a whole 200.
+        /// The send area, a tile per preset with its "then send" strip, Custom… and the formats:
+        /// 300 × 235.5, or 199.5 with nothing to convert, as the design's CSS adds up; its window
+        /// comes out a whole number of points.
         case shelf
-        /// quickUschovna off or paused: a header line, tiles without strips, and Custom…: 300 × 155.
+        /// quickUschovna off or paused: a header line, tiles without strips, Custom… and the
+        /// formats: 300 × 191, or 155.
         case compressOnly
     }
 
@@ -76,6 +80,9 @@ nonisolated struct ZoneContent: Equatable, Sendable {
     /// The presets after those, up to three the user kept or moved down: one line each, beside
     /// Custom….
     var smallTiles: [Tile] = []
+    /// The formats the dragged files can be converted to, in a row of their own under everything
+    /// else. Not in the design. Empty when `shape` is `.sendOnly`, or when they all have them.
+    var formats: [Conversion] = []
     /// The target under the pointer, if any. Over the menu-bar icon it's the first target.
     var over: DropTarget?
 }
@@ -104,9 +111,9 @@ nonisolated enum ZoneLayout {
     static let smallStripWidth: CGFloat = 32
 
     /// How tall the zone is. The small tiles share the bottom rows with Custom…, two to a row, so
-    /// a fourth preset changes nothing and a fifth or sixth adds a row.
-    static func height(of shape: ZoneContent.Shape, smallTiles: Int = 0) -> CGFloat {
-        let rows = CGFloat(smallTiles / 2 + 1)
+    /// a fourth preset changes nothing and a fifth or sixth adds a row. The formats are one more.
+    static func height(of shape: ZoneContent.Shape, smallTiles: Int = 0, hasFormats: Bool = false) -> CGFloat {
+        let rows = CGFloat(smallTiles / 2 + 1 + (hasFormats ? 1 : 0))
         let bottom = rows * customHeight + (rows - 1) * gap
         return switch shape {
         case .sendOnly: padding + mainHeightAlone + padding
@@ -116,11 +123,17 @@ nonisolated enum ZoneLayout {
     }
 
     static func height(of content: ZoneContent) -> CGFloat {
-        height(of: content.shape, smallTiles: content.smallTiles.count)
+        height(of: content.shape, smallTiles: content.smallTiles.count, hasFormats: !content.formats.isEmpty)
     }
 
     /// How wide a small tile is, or Custom… beside one.
     static let smallTileWidth = (SurfaceMetrics.width - 2 * padding - gap) / 2
+
+    /// How wide each of `count` format tiles is: three line up with the presets' tiles.
+    static func formatWidth(of count: Int) -> CGFloat {
+        let count = CGFloat(max(count, 1))
+        return (SurfaceMetrics.width - 2 * padding - (count - 1) * gap) / count
+    }
 
     /// A whole tile, border included: 81.5 with a strip (1.5 + 24 + 0.5 + 54 + 1.5), 65 without.
     static func tileHeight(hasStrip: Bool) -> CGFloat {
@@ -172,8 +185,15 @@ nonisolated enum ZoneLayout {
         }
         let small = content.smallTiles.count
         let isBeside = small % 2 == 1
-        frames.append((.custom, CGRect(x: isBeside ? padding + smallTileWidth + gap : padding, y: y + CGFloat(small / 2) * (customHeight + gap),
+        y += CGFloat(small / 2) * (customHeight + gap)
+        frames.append((.custom, CGRect(x: isBeside ? padding + smallTileWidth + gap : padding, y: y,
                                        width: isBeside ? smallTileWidth : width, height: customHeight)))
+        // The formats last, sharing the width, so nothing above them moves.
+        y += customHeight + gap
+        let formatWidth = formatWidth(of: content.formats.count)
+        for (index, format) in content.formats.enumerated() {
+            frames.append((.convert(format), CGRect(x: padding + CGFloat(index) * (formatWidth + gap), y: y, width: formatWidth, height: customHeight)))
+        }
         return frames
     }
 

@@ -153,7 +153,8 @@ enum DebugState {
 
     // MARK: Names and shapes
 
-    /// A zone target as the commands spell it: `send`, `add`, `cz:discord`, `czs:discord`, `custom`.
+    /// A zone target as the commands spell it: `send`, `add`, `cz:discord`, `czs:discord`, `custom`,
+    /// `to:jpg`.
     static func name(of target: DropTarget) -> String {
         switch target {
         case .send: "send"
@@ -161,6 +162,7 @@ enum DebugState {
         case .compress(let presetID): "cz:\(presetID)"
         case .compressThenSend(let presetID): "czs:\(presetID)"
         case .custom: "custom"
+        case .convert(let conversion): "to:\(conversion.rawValue)"
         }
     }
 
@@ -172,6 +174,7 @@ enum DebugState {
         case "custom": return .custom
         default:
             if name.hasPrefix("czs:") { return .compressThenSend(presetID: String(name.dropFirst(4))) }
+            if name.hasPrefix("to:") { return Conversion(rawValue: String(name.dropFirst(3))).map(DropTarget.convert) }
             if name.hasPrefix("cz:") { return .compress(presetID: String(name.dropFirst(3))) }
             return nil
         }

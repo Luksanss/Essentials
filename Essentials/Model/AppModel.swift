@@ -350,7 +350,8 @@ nonisolated enum Bubble: Equatable, Sendable {
     case linkCopied(label: String, bytes: Int64, expires: Date, link: URL)
     /// "File copied" or "Files copied". The same; a click shows the file or the folder in Finder.
     /// `kept` of the files are originals that already fit: with all of them it's "Already fits".
-    case filesCopied(label: String, bytes: Int64, originalBytes: Int64, files: [URL], folder: URL?, kept: Int = 0)
+    /// `converted` when they were converted rather than compressed.
+    case filesCopied(label: String, bytes: Int64, originalBytes: Int64, files: [URL], folder: URL?, kept: Int = 0, converted: Converted? = nil)
     /// The first-run sender email field. `label` names what will be sent on Return.
     case email(label: String)
     /// "45 GB is too big". Nothing was uploaded.
@@ -365,12 +366,20 @@ nonisolated enum Bubble: Equatable, Sendable {
     case wontFit(title: String, line: String, items: [URL])
 }
 
+/// What a conversion made of the files.
+nonisolated struct Converted: Equatable, Sendable {
+    var to: Conversion
+    /// "HEIC", when the files that were converted all had that extension.
+    var from: String?
+}
+
 /// A drop between being accepted and becoming a job, while its files are measured.
 nonisolated struct ArrivingDrop: Identifiable, Equatable, Sendable {
     let id = UUID()
     let kind: Job.Kind
     /// As the job will be labelled, for "… hasn’t finished uploading."
     let label: String
+    var converts = false
 }
 
 /// What was dropped on Custom…, while its settings are open.

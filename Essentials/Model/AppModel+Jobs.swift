@@ -35,10 +35,11 @@ extension AppModel {
         guard compressWorker == nil, let job = runningCompressJob, let compression = job.compression else { return }
         let id = job.id
         // A preset leaves a video that already fits as it is; Custom…'s settings were chosen for
-        // these files, so there it's done as asked.
+        // these files, so there it's done as asked. A conversion has a rule of its own.
+        let converts = compression.conversion != nil
         let request = CompressRequest(items: job.items, settings: compression.settings,
                                       label: compression.label, date: compression.date,
-                                      keepsWhatFits: compression.presetID != CompressPreset.customID)
+                                      keepsWhatFits: !converts && compression.presetID != CompressPreset.customID, converts: converts)
         compressWorkerJobID = id
         compressWorker = Task {
             await self.runCompression(of: id, request: request)
@@ -101,8 +102,9 @@ extension AppModel {
                 job.compressRate = meter.rate
             }
         }
-        // What this job manages is the best guess for the next one.
-        if let job = jobs.first(where: { $0.id == id }), let rate = job.compressRate, job.bytes > 0 {
+        // What this job manages is the best guess for the next one. Not a conversion: a video that's
+        // only rewrapped goes as fast as the disk.
+        if let job = jobs.first(where: { $0.id == id }), job.compression?.conversion == nil, let rate = job.compressRate, job.bytes > 0 {
             speedGuess.compress = rate * Double(job.bytes)
         }
         updateRingLeader()
@@ -134,7 +136,7 @@ extension AppModel {
                                    bytes: result.bytes, date: .now,
                                    content: .files(urls: urls, folder: result.folder,
                                                    presetID: job.compression?.presetID ?? CompressPreset.customID),
-                                   presetName: job.compression?.label)
+                                   presetName: job.compression?.conversion == nil ? job.compression?.label : Conversion.recordName)
         addToHistory(record)
         if job.kind == .chain {
             // Too big to send after all, which only Custom… without a size limit can manage: the
@@ -148,12 +150,21 @@ extension AppModel {
                 flashCopied(record.id, for: timings.copiedRowAfterJob)
             } else {
                 showBubble(.filesCopied(label: Self.outputLabel(of: result), bytes: result.bytes,
-                                        originalBytes: result.originalBytes, files: urls, folder: result.folder, kept: result.keptCount),
+                                        originalBytes: result.originalBytes, files: urls, folder: result.folder, kept: result.keptCount,
+                                        converted: Self.converted(job, result)),
                            for: timings.copiedBubble)
             }
         }
         if jobs.isEmpty { isConfirmingQuit = false }
         updateActivity()
+    }
+
+    /// What a conversion changed the files to and from, for its bubble; nil for a compression.
+    private static func converted(_ job: Job, _ result: CompressResult) -> Converted? {
+        guard let conversion = job.compression?.conversion else { return nil }
+        let made = zip(job.items, result.files).filter { !$1.isOriginal }
+        let formats = Set(made.map { $0.0.pathExtension.uppercased() })
+        return Converted(to: conversion, from: formats.count == 1 ? formats.first : nil)
     }
 
     /// "report (Discord).mp4" for one result, "6 files" for several.
@@ -173,7 +184,7 @@ extension AppModel {
         cleanUp(id)
         // The failure names the file, so only its kind goes in the log for everyone to read.
         logger.error("Compression failed: \(Self.kind(of: error), privacy: .public) \(String(describing: error), privacy: .private)")
-        let (title, line) = Self.failureWords(for: error, label: job.label)
+        let (title, line) = Self.failureWords(for: error, label: job.label, converts: job.compression?.conversion != nil)
         var failed = Bubble.failed(title: title, line: line)
         if case .wontFit = error as? CompressFailure, job.bytes <= Limits.freePackageBytes {
             failed = .wontFit(title: title, line: line, items: job.items)
@@ -202,8 +213,9 @@ extension AppModel {
     }
 
     /// What the failure bubble says. The design has no wording for these.
-    static func failureWords(for error: Error, label: String) -> (title: String, line: String) {
-        func couldNot(_ name: String) -> String { "Couldn’t compress \(Format.shortName(name))" }
+    static func failureWords(for error: Error, label: String, converts: Bool = false) -> (title: String, line: String) {
+        func couldNot(_ name: String) -> String { "Couldn’t \(converts ? "convert" : "compress") \(Format.shortName(name))" }
+        let wrong = "Something went wrong while \(converts ? "converting" : "compressing")."
         switch error as? CompressFailure {
         case .unreadable(let name):
             return (couldNot(name), "It isn’t a video or image this Mac can read.")
@@ -215,9 +227,9 @@ extension AppModel {
         case .notAllowed(let folder):
             return (couldNot(label), "Essentials isn’t allowed to save in “\(folder)”.")
         case .failed(let name, _):
-            return (couldNot(name), "Something went wrong while compressing.")
+            return (couldNot(name), wrong)
         case nil:
-            return (couldNot(label), "Something went wrong while compressing.")
+            return (couldNot(label), wrong)
         }
     }
 

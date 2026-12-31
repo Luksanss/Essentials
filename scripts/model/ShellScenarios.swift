@@ -78,7 +78,7 @@ func shellScenarios() -> [Scenario] {
             try expectEqual(world.engine.promptCount, 0, "no Accessibility prompt while BetterTab is paused")
             try expectEqual(try world.toolRow(.send).status, "Paused", "quickUschovna stays paused")
             // Paused, the zone is the Compressor's alone, and Finder's Send does nothing.
-            try expectEqual(model.targets(for: [Files.report], adding: false).map(name(of:)), compressTargets, "the zone while paused")
+            try expectEqual(model.targets(for: [Files.report], adding: false).map(name(of:)), compressTargets + ["to:mp4"], "the zone while paused")
             model.sendFromFinder([Files.report])
             await pause(0.03)
             try expect(world.jobs.isEmpty, "Finder's Send is left to the old app")

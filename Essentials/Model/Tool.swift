@@ -63,6 +63,8 @@ nonisolated enum Glyph: Equatable, Sendable {
     case compress
     /// Custom…: two sliders.
     case custom
+    /// Another format: an arrow each way.
+    case convert
     /// BetterTab's keycap.
     case windows
 }

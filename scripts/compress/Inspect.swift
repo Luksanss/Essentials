@@ -163,6 +163,25 @@ nonisolated enum Inspect {
         return times.sorted()
     }
 
+    /// A fingerprint of the picture's and the sound's data as they're stored, without decoding
+    /// them: the same for two files only if nothing was encoded in between.
+    @concurrent static func streams(_ url: URL) async throws -> [String] {
+        let asset = AVURLAsset(url: url)
+        var prints: [String] = []
+        for type in [AVMediaType.video, .audio] {
+            guard let track = try await asset.loadTracks(withMediaType: type).first else { continue }
+            let reader = try AVAssetReader(asset: asset)
+            let provider = reader.outputProvider(for: AVAssetReaderTrackOutput(track: track, outputSettings: nil))
+            try reader.start()
+            var hasher = SHA256()
+            while let buffer = try await provider.next() {
+                if let samples = CMReadySampleBuffer<CMReadOnlyDataBlockBuffer>(buffer) { hasher.update(data: Data(samples.content)) }
+            }
+            prints.append(hasher.finalize().map { String(format: "%02x", $0) }.joined())
+        }
+        return prints
+    }
+
     /// The video's frame at `seconds` the way a player shows it, as 8-bit grey levels, `side` × `side`.
     @concurrent static func frame(_ url: URL, at seconds: Double = 0, side: Int = 64) async throws -> [UInt8] {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
@@ -236,6 +255,20 @@ extension Inspect {
         facts.profileName = properties[kCGImagePropertyProfileName] as? String
         facts.hasAlpha = properties[kCGImagePropertyHasAlpha] as? Bool ?? false
         return facts
+    }
+
+    /// Every pixel of the photo as it's stored, in 8-bit RGB.
+    static func pixels(_ url: URL) throws -> Data {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { throw FixtureError.failed("\(url.lastPathComponent) isn't an image") }
+        var pixels = Data(count: image.width * image.height * 4)
+        pixels.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                      space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?
+                .draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+        return pixels
     }
 
     /// The photo the way a viewer shows it (orientation applied), as `side` × `side` grey levels.

@@ -97,7 +97,7 @@ extension AppModel {
         case .linkCopied(_, _, _, let link):
             openInBrowser(link)
             hideBubble()
-        case .filesCopied(_, _, _, let files, let folder, _):
+        case .filesCopied(_, _, _, let files, let folder, _, _):
             showInFinder(files: files, folder: folder)
             hideBubble()
         case .notAnswering:

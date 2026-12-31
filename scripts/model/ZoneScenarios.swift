@@ -12,10 +12,11 @@ func zoneScenarios() -> [Scenario] {
             @MainActor func offered(_ items: [URL], adding: Bool = false) -> [String] {
                 world.model.targets(for: items, adding: adding).map(name(of:))
             }
-            // Only videos and images: the send area, a tile per preset with its strip, Custom….
-            try expectEqual(offered([Files.report]), everyTarget, "a video")
-            try expectEqual(offered(Files.photos), everyTarget, "six photos")
-            try expectEqual(offered([Files.report] + Files.photos), everyTarget, "a video and photos")
+            // Only videos and images: the send area, a tile per preset with its strip, Custom…, and
+            // the formats they can have.
+            try expectEqual(offered([Files.report]), shelfTargets + ["to:mp4"], "a video")
+            try expectEqual(offered(Files.photos), shelfTargets + ["to:jpg", "to:png"], "six photos")
+            try expectEqual(offered([Files.report] + Files.photos), shelfTargets + ["to:jpgAndMP4"], "a video and photos")
             // A folder, a PDF, anything else, or a mix with one: sending only.
             try expectEqual(offered([Files.rawFootage]), ["send"], "a folder")
             try expectEqual(offered([Files.invoice]), ["send"], "a PDF")
@@ -36,12 +37,12 @@ func zoneScenarios() -> [Scenario] {
 
             // quickUschovna off: tiles without their strips, and Custom…. A folder or a PDF opens no zone.
             world.model.setTool(.send, on: false)
-            try expectEqual(offered([Files.report]), compressTargets, "a video, quickUschovna off")
-            try expectEqual(offered(Files.photos), compressTargets, "photos, quickUschovna off")
+            try expectEqual(offered([Files.report]), compressTargets + ["to:mp4"], "a video, quickUschovna off")
+            try expectEqual(offered(Files.photos), compressTargets + ["to:jpg", "to:png"], "photos, quickUschovna off")
             try expectEqual(offered([Files.rawFootage]), [], "a folder, quickUschovna off")
             try expectEqual(offered([Files.invoice]), [], "a PDF, quickUschovna off")
             // ⌥ means collecting, which is quickUschovna's: without it ⌥ changes nothing.
-            try expectEqual(offered([Files.report], adding: true), compressTargets, "a video with ⌥, quickUschovna off")
+            try expectEqual(offered([Files.report], adding: true), compressTargets + ["to:mp4"], "a video with ⌥, quickUschovna off")
             try expect(!world.model.acceptsDrop(of: [Files.invoice], adding: false), "the icon shouldn't take a PDF with quickUschovna off")
 
             // Only BetterTab on: no zone, and the icon takes no drops.
@@ -57,7 +58,7 @@ func zoneScenarios() -> [Scenario] {
         // quickUschovna paused by the old app: as off.
         try await withWorld(World(oldApps: [.send])) { world in
             world.model.keepOldApps()
-            try expectEqual(world.model.targets(for: [Files.report], adding: false).map(name(of:)), compressTargets,
+            try expectEqual(world.model.targets(for: [Files.report], adding: false).map(name(of:)), compressTargets + ["to:mp4"],
                             "a video, quickUschovna paused")
             try expectEqual(world.model.targets(for: [Files.rawFootage], adding: false).map(name(of:)), [], "a folder, quickUschovna paused")
         }
@@ -111,7 +112,7 @@ func zoneScenarios() -> [Scenario] {
             try expect(world.model.zoneContent == nil, "no drag, no zone")
             let afresh = try require(world.model.zoneContent(for: [Files.report], adding: false), "the zone for a late drop")
             try expectEqual(afresh.shape, .shelf, "its shape")
-            try expectEqual(Set(ZoneLayout.frames(for: afresh).map { name(of: $0.target) }), Set(everyTarget), "its targets")
+            try expectEqual(Set(ZoneLayout.frames(for: afresh).map { name(of: $0.target) }), Set(shelfTargets + ["to:mp4"]), "its targets")
             try expectEqual(world.model.zoneContent(for: [Files.report], adding: true)?.mainTarget, .add, "with ⌥")
             world.model.setTool(.send, on: false)
             world.model.setTool(.compress, on: false)
@@ -151,13 +152,14 @@ func zoneScenarios() -> [Scenario] {
             try await world.drag([Files.report])
             let shelf = try world.zone()
             let frames = Dictionary(uniqueKeysWithValues: ZoneLayout.frames(for: shelf).map { (name(of: $0.target), $0.frame) })
-            try expectEqual(Set(frames.keys), Set(everyTarget), "the shelf's targets")
+            try expectEqual(Set(frames.keys), Set(shelfTargets + ["to:mp4"]), "the shelf's targets")
             try expectEqual(frames["send"], CGRect(x: 6, y: 6, width: 288, height: 64), "the send area on the shelf")
             try expectEqual(frames["czs:discord"], CGRect(x: 6, y: 76, width: 92, height: 26), "Discord's strip")
             try expectEqual(frames["cz:discord"], CGRect(x: 6, y: 102, width: 92, height: 55.5), "Discord's tile")
             try expectEqual(frames["cz:instagram"], CGRect(x: 104, y: 102, width: 92, height: 55.5), "Instagram's tile")
             try expectEqual(frames["cz:email"], CGRect(x: 202, y: 102, width: 92, height: 55.5), "Email's tile")
             try expectEqual(frames["custom"], CGRect(x: 6, y: 163.5, width: 288, height: 30), "Custom…")
+            try expectEqual(frames["to:mp4"], CGRect(x: 6, y: 199.5, width: 288, height: 30), "the format")
             @MainActor func hit(_ x: CGFloat, _ y: CGFloat, in content: ZoneContent) -> String {
                 ZoneLayout.target(at: CGPoint(x: x, y: y), in: content).map(name(of:)) ?? "none"
             }
@@ -174,7 +176,8 @@ func zoneScenarios() -> [Scenario] {
             try expectEqual(hit(150, 159, in: shelf), "cz:instagram", "just under Instagram's tile")
             try expectEqual(hit(150, 162, in: shelf), "custom", "just over Custom…")
             try expectEqual(hit(0, 0, in: shelf), "send", "the top-left corner")
-            try expectEqual(hit(299, 199, in: shelf), "custom", "the bottom-right corner")
+            try expectEqual(hit(299, 195, in: shelf), "custom", "just under Custom…")
+            try expectEqual(hit(299, 235, in: shelf), "to:mp4", "the bottom-right corner")
             try expectEqual(hit(-20, 130, in: shelf), "cz:discord", "left of the surface")
 
             // ⌥: one target, wherever the drop lands.
@@ -191,7 +194,7 @@ func zoneScenarios() -> [Scenario] {
             try await world.drag([Files.report])
             let alone = try world.zone()
             let aloneFrames = Dictionary(uniqueKeysWithValues: ZoneLayout.frames(for: alone).map { (name(of: $0.target), $0.frame) })
-            try expectEqual(Set(aloneFrames.keys), Set(compressTargets), "Compressor's targets alone")
+            try expectEqual(Set(aloneFrames.keys), Set(compressTargets + ["to:mp4"]), "Compressor's targets alone")
             try expectEqual(aloneFrames["cz:discord"], CGRect(x: 6, y: 48, width: 92, height: 65), "Discord's tile without a strip")
             try expectEqual(aloneFrames["custom"], CGRect(x: 6, y: 119, width: 288, height: 30), "Custom… under the tiles")
             try expectEqual(hit(150, 20, in: alone), "cz:instagram", "the header, over Instagram")

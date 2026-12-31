@@ -291,7 +291,7 @@ private struct GlyphSheet: View {
         ("progress 35 % · up", .progress(0.35, .up)), ("preparing · squeeze", .preparing(.squeeze)),
         ("progress 60 % · squeeze", .progress(0.6, .squeeze)), ("paused 60 %", .paused(0.6)),
         ("done", .done), ("error", .error), ("open", .open), ("send", .send), ("sendOpen", .sendOpen),
-        ("compress", .compress), ("custom", .custom), ("windows", .windows),
+        ("compress", .compress), ("custom", .custom), ("convert", .convert), ("windows", .windows),
     ]
 
     var body: some View {

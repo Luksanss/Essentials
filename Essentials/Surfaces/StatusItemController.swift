@@ -86,7 +86,8 @@ final class StatusItemController {
     /// by `SurfaceMetrics.dropZoneApproach` to its sides and below, and the menu bar above it. The
     /// zone's height changes with what it offers, so this goes by its tallest shape with the
     /// presets there are: the area a drag has to reach then doesn't move with ⌥ or with what's
-    /// dragged.
+    /// dragged. The row of formats isn't counted: the margin is more than it takes, and the zone
+    /// shouldn't open any further from the icon for it.
     var dropZoneApproach: NSRect? {
         guard let anchor = surfaceAnchor else { return nil }
         let margin = SurfaceMetrics.dropZoneApproach

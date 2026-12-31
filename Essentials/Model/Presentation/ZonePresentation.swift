@@ -84,6 +84,10 @@ enum ZonePresentation {
                 title = "Release to choose settings"
                 voice = named(dragLabel, drag.bytes)
                 glyph = .custom
+            case .convert(let conversion)?:
+                title = "Release to convert to \(conversion.name)"
+                voice = (convertedLabel(for: drag.items, conversion: conversion), " · full size")
+                glyph = .convert
             case .compress(let presetID)?, .compressThenSend(let presetID)?:
                 let preset = presets.first { $0.id == presetID }
                 let estimate = drag.estimates[presetID]
@@ -129,7 +133,7 @@ enum ZonePresentation {
             mainTarget: isAdding ? .add : canSend ? .send : nil,
             tiles: shape == .sendOnly ? [] : presets.prefix(PresetRules.bigTiles).map { tile(for: $0, drag: drag) },
             smallTiles: shape == .sendOnly ? [] : presets.dropFirst(PresetRules.bigTiles).map { tile(for: $0, drag: drag) },
-            over: over)
+            formats: shape == .sendOnly ? [] : drag.conversions, over: over)
     }
 
     private static func tile(for preset: CompressPreset, drag: DragState) -> ZoneContent.Tile {
@@ -144,5 +148,16 @@ enum ZonePresentation {
         guard items.count == 1, let item = items.first, let preset else { return "\(items.count) files in a new folder" }
         return OutputNaming.fileName(for: item, label: preset.name, kind: MediaKind.of(item) ?? .video,
                                      settings: preset.settings)
+    }
+
+    /// What a format would make of the drag: "IMG_2041.jpg", or "6 files in a new folder". With
+    /// files that have the format by name it's just "6 files": whether they're left alone, and so
+    /// how many are made and where, is known only once they can be opened.
+    private static func convertedLabel(for items: [URL], conversion: Conversion) -> String {
+        let settings = conversion.settings
+        guard items.count == 1, let item = items.first else {
+            return "\(items.count) files" + (items.contains(where: settings.isFormat(of:)) ? "" : " in a new folder")
+        }
+        return OutputNaming.fileName(for: item, label: nil, kind: MediaKind.of(item) ?? .image, settings: settings)
     }
 }
